@@ -1,5 +1,7 @@
 -- simulador mínimo do cliente: widgets com âncoras, relógio, canal de addon
 local M = {}
+local format=string.format
+string.format=function(f,...) local a={...} if f:find('%%%d%$') then return (f:gsub('%%(%d)%$%a',function(n) return tostring(a[tonumber(n)]) end)) end return format(f,...) end
 local function rect(f, seen)
   if f.root then return 0,0,f.w,f.h end
   if f.all then return rect(f.all) end
@@ -53,8 +55,11 @@ function W:GetLeft() return (rect(self)) end function W:GetRight() local x,_,w=r
 function W:GetTop() local _,y=rect(self) local root=self while root.parent do root=root.parent end return root.h-y end
 function W:GetFrameLevel() return self._lv end
 function W:NumLines() return 1 end
+function W:AddLine(t) assert(type(t)=="string") self.tip=(self.tip or "").."\n"..t end
+function W:GetStringWidth() return math.min(#self:GetText()*6.5,self.w or 1e9) end
+function W:GetStringHeight() return 14*math.max(1,math.ceil(#self:GetText()*6.5/(self.w or 1e9))) end
 function W:SetThumbTexture(t) self.thumb=t t.points={} t:SetPoint("TOP",self,"TOP",0,0) end
-for _,n in ipairs{"SetFrameStrata","SetToplevel","SetClampedToScreen","SetMovable","EnableMouse","SetScale","RegisterForDrag","StartMoving","StopMovingOrSizing","SetOrientation","SetValueStep","EnableMouseWheel","RegisterForClicks","SetFontObject","SetTextInsets","SetAutoFocus","SetMaxLetters","ClearFocus","SetFrameLevel","SetPassThroughButtons","SetJustifyV","SetOwner","SetRecipeResultItem","SetItemByID","AddLine","SetSpellByID","SetFocus","HighlightText","SetFading","SetMaxLines","SetIndentedWordWrap","SetHyperlinksEnabled","SetMaxBytes","SetHyperlink","ScrollToBottom","ScrollByAmount"} do W[n]=function() end end
+for _,n in ipairs{"SetFrameStrata","SetToplevel","SetClampedToScreen","SetMovable","EnableMouse","SetScale","RegisterForDrag","StartMoving","StopMovingOrSizing","SetOrientation","SetValueStep","EnableMouseWheel","RegisterForClicks","SetFontObject","SetTextInsets","SetAutoFocus","SetMaxLetters","ClearFocus","SetFrameLevel","SetPassThroughButtons","SetJustifyV","SetOwner","SetRecipeResultItem","SetItemByID","SetSpellByID","SetFocus","HighlightText","SetFading","SetMaxLines","SetIndentedWordWrap","SetHyperlinksEnabled","SetMaxBytes","SetHyperlink","ScrollToBottom","ScrollByAmount"} do W[n]=function() end end
 function W:RegisterEvent(e) self.events=self.events or {} self.events[e]=true end
 function W:HasFocus() return self.focus end
 function W:Insert(t) self:SetText(self:GetText()..t) end
@@ -69,7 +74,7 @@ M.clock=1000; M.wire={}
 function M.client(guid, roster, opts)
   local E=setmetatable({},{__index=function(_,k) return nil end})
   for _,k in ipairs{"string","table","math","pairs","ipairs","type","tostring","tonumber","select","unpack","pcall","assert","error","next","setmetatable","print","rawget"} do E[k]=_G[k] end
-  E._G=E; E.date=os.date E.ChatFontNormal={} E.DEFAULT_CHAT_FRAME={} E.Enum={ClubStreamType={Guild=1}}; E.out={}
+  E._G=E; E.date=os.date E.ChatFontNormal={} E.DEFAULT_CHAT_FRAME={} E.Enum={ClubStreamType={Guild=1},ClubRoleIdentifier={Owner=1,Leader=2,Moderator=3,Member=4}} E.COMMUNITY_MEMBER_CHARACTER_INFO_FORMAT=opts.locale=="enUS" and "Level %d %s %s" or "%3$s %2$s Nível %1$d" E.INVTYPE_CHEST="Torso" E.C_CreatureInfo={GetRaceInfo=function() return {raceName="Undead"} end}; E.out={}
   E.print=function(t) E.out[#E.out+1]=t if opts.verbose then print(t) end end
   local frames,timers={}, {}
   E.UIParent=new("Frame") E.UIParent.root=true E.UIParent.w,E.UIParent.h=1920,1080
@@ -86,7 +91,7 @@ function M.client(guid, roster, opts)
   E.GetNumGuildMembers=function() return opts.noGuild and 0 or #roster end
   E.GetGuildRosterInfo=function(i) local m=roster[i] return m.name.."-",m.rank or "Membro",m.ri or 3,m.level,m.class,m.zone,m.note or "","",m.online,0,m.class,0,0,false,false,0,m.guid end
   E.GetGuildRosterLastOnline=function(i) local h=roster[i].hours or 0 return 0,0,math.floor(h/24),h%24 end
-  E.C_GuildInfo={CanSpeakInGuildChat=function() return true end,GuildRoster=function() end,GetMOTD=function() return '"https://discord.gg/exemplo"' end,QueryGuildMemberRecipes=function() end}
+  E.C_GuildInfo={CanSpeakInGuildChat=function() return true end,GuildRoster=function() end,GetMOTD=function() return opts.motd or '"https://discord.gg/exemplo"' end,QueryGuildMemberRecipes=function() end}
   E.C_PartyInfo={InviteUnit=function(n) E.invited=n end}
   E.ChatFrameUtil={SendTell=function(n) E.told=n end,InsertLink=function(l) E.linked=l end}
   E.GetBindingKey=function() return "J" end E.GetBindingAction=function(k) return k=="SHIFT-J" and "TOGGLEENCOUNTERJOURNAL" or "" end
@@ -98,12 +103,13 @@ function M.client(guid, roster, opts)
   local names=opts.recipeNames or {}
   E.C_Spell={GetSpellName=function(i) return names[i] end,GetSpellTexture=function(i) return i end,RequestLoadSpellData=function() end}
   if opts.known then E.C_SpellBook={IsSpellKnown=function(i) return opts.known[i] or false end} end
-  E.C_Item={GetItemNameByID=function(i) return ({[2840]="Copper Bar",[2835]="Rough Stone",[2589]="Linen Cloth"})[i] end,RequestLoadItemDataByID=function() end,GetItemIconByID=function(i) return i end,GetItemCount=function(i) return i==2840 and 12 or 0 end}
+  E.C_Item={GetItemNameByID=function(i) return ({[2840]="Copper Bar",[2835]="Rough Stone",[2589]="Linen Cloth"})[i] end,RequestLoadItemDataByID=function() end,GetItemInfoInstant=function(i) return i,"","",i%2==0 and "INVTYPE_CHEST" or "",i,4,2 end,GetItemSubClassInfo=function() return "Malha" end,GetItemIconByID=function(i) return i end,GetItemCount=function(i) return i==2840 and 12 or 0 end}
   E.GetProfessions=function() local o=opts.profs or {} return o[1] and 1,o[2] and 2,nil,o[4] and 4,o[5] and 5 end
   E.GetProfessionInfo=function(i) local p=opts.profs[i] return "x",1,p[2],p[3],1,0,p[1] end
   local open
   E.C_TradeSkillUI={GetTradeSkillTexture=function(i) return "p"..i end,IsTradeSkillReady=function() return true end,
-   GetAllRecipeIDs=function() return open and open.ids end,GetRecipeInfo=function(i) return {name=names[i],learned=not(open and open.unk and open.unk[i]),icon=i,hyperlink="|Henchant:"..i.."|h[x]|h"} end,
+   GetAllRecipeIDs=function() return open and open.ids end,GetRecipeInfo=function(i) return {name=names[i],learned=not(open and open.unk and open.unk[i]),icon=i,categoryID=opts.titles and (open or not opts.titles.needsWindow) and opts.titles[i] or 0,hyperlink="|Henchant:"..i.."|h[x]|h"} end,
+   GetCategoryInfo=function(c) return opts.titles and {name=opts.titles.names[c],uiOrder=opts.titles.order[c]} end,
    GetBaseProfessionInfo=function() return {professionID=open and open.id or 0,skillLevel=open and open.skill or 0,maxSkillLevel=300} end,
    IsTradeSkillLinked=function() return open and open.linked~=nil or false, open and open.linked end,IsTradeSkillGuildMember=function() return open and open.member or false end,
    IsGuildTradeSkillsEnabled=function() return true end,
@@ -113,7 +119,7 @@ function M.client(guid, roster, opts)
   E.ExpandGuildTradeSkillHeader=function() end E.QueryGuildRecipes=function() end
   E.C_ChatInfo={RegisterAddonMessagePrefix=function() end,SendAddonMessage=function(p,m,c) assert(#m<=255) M.wire[#M.wire+1]={guid=guid,p=p,m=m,c=c} return opts.throttle and opts.throttle() or 0 end}
   E.C_ChatInfo.SendChatMessage=function(t,c) E.sentChat={t,c} end
-  E.C_Club={GetGuildClubId=function() return "c1" end,GetClubMembers=function() return {} end,GetStreams=function() return {{streamType=2,streamId="o"},{streamType=1,streamId="g"}} end,
+  E.C_Club={GetGuildClubId=function() return "c1" end,GetClubMembers=function() local t={} for i=1,#roster do t[i]=i end return t end,GetMemberInfo=function(_,i) return {guid=roster[i].guid,role=roster[i].role or 4,race=5} end,GetStreams=function() return {{streamType=2,streamId="o"},{streamType=1,streamId="g"}} end,
    GetMessageRanges=function() return opts.history and {{newestMessageId={epoch=1,position=1},oldestMessageId={epoch=1,position=1}}} or {} end,RequestMoreMessagesBefore=function() E.asked=true end,
    GetMessagesBefore=function() return opts.history end}
   -- casa de leilões: AH.goods[item]={commodity,lots}, respostas chegam depois de 0,2 s

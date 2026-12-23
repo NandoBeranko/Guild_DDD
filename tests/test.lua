@@ -8,6 +8,7 @@ local roster={} M.nameOf={}
 for i,b in ipairs(base) do roster[i]={guid=G(i),name=b[1],class=b[2],level=b[3],online=not b[4],hours=b[4],zone=zones[i] or "Orgrimmar",rank=i==2 and "Oficial" or "Membro"} M.nameOf[G(i)]=b[1] end
 for i=15,154 do roster[i]={guid=G(i),name="Membro"..i.." Teste"..i,class="ROGUE",level=i%60+1,online=false,hours=i*20,zone="Durotar"} M.nameOf[G(i)]=roster[i].name end
 roster[11].note="Mineração 210 / ferreiro 195" roster[12].note="alt do Nardo"
+roster[2].role=2 roster[4].role=3 roster[10].role=3
 local names={} local smith,tail={}, {}
 local words={"Copper Bracers","Rough Sharpening Stone","Copper Chain Belt","Runed Copper Gauntlets","Silver Rod","Heavy Copper Maul","Bronze Mace","Ironforge Chain","Green Iron Bracers","Golden Scale Cuirass"}
 for i=1,180 do local id=2660+i*7+(i%5) smith[i]=id names[id]=words[(i-1)%#words+1]..(i>10 and " "..i or "") end
@@ -17,9 +18,10 @@ native[2]={[8]="Vereda",[9]="Vereda Vento-",[11]=true,[13]=1,[14]="HUNTER"}
 native[3]={171,false,1,"Alchemy"}
 native[4]={[8]="Jalo",[9]="Jalo Sombra-",[13]=1} native[5]={[8]="Kobalto",[9]="Kobalto Bico-",[13]=1}
 native[6]={333,false,1,"Enchanting"} native[7]={[8]="Jalo",[9]="Jalo Sombra-",[13]=1} native[8]={[8]="Safira",[9]="Safira Prado-",[13]=1}
+local titles={names={[7]="Camping",[8]="Runed Copper",[9]="Plate"},order={[7]=1,[8]=3,[9]=2},needsWindow=true} for i,id in ipairs(smith) do titles[id]=7+i%3 end
 local thr=0
 local hist={} for i,t in ipairs{"boa noite galera","alguém faz bracers de cobre?","eu faço, manda whisper"} do hist[i]={messageId={epoch=(1798000000-3600+i*60)*1000000,position=i},content=t,author={guid=G(i+1),name="x"}} end
-local A=M.client(G(1),roster,{history=hist,recipeNames=names,native=native,profs={{197,225,300},{333,180,225},[5]={185,90,150}}})
+local A=M.client(G(1),roster,{titles=titles,history=hist,recipeNames=names,native=native,profs={{197,225,300},{333,180,225},[5]={185,90,150}}})
 local B=M.client(G(2),roster,{recipeNames=names,native=native,profs={{164,265,300},{186,280,300},[5]={129,150,225}},throttle=function() thr=thr+1 return thr%4==0 and 3 or 0 end})
 local C=M.client(G(5),roster,{recipeNames=names,profs={{164,120,150}}})
 local all={A,B,C}
@@ -55,18 +57,30 @@ w.tabs[2]:Click() ok(w.list:IsShown() and not w.chat:IsShown(),"aba profissões"
 smf.scripts.OnHyperlinkClick(smf,"guildddd:"..G(2),"","LeftButton") ok(w.list:IsShown() and w.detail.name.text=="Melro Bigorna","nome no chat abre ficha") w.tabs[2]:Click() ok(#w.list.items==154,"154 linhas") ok(w.list.items[1].member.online,"online primeiro")
 A.GuildMicroButton:Click() ok(not w:IsShown() and not A.CommunitiesFrame:IsShown(),"barra fecha a nossa") A.GuildMicroButton:Click() ok(w:IsShown() and not A.CommunitiesFrame:IsShown(),"barra abre a nossa")
 A.GuildMicroButton:Click("RightButton") ok(A.CommunitiesFrame:IsShown(),"direito abre a original") A.GuildMicroButton:Click() ok(not A.CommunitiesFrame:IsShown() and w:IsShown(),"fecha a original")
+-- cargos e mensagem do dia
+do local crowns={} for _,f in ipairs(A.frames) do if f.crown and f.crown.shown and f.item then crowns[f.item.name]=f.crown.tex end end
+ok(crowns["Melro Bigorna"]=="Interface\\GroupFrame\\UI-Group-LeaderIcon" and crowns["Jalo Sombra"]=="Interface\\GroupFrame\\UI-Group-AssistantIcon" and not crowns["Nardo Lock"],"coroas")
+local T=A.GameTooltip T.tip=nil smf.scripts.OnHyperlinkEnter(smf,"guildddd:"..G(2)) ok(T.text=="Melro Bigorna" and T.tip=="\nOficial\nWARRIOR Undead Nível 42\nStranglethorn Vale","cargo ao passar o mouse: "..tostring(T.tip))
+ok(w.motd.text.text:find('^Mensagem do dia: "|cff66bbffhttps://discord.gg/exemplo|r"$'),"mensagem do dia embaixo: "..w.motd.text.text) end
 ok(A.ns.findURL("Raid 21h! discord.gg/abc, tragam")=="discord.gg/abc","link no meio") ok(A.ns.findURL("Bem vindos")==nil,"sem link") ok(A.ns.findURL("(https://x.com/a).")=="https://x.com/a","pontuação")
-w.motdLink:Click() ok(w.copy:IsShown() and w.copy:GetText()=="https://discord.gg/exemplo" and not w.motd:IsShown(),"caixa de copiar, sem aspas")
+w.motd:Click() ok(w.copy:IsShown() and w.copy:GetText()=="https://discord.gg/exemplo" and not w.motd:IsShown(),"caixa de copiar, sem aspas")
 w.copy.scripts.OnKeyDown(w.copy,"C") ok(w.copy.hint.text=="Copiado!","copiado") M.run(all,2) ok(not w.copy:IsShown() and w.motd:IsShown(),"caixa fecha")
 render(M,A,arg[3].."/1.html")
 w.list.rows[1]:Click() for _,row in ipairs(w.list.rows) do if row.item.member.name:find"Melro" then row:Click() break end end
 render(M,A,arg[3].."/2.html")
-local mine,cat={},179 for _,id in ipairs(A.ns.professionsOf(G(2))[1].recipes) do mine[id]=true end for _,id in ipairs(A.ns.catalogOf(164).list) do if not mine[id] then cat=cat+1 end end ok(cat>600 and #w.detailRecipes.items==cat,"todas "..#w.detailRecipes.items.." / "..cat) ok(w.detailRecipes.items[1].known and w.detailRecipes.items[179].known and w.detailRecipes.items[180].known==false,"sabe primeiro")
-w.detail.filters[3]:Click() ok(#w.detailRecipes.items==cat-179,"não sabe") render(M,A,arg[3].."/6.html") local hx=w:GetLeft() w.detailRecipes.rows[1]:Click() ok(w.popup:IsShown() and not w.makers:IsShown() and w.detail.name.text=="Melro Bigorna","popup sem fechar a ficha") render(M,A,arg[3].."/7.html")
-ok(w.popup:GetLeft()>w:GetRight() and w:GetLeft()==hx,"popup à direita, janela parada") w.detailRecipes.rows[1]:Click() ok(not w.popup:IsShown(),"clicar de novo fecha")
-A.UIParent.w=1366 local bx=w:GetLeft() w.detailRecipes.rows[2]:Click() ok(w.popup:GetRight()<=1366 and w:GetLeft()>=0 and w:GetLeft()<bx,"abre espaço na tela pequena "..w.popup:GetRight()) w.popup.close:Click() ok(w:GetLeft()==bx,"volta ao lugar") A.UIParent.w=1920
-w.detail.filters[1]:Click() local ds=w.detail.search ds:SetText("GOLDEN") ok(ds:IsShown() and #w.detailRecipes.items>0 and #w.detailRecipes.items<40,"busca na ficha "..#w.detailRecipes.items) w.detailRecipes.rows[1]:Click() ok(w.popup:IsShown() and w.makers:IsShown(),"popup com quem faz") render(M,A,arg[3].."/8.html") ds:SetText("zzz") ok(w.detail.note:IsShown() and ds:IsShown(),"busca vazia") ds:SetText("")
-w.tabs[1]:Click() ok(not w.popup:IsShown(),"trocar de aba fecha") w.tabs[2]:Click() w.detail.filters[2]:Click() ok(#w.detailRecipes.items==179,"sabe") w.detail.filters[1]:Click() w.detailRecipes.scripts.OnMouseWheel(w.detailRecipes,-1) ok(w.detailRecipes.offset==3,"rolagem")
+local mine,cat={},179 for _,id in ipairs(A.ns.professionsOf(G(2))[1].recipes) do mine[id]=true end for _,id in ipairs(A.ns.catalogOf(164).list) do if not mine[id] then cat=cat+1 end end 
+local function L() local rec,tit={},{} for _,it in ipairs(w.detailRecipes.items) do if it.title then tit[#tit+1]=it else rec[#rec+1]=it end end return rec,tit end
+local function first() w.detailRecipes:SetItems(w.detailRecipes.items) for _,row in ipairs(w.detailRecipes.rows) do if row.shown and row.item.info then return row end end end
+local rec,tit=L() ok(cat>600 and #rec==179 and rec[1].known and rec[179].known,"abre no que sabe "..#rec) ok(#w.detail.filters==2,"só sabe e não sabe")
+ok(#tit==2 and tit[1].title=="Malha" and tit[2].title=="Torso" or #tit>=1,"sem título do jogo, usa o tipo do item")
+-- A abre a própria janela e aprende os títulos; depois valem para as fichas dos outros
+A.open{id=164,skill=265,ids=smith,linked="Melro Bigorna",unk={[smith[3]]=true}} M.run(all,2) A.ns.refreshUI() rec,tit=L() ok(#tit==3 and tit[1].title=="Camping" and tit[2].title=="Plate" and tit[3].title=="Runed Copper","ordem do jogo: "..tit[1].title) ok(tit[1].count+tit[2].count+tit[3].count==179,"contagem")
+render(M,A,arg[3].."/titulos.html") w.detailRecipes.rows[1]:Click() rec,tit=L() ok(#tit==3 and #rec==179-tit[1].count and w.detailRecipes.rows[2].item.title=="Plate","título fecha") w.detail.search:SetText("rod") rec=L() ok(#rec>0 and not w.detailRecipes.items[1].closed,"busca abre os grupos") w.detail.search:SetText("") w.detailRecipes.rows[1]:Click() ok(#L()==179,"título abre")
+w.detail.filters[2]:Click() ok(#L()==cat-179 and L()[1].known==false,"não sabe") render(M,A,arg[3].."/6.html") local hx=w:GetLeft() first():Click() ok(w.popup:IsShown() and not w.makers:IsShown() and w.detail.name.text=="Melro Bigorna","popup sem fechar a ficha") render(M,A,arg[3].."/7.html")
+ok(w.popup:GetLeft()>w:GetRight() and w:GetLeft()==hx,"popup à direita, janela parada") first():Click() ok(not w.popup:IsShown(),"clicar de novo fecha")
+A.UIParent.w=1366 local bx=w:GetLeft() first():Click() ok(w.popup:GetRight()<=1366 and w:GetLeft()>=0 and w:GetLeft()<bx,"abre espaço na tela pequena "..w.popup:GetRight()) w.popup.close:Click() ok(w:GetLeft()==bx,"volta ao lugar") A.UIParent.w=1920
+w.detail.filters[1]:Click() local ds=w.detail.search ds:SetText("GOLDEN") ok(ds:IsShown() and #L()>0 and #L()<40,"busca na ficha "..#L()) first():Click() ok(w.popup:IsShown() and w.makers:IsShown(),"popup com quem faz") render(M,A,arg[3].."/8.html") ds:SetText("zzz") ok(w.detail.note:IsShown() and ds:IsShown(),"busca vazia") ds:SetText("")
+w.tabs[1]:Click() ok(not w.popup:IsShown(),"trocar de aba fecha") w.tabs[2]:Click() w.detail.filters[1]:Click() ok(#L()==179,"sabe") w.detailRecipes.scripts.OnMouseWheel(w.detailRecipes,-1) ok(w.detailRecipes.offset==3,"rolagem")
 for _,row in ipairs(w.list.rows) do if row.item.member.name:find"Vereda" then row:Click() end end render(M,A,arg[3].."/3.html")
 w.list.rows[3]:Click("RightButton") ok(A.told and not A.told:find("%-$"),"sussurro") w.detail.invite:Click() ok(A.invited=="Vereda Vento","convite")
 w.filters[3]:Click() ok(w.list.items[1].member.name=="Melro Bigorna","filtro ferraria por nível") render(M,A,arg[3].."/4.html")
@@ -105,7 +119,7 @@ local F=M.client(G(1),roster,{locale="enUS",recipeNames=names,native=native,hist
 for _,f in ipairs{"Core","Sync","UI","Chat","Shop"} do local h=io.open(arg[1].."/"..f..".lua") local s=h:read("*a") h:close()
  for k in s:gmatch('L%["(.-[^\\])"%]') do k=k:gsub('\\"','"') ok(k=="Total: %s" or rawget(F.ns.L,k),"sem tradução: "..k) end end
 M.run({F},30) F.open{id=164,skill=195,ids=s2} M.run({F},5) F.ns.toggle() local v=F.ns.window render(M,F,arg[3].."/en1.html")
-v.tabs[2]:Click() F.ns.selectMember(G(1)) v.detailRecipes.rows[1]:Click() v.popup.add:Click() render(M,F,arg[3].."/en2.html",nil,F.ns.shop) v.tabs[3]:Click()
+v.tabs[2]:Click() F.ns.selectMember(G(1)) v.detailRecipes.rows[2]:Click() v.popup.add:Click() render(M,F,arg[3].."/en2.html",nil,F.ns.shop) v.tabs[3]:Click()
 for _,g in ipairs{2,3,11} do F.ns.selectMember(G(g)) end for _,c in ipairs{"status","shortcut","list","list","help"} do F.SlashCmdList.GUILDDDD(c) end ok(F.ns.shop:IsShown(),"/ddd list")
 local function scan(f) if type(f.text)=="string" and f.kind=="FontString" then local s=f.text for _,w in ipairs{"receita","Receita","Todas","Sabe","guild:","precis","Lista","Clique","Aperte","Checar","Pular","Limpar","Ferraria","Nenhum"} do ok(not s:find(w,1,true),"português no inglês: "..s) end end for _,k in ipairs(f.kids) do scan(k) end end
 scan(F.UIParent) for _,l in ipairs(F.out) do print(l) end ok(v.tabs[2].text.text=="Professions" and w.tabs[2].text.text=="Profissões","cada um no seu idioma")

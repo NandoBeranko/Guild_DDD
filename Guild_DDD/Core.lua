@@ -2,7 +2,7 @@
 local ADDON, ns = ...
 local L = ns.L
 
-ns.VERSION = "0.7.0"
+ns.VERSION = "0.8.0"
 ns.roster = {}      -- guid -> membro
 ns.order = {}       -- lista de guids
 ns.nameToGuid = {}
@@ -242,14 +242,14 @@ function ns.rebuildRoster()
     end
     local roster, order, names, online = {}, {}, {}, 0
     for index = 1, (GetNumGuildMembers() or 0) do
-        local name, rank, rankIndex, level, _, zone, note, _, isOnline, _, classFile, _, _, _, _, _, guid = GetGuildRosterInfo(index)
+        local name, rank, rankIndex, level, className, zone, note, _, isOnline, _, classFile, _, _, _, _, _, guid = GetGuildRosterInfo(index)
         name, guid = plain(name), plain(guid)
         if name and guid and not roster[guid] then
             isOnline = plain(isOnline) and true or false
             roster[guid] = {
                 guid = guid, name = ns.displayName(name), target = ns.displayName(name),
                 rank = plain(rank) or "", rankIndex = plain(rankIndex) or 99,
-                level = plain(level) or 0, class = plain(classFile),
+                level = plain(level) or 0, class = plain(classFile), className = plain(className),
                 zone = plain(zone) or "", note = plain(note) or "",
                 online = isOnline, away = not isOnline and lastSeen(index) or 0,
             }
@@ -267,6 +267,8 @@ function ns.rebuildRoster()
             local info = call(C_Club.GetMemberInfo, clubId, memberId)
             local member = info and plain(info.guid) and roster[info.guid]
             if member then
+                member.role = plain(info.role)
+                member.race = plain(info.race)
                 for slot = 1, 2 do
                     local id = plain(info["profession" .. slot .. "ID"])
                     if id and id > 0 and ns.profById[id] then
@@ -344,6 +346,81 @@ function ns.recipeInfo(id)
         end
     end
     return result
+end
+
+-- Os títulos que separam as receitas na janela do jogo ("Runed Enchanting Rods", "Wizard Oils"...).
+-- Ficam guardados, porque o jogo pode só responder com a janela da profissão aberta.
+local function savedTitles()
+    local saved = ns.db.titles
+    if not saved or saved.locale ~= GetLocale() then
+        saved = { locale = GetLocale(), names = {}, order = {}, of = {} }
+        ns.db.titles = saved
+    end
+    return saved
+end
+
+local function learnTitle(id, info)
+    local category = info and plain(info.categoryID)
+    if not category or category == 0 then return end
+    local saved = savedTitles()
+    if not saved.names[category] then
+        local data = call(trade.GetCategoryInfo, category)
+        local name = data and plain(data.name)
+        if not name or name == "" then return end
+        saved.names[category], saved.order[category] = name, plain(data.uiOrder) or 0
+    end
+    saved.of[id] = category
+end
+
+-- Sem o título do jogo, separa pelo tipo do item criado, com os nomes que o próprio jogo usa.
+local function titleByItem(id)
+    local item = outputs[id]
+    if item and C_Item and C_Item.GetItemInfoInstant then
+        local ok, _, _, _, slot, _, class, subclass = pcall(C_Item.GetItemInfoInstant, item)
+        if ok then
+            if slot and slot ~= "" and type(_G[slot]) == "string" then return _G[slot] end
+            local name = class and C_Item.GetItemSubClassInfo and plain(call(C_Item.GetItemSubClassInfo, class, subclass))
+            if name and name ~= "" then return name end
+        end
+    end
+    -- "Enchant Chest - Stats" fica em "Enchant Chest"
+    return (ns.recipeInfo(id).name:match("^(.-)%s+%-%s"))
+end
+
+local askedTitle = {}
+-- Devolve o título, a posição dele na janela e se ele veio do jogo.
+function ns.titleOf(id)
+    local saved = savedTitles()
+    if not saved.of[id] and not askedTitle[id] then
+        askedTitle[id] = true
+        learnTitle(id, trade and call(trade.GetRecipeInfo, id))
+    end
+    local category = saved.of[id]
+    if category then return saved.names[category], saved.order[category], true end
+    local title = titleByItem(id)
+    if title then return title, 1e6, false end
+    return L["Outras receitas"], 1e7, false
+end
+
+-- Agrupa receitas já ordenadas: { { title, order, recipes }, ... } na ordem do jogo.
+function ns.groupByTitle(recipes)
+    local groups, byTitle = {}, {}
+    for _, info in ipairs(recipes) do
+        local title, order = ns.titleOf(info.id)
+        local group = byTitle[title]
+        if not group then
+            group = { title = title, order = order, recipes = {} }
+            byTitle[title] = group
+            groups[#groups + 1] = group
+        end
+        group.order = math.min(group.order, order)
+        group.recipes[#group.recipes + 1] = info
+    end
+    table.sort(groups, function(a, b)
+        if a.order ~= b.order then return a.order < b.order end
+        return a.title < b.title
+    end)
+    return groups
 end
 
 function ns.reagentsOf(id)
@@ -526,6 +603,7 @@ local function scanOpenWindow()
     local learned, isMine = {}, not guid or guid == ns.me
     for _, recipeID in ipairs(call(trade.GetAllRecipeIDs) or {}) do
         local recipe = call(trade.GetRecipeInfo, recipeID)
+        learnTitle(recipeID, recipe)
         if isMine and recipe and not recipe.isDummyRecipe then ns.addToCatalog(id, recipeID) end
         if recipe and plain(recipe.learned) and not recipe.isDummyRecipe and #learned < MAX_RECIPES then
             learned[#learned + 1] = recipeID
@@ -663,6 +741,7 @@ end
 function handlers.ITEM_DATA_LOAD_RESULT()
     if (ns.window and ns.window:IsShown()) or (ns.shop and ns.shop:IsShown()) then ns.debounce("items", 0.5, ns.changed) end
 end
+function handlers.GUILD_MOTD() ns.debounce("motd", 0.3, ns.changed) end
 function handlers.CHAT_MSG_GUILD(...) ns.onGuildChat(...) end
 function handlers.CLUB_MESSAGE_HISTORY_RECEIVED(clubId, streamId) ns.onChatHistory(clubId, streamId) end
 function handlers.CHAT_MSG_ADDON(...) ns.onMessage(...) end

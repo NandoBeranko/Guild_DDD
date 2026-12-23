@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.0
+
+- The guild message of the day stays at the bottom of the chat, like in the original window. Click it to copy its link.
+- The chat member list shows the original leader and officer crowns. Hover a name to see rank, level, race, class and zone.
+- Recipes are grouped under the game's own headings (for example Runed Enchanting Rods, Wizard Oils), which open and close with a click.
+- The "All" recipe filter is gone: pick between known and unknown.
+
 ## 0.7.0
 
 - Your recipes are read when you log in, without opening each profession window, and shared with guildmates who use the addon. Both of you need this version for that; opening a profession window still works as before.

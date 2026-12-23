@@ -10,7 +10,7 @@ local GREEN = { 0.25, 1, 0.25 }
 local sessionStart = ns.now()
 local live = {}      -- mensagens desta sessão
 local unread = 0
-local messages, online, input, bottom
+local messages, online, input, bottom, motd
 local askedHistory
 
 local function savedLog()
@@ -138,7 +138,107 @@ local function sendText(self)
     self:SetText("")
 end
 
+---------------------------------------------------------------- mensagem do dia
+
+local MESSAGES_HEIGHT = 410
+
+-- Fica sempre embaixo do chat, como na janela original.
+function ns.drawMotd(inGuild)
+    local text = inGuild and C_GuildInfo and ns.plain(ns.call(C_GuildInfo.GetMOTD)) or ""
+    if text == motd.raw then return end
+    motd.raw = text
+    motd.url = ns.findURL(text)
+    motd:SetShown(text ~= "")
+    if text == "" then
+        messages:SetHeight(MESSAGES_HEIGHT)
+        return
+    end
+    local shown = text:gsub('^"(.*)"$', "%1")
+    if motd.url then
+        -- o link aparece em azul, para dar a entender que é clicável
+        local first, last = shown:find(motd.url, 1, true)
+        shown = shown:sub(1, first - 1) .. "|cff66bbff" .. motd.url .. "|r" .. shown:sub(last + 1)
+    end
+    motd.text:SetText((L["Mensagem do dia: \"%s\""]):format(shown))
+    -- a mensagem pode ocupar mais de uma linha; o chat encolhe para caber
+    local height = math.max(18, math.min(58, math.ceil(motd.text:GetStringHeight() or 18)))
+    motd:SetHeight(height + 12)
+    messages:SetHeight(MESSAGES_HEIGHT - height - 12)
+end
+
+local function buildMotd(window, area)
+    motd = CreateFrame("Button", nil, area)
+    motd:SetPoint("BOTTOMLEFT", area, "BOTTOMLEFT", 1, 1)
+    motd:SetSize(712, 30)
+    motd:Hide()
+    ui.box(motd, 0.10, 0.10, 0.13, 1)
+    motd.text = ui.label(motd, "GameFontNormal", 690)
+    motd.text:SetWordWrap(true)
+    motd.text:SetPoint("LEFT", motd, "LEFT", 11, 0)
+    window.motd = motd
+
+    -- Addon não pode mexer na área de transferência: o clique abre uma caixa com o link já selecionado.
+    local copy = CreateFrame("EditBox", nil, area)
+    copy:SetSize(560, 28)
+    copy:SetPoint("BOTTOMRIGHT", area, "BOTTOMRIGHT", -2, 2)
+    copy:SetFontObject("GameFontHighlightSmall")
+    copy:SetTextInsets(10, 10, 0, 0)
+    copy:SetAutoFocus(false)
+    ui.box(copy, 0.03, 0.03, 0.04, 1)
+    ui.outline(copy, 1, 0.82, 0, 0.7)
+    copy.hint = ui.label(copy, "GameFontNormalSmall", 130, "RIGHT")
+    copy.hint:SetPoint("RIGHT", copy, "LEFT", -8, 0)
+    copy:Hide()
+    copy:SetScript("OnTextChanged", function(self, typed)
+        -- digitou por cima sem querer: volta o link
+        if typed then
+            self:SetText(self.value)
+            self:HighlightText()
+        end
+    end)
+    copy:SetScript("OnKeyDown", function(self, key)
+        if key == "C" and (IsControlKeyDown() or (IsMetaKeyDown and IsMetaKeyDown())) then
+            self.hint:SetText(L["Copiado!"])
+            C_Timer.After(0.8, function() self:Hide() end)
+        end
+    end)
+    copy:SetScript("OnEscapePressed", function(self) self:Hide() end)
+    copy:SetScript("OnEnterPressed", function(self) self:Hide() end)
+    copy:SetScript("OnEditFocusLost", function(self) self:Hide() end)
+    copy:SetScript("OnHide", function() motd:SetShown(motd.raw ~= "") end)
+    window.copy = copy
+
+    motd:SetScript("OnClick", function(self)
+        if not self.url then return end
+        copy.value = self.url
+        copy.hint:SetText(L["Aperte Ctrl+C"])
+        self:Hide()
+        copy:SetText(self.url)
+        copy:Show()
+        copy:SetFocus()
+        copy:HighlightText()
+    end)
+    motd:SetScript("OnEnter", function(self)
+        if not self.url then return end
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText(L["Clique para copiar o link"])
+        GameTooltip:Show()
+    end)
+    motd:SetScript("OnLeave", ui.hideTooltip)
+end
+
 ---------------------------------------------------------------- construção
+
+-- Coroa dourada para o mestre e os líderes, a outra para os oficiais: as mesmas da janela original.
+local function crownOf(member)
+    local roles = Enum.ClubRoleIdentifier
+    if roles and member.role then
+        if member.role == roles.Owner or member.role == roles.Leader then return "Interface\\GroupFrame\\UI-Group-LeaderIcon" end
+        if member.role == roles.Moderator then return "Interface\\GroupFrame\\UI-Group-AssistantIcon" end
+        return nil
+    end
+    return member.rankIndex == 0 and "Interface\\GroupFrame\\UI-Group-LeaderIcon" or nil
+end
 
 function ns.buildChat(window)
     local chat = CreateFrame("Frame", nil, window)
@@ -154,7 +254,7 @@ function ns.buildChat(window)
 
     messages = CreateFrame("ScrollingMessageFrame", nil, area)
     messages:SetPoint("TOPLEFT", area, "TOPLEFT", 12, -10)
-    messages:SetSize(690, 410)
+    messages:SetSize(690, MESSAGES_HEIGHT)
     messages:SetFontObject(ChatFontNormal)
     messages:SetJustifyH("LEFT")
     messages:SetFading(false)
@@ -175,6 +275,11 @@ function ns.buildChat(window)
         end
     end)
     messages:SetScript("OnHyperlinkEnter", function(self, link)
+        local member = ns.roster[link:match("^guildddd:(.*)$") or ""]
+        if member then
+            ui.memberTooltip(self, member, "ANCHOR_CURSOR")
+            return
+        end
         local kind = link:match("^(%a+):")
         if kind ~= "item" and kind ~= "spell" and kind ~= "enchant" then return end
         GameTooltip:SetOwner(self, "ANCHOR_CURSOR")
@@ -186,8 +291,9 @@ function ns.buildChat(window)
         messages:ScrollToBottom()
         self:Hide()
     end)
-    bottom:SetPoint("BOTTOMRIGHT", area, "BOTTOMRIGHT", -10, 10)
+    bottom:SetPoint("BOTTOMRIGHT", messages, "BOTTOMRIGHT", 0, 4)
     bottom:Hide()
+    buildMotd(window, area)
 
     input = CreateFrame("EditBox", nil, chat)
     input:SetPoint("TOPLEFT", chat, "TOPLEFT", 0, -438)
@@ -219,6 +325,10 @@ function ns.buildChat(window)
     online = ui.scrollList(side, 26, 17, function(row)
         row.name = ui.label(row, "GameFontHighlight", 144)
         row.name:SetPoint("LEFT", row, "LEFT", 10, 0)
+        row.crown = row:CreateTexture(nil, "ARTWORK")
+        row.crown:SetSize(12, 12)
+        row:SetScript("OnEnter", function(self) ui.memberTooltip(self, self.item, "ANCHOR_LEFT") end)
+        row:SetScript("OnLeave", ui.hideTooltip)
         row.where = ui.label(row, "GameFontDisableSmall", 94, "RIGHT")
         row.where:SetPoint("RIGHT", row, "RIGHT", -6, 0)
         row:SetScript("OnClick", function(self, mouse)
@@ -229,6 +339,15 @@ function ns.buildChat(window)
         local dim = member.online and 1 or 0.55
         row.name:SetText(member.name)
         row.name:SetTextColor(r * dim, g * dim, b * dim)
+        local crown = crownOf(member)
+        row.crown:SetShown(crown ~= nil)
+        if crown then
+            row.crown:SetTexture(crown)
+            row.crown:SetAlpha(member.online and 1 or 0.6)
+            row.crown:ClearAllPoints()
+            row.crown:SetPoint("LEFT", row, "LEFT", 13 + math.min(row.name:GetStringWidth() or 128, 128), 0)
+        end
+        row.name:SetWidth(crown and 128 or 144)
         row.where:SetText(member.online and member.zone or ui.ago(member.away))
         row.mark:Hide()
     end)

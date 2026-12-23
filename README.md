@@ -2,7 +2,7 @@
 
 Janela de guild com profissões e receitas para WoW Forever.
 
-- Chat da guild, com a lista de membros do lado.
+- Chat da guild, com a mensagem do dia embaixo e a lista de membros do lado, com os cargos.
 - Profissões de todo mundo, e as receitas que cada um sabe ou não sabe (para quem usa o addon).
 - Busca de quem faz cada receita, com os materiais.
 - Lista de compras, com checagem de preços e compra na casa de leilões.
