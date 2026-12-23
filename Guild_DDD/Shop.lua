@@ -5,11 +5,11 @@ local L = ns.L
 local ui = ns.ui
 local plain, call = ns.plain, ns.call
 
-local WIDTH, HEIGHT, ROWS = 318, 344, 7
+local WIDTH, HEIGHT, ROWS = 318, 372, 7
 local SEARCH_TIMEOUT, BUY_TIMEOUT, CLICK_DELAY = 8, 15, 0.6
 local EXPENSIVE = 2 -- avisa se for preciso pagar mais que isto vezes o menor preço
 
--- Materiais que os vendedores de NPC têm sempre. Não vale a pena comprar no leilão.
+-- Materiais que os vendedores de NPC têm sempre. São pesquisados como os outros, com um aviso.
 local VENDOR = {}
 for _, id in ipairs({
     2880, 3466, 18567, 3857,                                   -- fundentes e carvão
@@ -77,7 +77,7 @@ local function forget(id, keepAsking)
         asking = nil
         searchToken = searchToken + 1
     end
-    if keepAsking and checked and not VENDOR[id] then ask(id) end
+    if keepAsking and checked then ask(id) end
 end
 
 local function clearSearches()
@@ -210,7 +210,7 @@ local function step()
     end
     local unchecked, checking, poor = false, false, nil
     for _, entry in ipairs(list()) do
-        if left(entry) > 0 and not VENDOR[entry.id] then
+        if left(entry) > 0 then
             local offer = offers[entry.id]
             if not offer then unchecked = true
             elseif offer.state == "queued" or offer.state == "searching" then checking = true end
@@ -220,7 +220,7 @@ local function step()
     if checking then return "checking" end
     for _, entry in ipairs(list()) do
         local lot = nextLot(entry)
-        if lot and not offers[entry.id].skipped and not VENDOR[entry.id] then
+        if lot and not offers[entry.id].skipped then
             if lot.cost <= GetMoney() then return "buy", entry, lot end
             poor = poor or entry
         end
@@ -233,7 +233,7 @@ local function checkAll(again)
     if again then clearSearches() end
     message, checked = nil, true
     for _, entry in ipairs(list()) do
-        if left(entry) > 0 and not VENDOR[entry.id] and not offers[entry.id] then ask(entry.id) end
+        if left(entry) > 0 and not offers[entry.id] then ask(entry.id) end
     end
     pump()
 end
@@ -399,12 +399,13 @@ end
 
 local function statusOf(entry)
     if left(entry) == 0 then return entry.bought > 0 and "|cff66e673" .. L["Comprado"] .. "|r" or "|cff66e673" .. L["Já tem"] .. "|r" end
-    if VENDOR[entry.id] then return "|cff999999" .. L["Vendedor"] .. "|r" end
     local offer = offers[entry.id]
-    if not offer then return "" end
+    local npc = VENDOR[entry.id] and "|cffffd100NPC|r"
+    if not offer then return npc or "" end
     if offer.state == "queued" or offer.state == "searching" then return "|cff999999" .. L["Checando"] .. "|r" end
     if offer.state == "noanswer" then return "|cffd97366" .. L["Sem resposta"] .. "|r" end
     local lot = nextLot(entry)
+    if not lot and npc then return npc end
     if not lot then return "|cffd97366" .. L["Não tem"] .. "|r" end
     if offer.skipped then return "|cff999999" .. L["Pulado"] .. "|r" end
     return money(lot.whole or lot.cost)
@@ -451,11 +452,14 @@ function refresh()
     panel.primary.text:SetText(text)
     enable(panel.primary, enabled)
     enable(panel.skip, kind == "buy" or kind == "poor" or kind == "confirm")
+    if current and VENDOR[current.id] and (kind == "buy" or kind == "confirm" or kind == "poor") then
+        note = "|cffffd100" .. L["Dá para comprar esse item em um NPC."] .. "|r" .. (note and ("\n" .. note) or "")
+    end
     panel.note:SetText(note or "")
     local total, priced = 0, false
     for _, entry in ipairs(list()) do
         local lot = nextLot(entry)
-        if lot and not VENDOR[entry.id] and not offers[entry.id].skipped then total, priced = total + (lot.whole or lot.cost), true end
+        if lot and not offers[entry.id].skipped then total, priced = total + (lot.whole or lot.cost), true end
     end
     panel.total:SetText(priced and ((L["Total: %s"]):format(money(total))) or "")
     panel.title:SetText((L["Lista de compras (%d)"]):format(ns.shopCount()))
@@ -512,6 +516,7 @@ local function build()
         row:SetScript("OnEnter", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             GameTooltip:SetItemByID(self.item.id)
+            if VENDOR[self.item.id] then GameTooltip:AddLine(L["Dá para comprar esse item em um NPC."], 1, 0.82, 0, true) end
             GameTooltip:Show()
         end)
         row:SetScript("OnLeave", function() GameTooltip:Hide() end)

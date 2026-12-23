@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.2
+
+- Shopping list: items sold by NPC vendors are now searched at the auction house too, with a notice that an NPC sells them.
+
 ## 0.6.1
 
 - Shows the addon version at the top of the window.
