@@ -912,9 +912,9 @@ local function drawMember(detail, member)
         detail.section:SetText(prof.name)
         local text
         if member.guid == ns.me then
-            text = (L["Abra a sua janela de %s uma vez para o addon ler as suas receitas."]):format(prof.name)
+            text = (L["Nenhuma receita sua de %s apareceu ainda. Se você já sabe alguma, abra a janela dessa profissão uma vez."]):format(prof.name)
         elseif selected.source == "addon" then
-            text = L["As receitas chegam quando a pessoa abrir essa profissão e vocês dois estiverem online."]
+            text = L["As receitas chegam sozinhas quando vocês dois estiverem online com o Guild_DDD atualizado."]
         else
             text = (SOURCE_TEXT[selected.source] or "") .. " " .. L["Para ver nível e receitas, a pessoa precisa ter o Guild_DDD."]
         end
@@ -1128,7 +1128,7 @@ function ns.refreshUI(resetScroll)
         rows, counts, total = recipeRows(index, search, onlineOnly)
         window.recipes:SetItems(rows, not resetScroll)
         window.empty:SetText(#rows > 0 and "" or total > 0 and L["Nenhuma receita encontrada com esse filtro."]
-            or L["Nenhuma receita ainda. Abra cada uma das suas profissões uma vez. As dos colegas chegam conforme eles usam o Guild_DDD."])
+            or L["Nenhuma receita ainda. As suas aparecem sozinhas, e as dos colegas chegam conforme eles usam o Guild_DDD."])
     end
     -- profissões que ninguém tem ficam fora do menu
     local y = 0
@@ -1267,6 +1267,12 @@ SlashCmdList.GUILDDDD = function(message)
         ns.print((L["versão %s, interface %s."]):format(ns.VERSION, tostring((select(4, GetBuildInfo())))))
         ns.print((L["membros: %d. Profissão pelo jogo: %d, pela nota: %d, pelo addon: %d."]):format(#ns.order, native, noted, synced))
         ns.print(ns.gameSharesRecipes() and L["O jogo compartilha receitas da guild: sim."] or L["O jogo compartilha receitas da guild: não."])
+        local mine = {}
+        for id, data in pairs(ns.char.profs) do
+            mine[#mine + 1] = ns.profById[id].name .. " " .. (data.r and #data.r or 0)
+        end
+        table.sort(mine)
+        if #mine > 0 then ns.print((L["suas receitas: %s."]):format(table.concat(mine, ", "))) end
     elseif message == "lista" or message == "list" then
         ns.toggleShop()
     elseif message == "reset" then

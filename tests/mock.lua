@@ -97,6 +97,7 @@ function M.client(guid, roster, opts)
   E.RAID_CLASS_COLORS={} for k,v in pairs(cls) do E.RAID_CLASS_COLORS[k]={r=v[1],g=v[2],b=v[3]} end
   local names=opts.recipeNames or {}
   E.C_Spell={GetSpellName=function(i) return names[i] end,GetSpellTexture=function(i) return i end,RequestLoadSpellData=function() end}
+  if opts.known then E.C_SpellBook={IsSpellKnown=function(i) return opts.known[i] or false end} end
   E.C_Item={GetItemNameByID=function(i) return ({[2840]="Copper Bar",[2835]="Rough Stone",[2589]="Linen Cloth"})[i] end,RequestLoadItemDataByID=function() end,GetItemIconByID=function(i) return i end,GetItemCount=function(i) return i==2840 and 12 or 0 end}
   E.GetProfessions=function() local o=opts.profs or {} return o[1] and 1,o[2] and 2,nil,o[4] and 4,o[5] and 5 end
   E.GetProfessionInfo=function(i) local p=opts.profs[i] return "x",1,p[2],p[3],1,0,p[1] end

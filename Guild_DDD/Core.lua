@@ -2,7 +2,7 @@
 local ADDON, ns = ...
 local L = ns.L
 
-ns.VERSION = "0.6.2"
+ns.VERSION = "0.7.0"
 ns.roster = {}      -- guid -> membro
 ns.order = {}       -- lista de guids
 ns.nameToGuid = {}
@@ -469,6 +469,41 @@ local function sameSet(a, b)
     return true
 end
 
+-- Junta às receitas já lidas as que o jogo diz que você sabe. Funciona com a janela fechada,
+-- ao contrário de C_TradeSkillUI.GetAllRecipeIDs, que só responde com ela aberta.
+local function withKnownSpells(profId, recipes)
+    local has, list = {}, {}
+    for _, id in ipairs(recipes or {}) do
+        has[id] = true
+        list[#list + 1] = id
+    end
+    if C_SpellBook and C_SpellBook.IsSpellKnown then
+        for _, id in ipairs(ns.catalogOf(profId).list) do
+            if #list >= MAX_RECIPES then break end
+            if not has[id] and plain(call(C_SpellBook.IsSpellKnown, id)) then
+                has[id] = true
+                list[#list + 1] = id
+            end
+        end
+    end
+    table.sort(list)
+    return list
+end
+
+-- Atualiza as suas receitas sem abrir janela nenhuma. Devolve true se mudou alguma coisa.
+local function readKnownRecipes()
+    readOwnSkills()
+    local changed = false
+    for id, mine in pairs(ns.char.profs) do
+        local recipes = withKnownSpells(id, mine.r)
+        if #recipes > 0 and not sameSet(mine.r, recipes) then
+            mine.r, mine.h = recipes, ns.recipeHash(recipes)
+            changed = true
+        end
+    end
+    return changed
+end
+
 -- Lê a janela de profissão aberta: a sua, a de um link ou a de um colega da guild.
 local function scanOpenWindow()
     if not trade or not trade.GetAllRecipeIDs or not trade.GetBaseProfessionInfo then return end
@@ -514,6 +549,7 @@ local function scanOpenWindow()
     end
 
     readOwnSkills()
+    learned = withKnownSpells(id, learned)
     local mine = ns.char.profs[id] or {}
     if sameSet(mine.r, learned) then return end
     mine.s = mine.s or skill
@@ -524,7 +560,7 @@ local function scanOpenWindow()
 end
 
 function ns.publishMine()
-    readOwnSkills()
+    readKnownRecipes()
     local record = ns.me and ns.record(ns.me, true)
     if record then
         record.t, record.profs, record.addon = ns.now(), {}, ns.VERSION
@@ -597,7 +633,22 @@ end
 handlers.TRADE_SKILL_SHOW = scanSoon
 handlers.TRADE_SKILL_LIST_UPDATE = scanSoon
 handlers.TRADE_SKILL_DATA_SOURCE_CHANGED = scanSoon
-handlers.NEW_RECIPE_LEARNED = scanSoon
+
+-- SPELLS_CHANGED dispara muito, então só avisa os colegas quando aparece receita nova.
+local function readKnownSoon()
+    ns.debounce("known", 3, function()
+        if ns.me and readKnownRecipes() then
+            ns.publishMine()
+            ns.announceSoon()
+        end
+    end)
+end
+handlers.SPELLS_CHANGED = readKnownSoon
+
+function handlers.NEW_RECIPE_LEARNED()
+    scanSoon()
+    readKnownSoon()
+end
 
 function handlers.SKILL_LINES_CHANGED()
     ns.debounce("skills", 5, function()

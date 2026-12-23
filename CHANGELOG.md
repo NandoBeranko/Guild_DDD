@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.0
+
+- Your recipes are read when you log in, without opening each profession window, and shared with guildmates who use the addon. Both of you need this version for that; opening a profession window still works as before.
+- `/ddd status` shows how many of your recipes were found.
+
 ## 0.6.2
 
 - Shopping list: items sold by NPC vendors are now searched at the auction house too, with a notice that an NPC sells them.

@@ -114,4 +114,13 @@ local function count(E) local c=0 for _,l in ipairs(E.out) do if l:find("9.8.7",
 local function ver(t) A.fire("CHAT_MSG_ADDON","Guild_DDD","V1|"..t,"GUILD",base[2][1].."-") end
 ok(A.ns.newVersion()==nil,"mesma versão não avisa") for _,t in ipairs{"0.1.3","abc","9999.1.1","1.2",A.ns.VERSION} do ver(t) end ok(A.ns.newVersion()==nil,"antiga ou inválida não avisa")
 ver("9.8.7") ver("9.8.7") ver("9.8.6") M.run(all,2) ok(count(A)==1 and A.ns.newVersion()=="9.8.7","avisa uma vez só") w:Show() A.ns.refreshUI() ok(w.subtitle.text:find"Versão 9.8.7 disponível","aviso na janela")
+-- receitas lidas sem abrir a janela da profissão
+local known,ids={},{} for i,id in ipairs(A.ns.catalogOf(164).list) do if i%3==0 then known[id]=true ids[#ids+1]=id end end for i=1,20 do known[A.ns.catalogOf(197).list[i]]=true end
+local K=M.client(G(1),roster,{recipeNames=names,profs={{164,200,300},{186,100,150}},known=known}) local P=M.client(G(2),roster,{recipeNames=names,profs={{197,10,75}},known={}}) local two={K,P}
+M.run(two,60) local got=P.ns.record(G(1)).profs[164] ok(got and got.r and #got.r==#ids,"colega recebeu sem ninguém abrir janela: "..#(got and got.r or {}).." / "..#ids)
+ok(not K.ns.char.profs[197] and not K.ns.char.profs[186].r and not P.ns.char.profs[197].r,"só as suas profissões, lista vazia não conta")
+local quiet=M.sent for _=1,10 do K.fire("SPELLS_CHANGED") M.run(two,20) end ok(M.sent==quiet,"sem novidade não manda nada")
+known[A.ns.catalogOf(164).list[1]]=true K.fire("NEW_RECIPE_LEARNED",1) M.run(two,60) ok(#P.ns.record(G(1)).profs[164].r==#ids+1,"receita nova chega sozinha")
+K.open{id=164,skill=200,ids={smith[1],smith[2]}} M.run(two,60) local all2=#K.ns.char.profs[164].r ok(all2>=#ids+1 and all2<=#ids+3,"janela só acrescenta") quiet=M.sent for _=1,5 do K.fire("TRADE_SKILL_LIST_UPDATE") M.run(two,10) end ok(M.sent==quiet,"janela aberta não repete aviso")
+K.SlashCmdList.GUILDDDD("status") local line for _,l in ipairs(K.out) do if l:find("recipes: ",1,true) or l:find("receitas: ",1,true) then line=l end end ok(line and line:find(tostring(all2),1,true),"status conta as receitas") print(line)
 print(n.." verificações ok")
