@@ -44,7 +44,7 @@ A.fire("CHAT_MSG_ADDON","Guild_DDD","H1|164:1:1:0:0","GUILD","Estranho Fora-")
 -- atalho
 ok(A.binds.J=="Guild_DDDToggle" and A.binds["CTRL-J"]=="TOGGLEGUILDTAB","atalho")
 A.Guild_DDDToggle:Click() M.run(all,3)
-local w=A.ns.window ok(w:IsShown(),"abre") ok(w.chat:IsShown() and not w.list:IsShown(),"abre no chat")
+local w=A.ns.window ok(w:IsShown(),"abre") ok(w.version.text=="V."..A.ns.VERSION,"versão no topo") ok(w.chat:IsShown() and not w.list:IsShown(),"abre no chat")
 local smf for _,f in ipairs(A.frames) do if f.kind=="ScrollingMessageFrame" then smf=f end end
 ok(#smf.lines==3 and smf.lines[1]:find"Melro Bigorna","histórico do jogo, veio "..#(smf.lines or {}))
 local function say(i,t) A.fire("CHAT_MSG_GUILD",t,base[i][1].."-","","","","",0,0,"",0,0,G(i),0) end

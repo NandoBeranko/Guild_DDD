@@ -310,7 +310,10 @@ local function buildHeader()
     window.title:SetPoint("TOPLEFT", header, "TOPLEFT", 16, -11)
     window.subtitle = label(header, "GameFontDisableSmall", 420)
     window.subtitle:SetPoint("TOPLEFT", header, "TOPLEFT", 16, -34)
-    window.motd = label(header, "GameFontHighlightSmall", 500, "RIGHT")
+    window.version = label(header, "GameFontDisableSmall", 70, "CENTER")
+    window.version:SetPoint("TOP", header, "TOP", 0, -21)
+    window.version:SetText("V." .. ns.VERSION)
+    window.motd = label(header, "GameFontHighlightSmall", 420, "RIGHT")
     window.motd:SetPoint("TOPRIGHT", header, "TOPRIGHT", -52, -21)
 
     -- Addon não pode mexer na área de transferência: o clique abre uma caixa com o link já selecionado.

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.1
+
+- Shows the addon version at the top of the window.
+
 ## 0.6.0
 
 - The addon follows the game language: Portuguese on Portuguese clients, English on all others.
