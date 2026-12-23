@@ -4,6 +4,7 @@
 ## Notes-ptBR: Janela de guild com chat, profissões e receitas de todo mundo, e lista de compras.
 ## Author: Fernando
 ## Version: 0.7.0
+## X-Curse-Project-ID: 1898640
 ## IconTexture: Interface\Icons\INV_Misc_Book_09
 ## SavedVariables: Guild_DDDDB
 ## SavedVariablesPerCharacter: Guild_DDDChar

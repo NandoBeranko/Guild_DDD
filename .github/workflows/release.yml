@@ -34,6 +34,12 @@ jobs:
           grep -q "ns.VERSION = \"$version\"" Guild_DDD/Core.lua
           if gh release view "v$version" >/dev/null 2>&1; then
             echo "A versão $version já foi publicada."
+            # rodar à mão manda para o CurseForge a versão que já está no GitHub
+            if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+              gh release download "v$version" --pattern "Guild_DDD-$version-forever.zip"
+              gh release view "v$version" --json body --jq .body > /tmp/notes.md
+              echo "version=$version" >> "$GITHUB_OUTPUT"
+            fi
             exit 0
           fi
           zip -qr "Guild_DDD-$version-forever.zip" Guild_DDD
@@ -42,7 +48,7 @@ jobs:
             --target "$GITHUB_SHA" --title "Guild_DDD $version" --notes-file /tmp/notes.md
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
-      # Só roda depois que o projeto existir no CurseForge: precisa do segredo CF_API_TOKEN
+      # Precisa do segredo CF_API_TOKEN
       # neste repositório e da linha "## X-Curse-Project-ID" no Guild_DDD.toc.
       - name: Enviar para o CurseForge
         if: steps.github.outputs.version
@@ -62,5 +68,5 @@ jobs:
           test -n "$game"
           jq -n --arg name "Guild_DDD $VERSION" --argjson game "$game" --rawfile notes /tmp/notes.md \
             '{displayName: $name, gameVersions: [$game], releaseType: "release", changelog: $notes, changelogType: "markdown"}' > /tmp/metadata.json
-          curl -fsS -H "X-Api-Token: $CF_API_TOKEN" -F "metadata=</tmp/metadata.json" \
+          curl --fail-with-body -sS -H "X-Api-Token: $CF_API_TOKEN" -F "metadata=</tmp/metadata.json" \
             -F "file=@Guild_DDD-$VERSION-forever.zip" "$site/api/projects/$project/upload-file"

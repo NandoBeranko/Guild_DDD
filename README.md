@@ -17,7 +17,7 @@ Abra com o atalho da guild ou com `/ddd`.
 
 ## Publicar uma versão
 
-Mude a versão em `Guild_DDD/Guild_DDD.toc` e em `Guild_DDD/Core.lua`, escreva a seção dela no `CHANGELOG.md` e envie para a `main`. A release sai sozinha.
+Mude a versão em `Guild_DDD/Guild_DDD.toc` e em `Guild_DDD/Core.lua`, escreva a seção dela no `CHANGELOG.md` e envie para a `main`. A release sai sozinha, no GitHub e no CurseForge.
 
 ## Testes
 
