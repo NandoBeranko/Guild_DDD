@@ -25,4 +25,4 @@ Mude a versão em `Guild_DDD/Guild_DDD.toc` e em `Guild_DDD/Core.lua`, escreva a
 
 ## Créditos
 
-Lista de receitas do LibProfessionDB, de Pimptasty (licença MIT, em `Guild_DDD/LibProfessionDB-LICENSE.txt`).
+Lista de receitas do LibProfessionDB, de Pimptasty (licença MIT, em `Guild_DDD/LibProfessionDB-LICENSE.txt`). Títulos das receitas do Toolbox (licença MIT, em `Guild_DDD/Toolbox-LICENSE.txt`).

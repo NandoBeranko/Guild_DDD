@@ -2,7 +2,7 @@
 local ADDON, ns = ...
 local L = ns.L
 
-ns.VERSION = "0.9.1"
+ns.VERSION = "0.9.2"
 ns.roster = {}      -- guid -> membro
 ns.order = {}       -- lista de guids
 ns.nameToGuid = {}
@@ -358,7 +358,15 @@ function ns.recipeInfo(id)
 end
 
 -- Os títulos que separam as receitas na janela do jogo ("Runed Enchanting Rods", "Wizard Oils"...).
--- Ficam guardados, porque o jogo pode só responder com a janela da profissão aberta.
+-- A lista vem com o addon, porque o jogo só responde pela profissão que está com a janela aberta,
+-- e ninguém consegue abrir a de um colega. O que o jogo mostrar nas suas janelas vale mais e fica guardado.
+local titleOfRecipe = {}
+for category, ids in pairs(ns.titleRecipes) do
+    for id in ids:gmatch("%d+") do titleOfRecipe[tonumber(id)] = category end
+end
+local seasonal = {}
+for id in ns.seasonRecipes:gmatch("%d+") do seasonal[tonumber(id)] = true end
+
 local function savedTitles()
     local saved = ns.db.titles
     if not saved or saved.locale ~= GetLocale() then
@@ -368,44 +376,50 @@ local function savedTitles()
     return saved
 end
 
+local function filled(text)
+    text = plain(text)
+    return type(text) == "string" and text:find("%S") and text or nil
+end
+
 local function learnTitle(id, info)
     local category = info and plain(info.categoryID)
     if not category or category == 0 then return end
     local saved = savedTitles()
     if not saved.names[category] then
         local data = call(trade.GetCategoryInfo, category)
-        local name = data and plain(data.name)
-        if not name or name == "" then return end
+        local name = data and filled(data.name)
+        if not name then return end
         saved.names[category], saved.order[category] = name, plain(data.uiOrder) or 0
     end
     saved.of[id] = category
 end
 
--- Sem o título do jogo, separa pelo tipo do item criado, com os nomes que o próprio jogo usa.
+-- Para receita que não está na lista: separa pelo tipo do item criado, com os nomes que o próprio jogo usa.
 local function titleByItem(id)
     local item = outputs[id]
     if item and C_Item and C_Item.GetItemInfoInstant then
         local ok, _, _, _, slot, _, class, subclass = pcall(C_Item.GetItemInfoInstant, item)
         if ok then
-            if slot and slot ~= "" and type(_G[slot]) == "string" then return _G[slot] end
-            local name = class and C_Item.GetItemSubClassInfo and plain(call(C_Item.GetItemSubClassInfo, class, subclass))
-            if name and name ~= "" then return name end
+            slot = filled(slot)
+            -- barras, poções e outros itens que não se veste vêm como INVTYPE_NON_EQUIP_IGNORE, que não tem nome
+            local name = slot and not slot:find("NON_EQUIP", 1, true) and filled(_G[slot])
+                or class and filled(call(C_Item.GetItemSubClassInfo, class, subclass))
+            if name then return name end
         end
     end
     -- "Enchant Chest - Stats" fica em "Enchant Chest"
-    return (ns.recipeInfo(id).name:match("^(.-)%s+%-%s"))
+    return filled(ns.recipeInfo(id).name:match("^(.-)%s+%-%s"))
 end
 
-local askedTitle = {}
--- Devolve o título, a posição dele na janela e se ele veio do jogo.
+-- Devolve o título, a posição dele na janela e se é um título do jogo.
 function ns.titleOf(id)
     local saved = savedTitles()
-    if not saved.of[id] and not askedTitle[id] then
-        askedTitle[id] = true
-        learnTitle(id, trade and call(trade.GetRecipeInfo, id))
+    local category = saved.of[id] or titleOfRecipe[id]
+    if category then
+        local fixed = ns.gameTitles[category]
+        local name = filled(saved.names[category]) or fixed and fixed[ns.portuguese and 2 or 1]
+        if name then return name, saved.order[category] or fixed[3], true end
     end
-    local category = saved.of[id]
-    if category then return saved.names[category], saved.order[category], true end
     local title = titleByItem(id)
     if title then return title, 1e6, false end
     return L["Outras receitas"], 1e7, false
@@ -466,7 +480,7 @@ function ns.catalogOf(profId)
     for id, output in (ns.catalogText[profId] or ""):gmatch("(%d+):?(%d*)") do
         id = tonumber(id)
         outputs[id] = tonumber(output)
-        add(id)
+        if not seasonal[id] then add(id) end
     end
     for id in pairs(ns.db.extraRecipes[profId] or {}) do add(id) end
     return catalog

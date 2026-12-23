@@ -478,7 +478,7 @@ local function build()
     ns.shop = panel
     panel:Hide()
     panel:SetSize(WIDTH, HEIGHT)
-    panel:SetFrameStrata("HIGH")
+    panel:SetFrameStrata("DIALOG")
     panel:SetToplevel(true)
     panel:SetClampedToScreen(true)
     panel:SetMovable(true)
@@ -578,9 +578,7 @@ local function place()
     if saved then panel:SetPoint(saved[1], UIParent, saved[2], saved[3], saved[4])
     elseif atAuction and AuctionHouseFrame then panel:SetPoint("TOPLEFT", AuctionHouseFrame, "TOPRIGHT", 8, 0)
     elseif not atAuction and ns.window and ns.window:IsShown() then
-        panel:SetPoint("BOTTOMLEFT", ns.window, "BOTTOMRIGHT", 6, 0)
-        panel.docked = true
-        ns.makeRoom(WIDTH)
+        panel.docked = true -- quem escolhe o lugar é ns.shopMoved, depois que ela aparece
     else panel:SetPoint("RIGHT", UIParent, "RIGHT", -60, 0) end
 end
 
@@ -589,6 +587,7 @@ function ns.showShop()
     if not panel:IsShown() then
         place()
         panel:Show()
+        if panel.docked then ns.shopMoved() end
     end
     ns.changed()
     refresh()

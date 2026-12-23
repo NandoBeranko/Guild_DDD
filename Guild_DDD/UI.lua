@@ -318,12 +318,15 @@ local function buildHeader()
     header:RegisterForDrag("LeftButton")
     header:SetScript("OnDragStart", function()
         movedFrom = nil
+        window.dragging = true
         window:StartMoving()
     end)
     header:SetScript("OnDragStop", function()
         window:StopMovingOrSizing()
         local point, _, relative, x, y = window:GetPoint(1)
         ns.db.options.position = { point, relative, x, y }
+        window.dragging = nil
+        arrangeSide()
     end)
 
     window.title = label(header, "GameFontNormalLarge", 420)
@@ -436,7 +439,6 @@ local function buildMemberList()
             else state.sort, state.reverse = column.key, false end
             ns.refreshUI(true)
         end)
-        b.key = column.key
         window.columns[index] = b
     end
 
@@ -472,10 +474,6 @@ local function buildMemberList()
         local dim = member.online and 1 or 0.55
         row.name:SetText(member.name)
         row.name:SetTextColor(r * dim, g * dim, b * dim)
-        local compact = state.compact
-        row.name:SetWidth(compact and 126 or 160)
-        row.level:SetShown(not compact)
-        row.where:SetShown(not compact)
         row.level:SetText(member.level > 0 and member.level or "")
         row.where:SetText(member.online and member.zone or ago(member.away))
         row.dot:SetShown(member.online)
@@ -485,13 +483,11 @@ local function buildMemberList()
         for _, prof in ipairs(item.profs) do
             if prof.id == state.prof then table.insert(shown, 1, prof) else shown[#shown + 1] = prof end
         end
-        row.none:SetShown(#shown == 0 and not compact)
+        row.none:SetShown(#shown == 0)
         for slot, cell in ipairs(row.profs) do
             local prof = shown[slot]
             cell.icon:SetShown(prof ~= nil)
-            cell.skill:SetShown(prof ~= nil and not compact)
-            cell.icon:ClearAllPoints()
-            cell.icon:SetPoint("LEFT", row, "LEFT", compact and 144 + (slot - 1) * 21 or 212 + (slot - 1) * 60, 0)
+            cell.skill:SetShown(prof ~= nil)
             if prof then
                 cell.icon:SetTexture(profIcon(prof.id))
                 cell.icon:SetAlpha(dim)
@@ -524,9 +520,6 @@ local function buildRecipeList()
         row.icon:SetTexture(item.info.icon or profIcon(item.entry.prof))
         row.name:SetText(item.info.name)
         row.prof:SetText(ns.profById[item.entry.prof].name)
-        row.name:SetWidth(state.compact and 164 or 250)
-        row.prof:SetShown(not state.compact)
-        row.count:SetShown(not state.compact)
         row.count:SetText((L["%d online de %d"]):format(item.entry.online, #item.entry.makers))
         row.mark:SetShown(state.recipe == item.id)
     end)
@@ -594,16 +587,18 @@ local function buildDetail()
     detail.note:SetJustifyV("TOP")
 end
 
--- Painel das receitas da pessoa, entre a lista e a ficha. A lista encolhe para dar o espaço.
-local PANEL_WIDTH, PANEL_HEIGHT, PANEL_ROW = 316, 470, 26
+-- Painel das receitas da pessoa. Abre à direita da janela, na altura dela.
+local PANEL_WIDTH, PANEL_ROW = 316, 26
 
 local function buildRecipePanel()
     local detail = window.detail
     local panel = CreateFrame("Frame", nil, window)
-    panel:SetPoint("TOPLEFT", window, "TOPLEFT", 414, -106)
-    panel:SetSize(PANEL_WIDTH, PANEL_HEIGHT)
+    panel:SetPoint("TOPLEFT", window, "TOPRIGHT", POPUP_GAP, 0)
+    panel:SetSize(PANEL_WIDTH, HEIGHT)
     panel:Hide()
-    box(panel, 0.10, 0.10, 0.13, 1)
+    panel:EnableMouse(true)
+    box(panel, 0.08, 0.08, 0.11, 0.98)
+    outline(panel, 0.35, 0.30, 0.12, 1)
     window.recipePanel = panel
 
     panel.title = label(panel, "GameFontNormal", 256)
@@ -653,7 +648,7 @@ local function buildRecipePanel()
     detail.search = search
 
     -- receitas do membro selecionado
-    local recipes = scrollList(panel, PANEL_ROW, math.floor((PANEL_HEIGHT - 106) / PANEL_ROW), function(row)
+    local recipes = scrollList(panel, PANEL_ROW, math.floor((HEIGHT - 110) / PANEL_ROW), function(row)
         row.icon = row:CreateTexture(nil, "ARTWORK")
         row.icon:SetSize(21, 21)
         row.icon:SetPoint("LEFT", row, "LEFT", 14, 0)
@@ -839,7 +834,8 @@ local function build()
         ns.showTab(state.tab)
     end)
     window:SetScript("OnHide", function()
-        state.recipe = nil
+        state.recipe, window.dragging = nil, nil
+        window.recipePanel:Hide()
         ns.guildWindowClosed()
         drawRecipe({})
     end)
@@ -875,25 +871,6 @@ local function selection()
     state.memberProf = selected and selected.id
     local learned = selected and ns.profById[selected.id].crafts and selected.recipes
     return member, profs, selected, learned and #learned > 0 and learned or nil
-end
-
--- Com o painel de receitas aberto, a lista do lado mostra só o nome e os ícones.
-local function setCompact(compact)
-    state.compact = compact
-    for _, list in ipairs({ window.list, window.recipes }) do list:SetWidth(compact and 222 or 542) end
-    for _, column in ipairs(window.columns) do
-        local isSkill = column.key == "skill"
-        column:SetShown(state.tab == "members" and (not compact or isSkill or column.key == "name"))
-        if isSkill then
-            column:ClearAllPoints()
-            column:SetPoint("TOPLEFT", window, "TOPLEFT", compact and 328 or 394, -104)
-            column:SetWidth(compact and 80 or 180)
-            column.text:SetWidth(compact and 80 or 180)
-        end
-    end
-    window.empty:SetWidth(compact and 200 or 440)
-    window.empty:ClearAllPoints()
-    window.empty:SetPoint("TOPLEFT", window, "TOPLEFT", compact and 195 or 235, -270)
 end
 
 local function drawMember(detail, member, profs, selected, learned)
@@ -989,36 +966,50 @@ local function drawRecipePanel(selected, learned)
     window.detailRecipes:SetItems(items, true)
 end
 
--- Se não couber à direita, a janela chega para a esquerda e volta ao lugar quando o popup fecha.
-local function makeRoom(width)
+-- Arruma o que abre à direita da janela: o painel de receitas, depois o popup dos materiais e a lista de compras.
+-- Se faltar tela, a janela chega para a esquerda e volta ao lugar quando tudo fecha. Se nem assim couber,
+-- o popup e a lista de compras ficam por cima da ficha, para não cobrir as receitas.
+local function arrangeSide()
+    if window.dragging then return end
+    if movedFrom then
+        window:ClearAllPoints()
+        window:SetPoint(unpack(movedFrom, 1, 5))
+        movedFrom = nil
+    end
+    local panel, popup, scale = window.recipePanel, window.popup, window:GetScale()
+    local shop = ns.shop and ns.shop:IsShown() and ns.shop.docked and ns.shop
+    local first = panel:IsShown() and PANEL_WIDTH + POPUP_GAP or 0
+    local second = math.max(popup:IsShown() and POPUP_WIDTH + POPUP_GAP or 0, shop and shop:GetWidth() / scale + POPUP_GAP or 0)
+    local screen = UIParent:GetWidth() / scale
+    local covers = first > 0 and second > 0 and WIDTH + first + second > screen
+    local beside = first > 0 and panel or window
+
+    popup:ClearAllPoints()
+    if covers then popup:SetPoint("TOPRIGHT", window, "TOPRIGHT", -4, -62)
+    else popup:SetPoint("TOPLEFT", beside, "TOPRIGHT", POPUP_GAP, 0) end
+    if shop then
+        shop:ClearAllPoints()
+        if covers then shop:SetPoint("BOTTOMRIGHT", window, "BOTTOMRIGHT", -4, 4)
+        else shop:SetPoint("BOTTOMLEFT", beside, "BOTTOMRIGHT", POPUP_GAP, 0) end
+    end
+
     local left, right, top = window:GetLeft(), window:GetRight(), window:GetTop()
     if not left then return end
-    local missing = right + POPUP_GAP + width - UIParent:GetWidth() / window:GetScale()
-    local shift = math.min(missing, left)
+    local shift = math.min(right + first + (covers and 0 or second) - screen, left)
     if shift <= 0 then return end
-    movedFrom = movedFrom or { window:GetPoint(1) }
+    movedFrom = { window:GetPoint(1) }
     window:ClearAllPoints()
     window:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left - shift, top)
 end
-ns.makeRoom = makeRoom
 
-local function giveRoomBack()
-    if not movedFrom then return end
-    window:ClearAllPoints()
-    window:SetPoint(unpack(movedFrom, 1, 5))
-    movedFrom = nil
-end
-
--- a lista de compras saiu do lado da janela
-function ns.shopMoved()
-    if not state.recipe then giveRoomBack() end
-end
+-- a lista de compras encostou na janela ou saiu do lado dela
+function ns.shopMoved() if window then arrangeSide() end end
 
 function drawRecipe(index)
     local popup = window.popup
     if not state.recipe then
         popup:Hide()
-        if not (ns.shop and ns.shop:IsShown() and ns.shop.docked) then giveRoomBack() end
+        arrangeSide()
         return
     end
     local entry = index[state.recipe] or { id = state.recipe, prof = state.recipeProf, makers = {} }
@@ -1065,8 +1056,8 @@ function drawRecipe(index)
     list:SetItems(makers, true)
     list:SetShown(#makers > 0)
     popup:SetHeight(-top + 18 + list.visible * 26 + 14)
-    makeRoom(POPUP_WIDTH)
     popup:Show()
+    arrangeSide()
 end
 
 local function drawDetail(member, profs, selected, learned)
@@ -1115,7 +1106,7 @@ function ns.refreshUI(resetScroll)
 
     local member, profs, selected, learned
     if state.tab ~= "chat" then member, profs, selected, learned = selection() end
-    setCompact(learned ~= nil)
+    for _, column in ipairs(window.columns) do column:SetShown(state.tab == "members") end
     window.footer:SetText((state.tab == "chat" and L["Clique num nome: ver profissões.   Clique direito: sussurrar."]
         or L["Clique direito num nome: sussurrar.   Shift+clique numa receita: linkar no chat."])
         .. (ns.originalKey and (L["   Janela original da guild: %s."]):format(ns.originalKey) or ""))

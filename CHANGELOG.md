@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.2
+
+- The recipe panel now opens to the right of the window, so the member list keeps its full size and columns.
+- Recipes of every profession are grouped under the game's own headings, also for guildmates' professions you don't have.
+- Fixed a recipe group that showed up without a name.
+- Season of Discovery recipes, which can't be learned in WoW Forever, no longer show as unknown.
+
 ## 0.9.1
 
 - Member lists are sorted by guild rank, then by name. Online members stay on top.

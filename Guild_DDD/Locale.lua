@@ -5,6 +5,8 @@ local _, ns = ...
 local locale = GetLocale()
 local portuguese = locale == "ptBR" or locale == "ptPT"
 
+ns.portuguese = portuguese
+
 ns.L = setmetatable(portuguese and {} or {
     ["Alquimia"] = "Alchemy",
     ["Ferraria"] = "Blacksmithing",
