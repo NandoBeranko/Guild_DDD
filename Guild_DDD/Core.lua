@@ -2,7 +2,7 @@
 local ADDON, ns = ...
 local L = ns.L
 
-ns.VERSION = "0.9.0"
+ns.VERSION = "0.9.1"
 ns.roster = {}      -- guid -> membro
 ns.order = {}       -- lista de guids
 ns.nameToGuid = {}
@@ -283,6 +283,15 @@ function ns.rebuildRoster()
     ns.roster, ns.order, ns.nameToGuid, ns.online = roster, order, names, online
     ns.me = plain(UnitGUID("player"))
     ns.changed()
+end
+
+-- Ordem das listas de membros: online primeiro, depois o cargo mais alto, depois o nome.
+function ns.byRank(a, b)
+    if a.online ~= b.online then return a.online end
+    if a.rankIndex ~= b.rankIndex then return a.rankIndex < b.rankIndex end
+    local nameA, nameB = ns.fold(a.name), ns.fold(b.name)
+    if nameA ~= nameB then return nameA < nameB end
+    return a.guid < b.guid
 end
 
 -- Profissões de um membro, da fonte mais completa para a menos completa.

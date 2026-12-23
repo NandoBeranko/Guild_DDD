@@ -8,7 +8,7 @@ local roster={} M.nameOf={}
 for i,b in ipairs(base) do roster[i]={guid=G(i),name=b[1],class=b[2],level=b[3],online=not b[4],hours=b[4],zone=zones[i] or "Orgrimmar",rank=i==2 and "Oficial" or "Membro"} M.nameOf[G(i)]=b[1] end
 for i=15,154 do roster[i]={guid=G(i),name="Membro"..i.." Teste"..i,class="ROGUE",level=i%60+1,online=false,hours=i*20,zone="Durotar"} M.nameOf[G(i)]=roster[i].name end
 roster[11].note="Mineração 210 / ferreiro 195" roster[12].note="alt do Nardo"
-roster[2].role=2 roster[4].role=3 roster[10].role=3
+roster[2].role=2 roster[2].ri=1 roster[5].ri=0 roster[13].ri=1 roster[4].role=3 roster[10].role=3
 local names={} local smith,tail={}, {}
 local words={"Copper Bracers","Rough Sharpening Stone","Copper Chain Belt","Runed Copper Gauntlets","Silver Rod","Heavy Copper Maul","Bronze Mace","Ironforge Chain","Green Iron Bracers","Golden Scale Cuirass"}
 for i=1,180 do local id=2660+i*7+(i%5) smith[i]=id names[id]=words[(i-1)%#words+1]..(i>10 and " "..i or "") end
@@ -58,6 +58,9 @@ smf.scripts.OnHyperlinkClick(smf,"guildddd:"..G(2),"","LeftButton") ok(w.list:Is
 A.GuildMicroButton:Click() ok(not w:IsShown() and not A.CommunitiesFrame:IsShown(),"barra fecha a nossa") A.GuildMicroButton:Click() ok(w:IsShown() and not A.CommunitiesFrame:IsShown(),"barra abre a nossa")
 A.GuildMicroButton:Click("RightButton") ok(A.CommunitiesFrame:IsShown(),"direito abre a original") A.GuildMicroButton:Click() ok(not A.CommunitiesFrame:IsShown() and w:IsShown(),"fecha a original")
 -- cargos e mensagem do dia
+local function order(list,get) local t={} for i=1,3 do t[i]=get(list.items[i]).name end for i,x in ipairs(list.items) do if not get(x).online then t[4]=get(x).name break end end return table.concat(t,"|") end
+local chatList for _,f in ipairs(A.frames) do if f.items and f.items[1] and f.items[1].guid then chatList=f end end
+local want="Urano Punho|Melro Bigorna|Bastião Trovoada|Karina Dias" ok(order(chatList,function(x) return x end)==want,"cargo e nome no chat: "..order(chatList,function(x) return x end)) ok(order(w.list,function(x) return x.member end)==want,"cargo e nome nas profissões")
 do local crowns={} for _,f in ipairs(A.frames) do if f.crown and f.crown.shown and f.item then crowns[f.item.name]=f.crown.tex end end
 ok(crowns["Melro Bigorna"]=="Interface\\GroupFrame\\UI-Group-LeaderIcon" and crowns["Jalo Sombra"]=="Interface\\GroupFrame\\UI-Group-AssistantIcon" and not crowns["Nardo Lock"],"coroas")
 local T=A.GameTooltip T.tip=nil smf.scripts.OnHyperlinkEnter(smf,"guildddd:"..G(2)) ok(T.text=="Melro Bigorna" and T.tip=="\nOficial\nWARRIOR Undead Nível 42\nStranglethorn Vale","cargo ao passar o mouse: "..tostring(T.tip))

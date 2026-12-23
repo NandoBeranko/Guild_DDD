@@ -14,7 +14,7 @@ local window
 local POPUP_WIDTH, POPUP_GAP = 300, 6
 local movedFrom -- lugar da janela antes de abrir espaço para o popup
 
-local state = { tab = "chat", recipeFilter = "known", closed = {}, prof = nil, sort = "status", reverse = false, member = nil, memberProf = nil, recipe = nil }
+local state = { tab = "chat", recipeFilter = "known", closed = {}, prof = nil, sort = "rank", reverse = false, member = nil, memberProf = nil, recipe = nil }
 
 ---------------------------------------------------------------- peças básicas
 
@@ -251,6 +251,7 @@ local function skillIn(row, id)
 end
 
 local SORTERS = {
+    rank = function() return 0 end, -- empata tudo: sobra a ordem de ns.byRank
     name = function(row) return ns.fold(row.member.name) end,
     level = function(row) return -row.member.level end,
     skill = function(row) return -skillIn(row, state.prof) end,
@@ -273,14 +274,13 @@ local function memberRows(search, onlineOnly)
         end
     end
     local value = SORTERS[state.sort]
-    for _, row in ipairs(rows) do row.key, row.name = value(row), ns.fold(row.member.name) end
+    for _, row in ipairs(rows) do row.key = value(row) end
     table.sort(rows, function(a, b)
         if a.key ~= b.key then
             if state.reverse then return a.key > b.key end
             return a.key < b.key
         end
-        if a.name ~= b.name then return a.name < b.name end
-        return a.member.guid < b.member.guid
+        return ns.byRank(a.member, b.member)
     end)
     return rows, counts, total
 end
@@ -408,7 +408,7 @@ local function buildSidebar()
         b.prof = prof.id
         b:SetScript("OnClick", function()
             state.prof = prof.id
-            state.sort, state.reverse = prof.id and "skill" or "status", false
+            state.sort, state.reverse = prof.id and "skill" or "rank", false
             ns.refreshUI(true)
         end)
         window.filters[index] = b
@@ -1043,10 +1043,7 @@ function drawRecipe(index)
     end
     local makers = {}
     for _, guid in ipairs(entry.makers) do makers[#makers + 1] = { member = ns.roster[guid], prof = entry.prof } end
-    table.sort(makers, function(a, b)
-        if a.member.online ~= b.member.online then return a.member.online end
-        return ns.fold(a.member.name) < ns.fold(b.member.name)
-    end)
+    table.sort(makers, function(a, b) return ns.byRank(a.member, b.member) end)
     local top = -92 - math.min(#reagents, #popup.reagents) * 23
     for _, part in ipairs({ popup.minus, popup.timesText, popup.plus, popup.add }) do part:SetShown(#reagents > 0) end
     if #reagents > 0 then

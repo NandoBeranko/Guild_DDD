@@ -363,12 +363,7 @@ function ns.drawChatTab(tab)
             local member = ns.roster[guid]
             if member.online or not ns.db.options.onlineOnly then members[#members + 1] = member end
         end
-        table.sort(members, function(a, b)
-            if a.online ~= b.online then return a.online end
-            if not a.online and (a.away or 1e9) ~= (b.away or 1e9) then return (a.away or 1e9) < (b.away or 1e9) end
-            if a.name ~= b.name then return a.name < b.name end
-            return a.guid < b.guid
-        end)
+        table.sort(members, ns.byRank)
         online:SetItems(members, true)
     end
     tab.text:SetText(unread > 0 and ("Chat (%d)"):format(unread) or "Chat")
