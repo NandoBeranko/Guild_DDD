@@ -25,6 +25,7 @@ jobs:
           lua5.1 tests/test.lua "$PWD/Guild_DDD" "$PWD/tests" /tmp/out
 
       - name: Publicar se a versão for nova
+        id: github
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -39,3 +40,27 @@ jobs:
           awk -v title="## $version" '$0 == title { on = 1; next } /^## / { on = 0 } on' CHANGELOG.md > /tmp/notes.md
           gh release create "v$version" "Guild_DDD-$version-forever.zip" \
             --target "$GITHUB_SHA" --title "Guild_DDD $version" --notes-file /tmp/notes.md
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      # Só roda depois que o projeto existir no CurseForge: precisa do segredo CF_API_TOKEN
+      # neste repositório e da linha "## X-Curse-Project-ID" no Guild_DDD.toc.
+      - name: Enviar para o CurseForge
+        if: steps.github.outputs.version
+        env:
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          VERSION: ${{ steps.github.outputs.version }}
+        run: |
+          project=$(sed -n 's/^## X-Curse-Project-ID: *//p' Guild_DDD/Guild_DDD.toc | tr -d '\r')
+          if [ -z "$CF_API_TOKEN" ] || [ -z "$project" ]; then
+            echo "CurseForge ainda não configurado."
+            exit 0
+          fi
+          site=https://wow.curseforge.com
+          # 88568 é o WoW Forever na lista de versões do CurseForge; usa a mais nova
+          game=$(curl -fsS -H "X-Api-Token: $CF_API_TOKEN" "$site/api/game/wow/versions" \
+            | jq 'map(select(.gameVersionTypeID == 88568)) | max_by(.id) | .id // empty')
+          test -n "$game"
+          jq -n --arg name "Guild_DDD $VERSION" --argjson game "$game" --rawfile notes /tmp/notes.md \
+            '{displayName: $name, gameVersions: [$game], releaseType: "release", changelog: $notes, changelogType: "markdown"}' > /tmp/metadata.json
+          curl -fsS -H "X-Api-Token: $CF_API_TOKEN" -F "metadata=</tmp/metadata.json" \
+            -F "file=@Guild_DDD-$VERSION-forever.zip" "$site/api/projects/$project/upload-file"
