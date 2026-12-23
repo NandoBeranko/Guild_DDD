@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.0
+
+- A member's recipes now have their own full-height panel beside the member's professions, with larger rows. The list shrinks while it is open; the X brings the full list back.
+
 ## 0.8.0
 
 - The guild message of the day stays at the bottom of the chat, like in the original window. Click it to copy its link.

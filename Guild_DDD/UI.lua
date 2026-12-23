@@ -436,6 +436,7 @@ local function buildMemberList()
             else state.sort, state.reverse = column.key, false end
             ns.refreshUI(true)
         end)
+        b.key = column.key
         window.columns[index] = b
     end
 
@@ -471,6 +472,10 @@ local function buildMemberList()
         local dim = member.online and 1 or 0.55
         row.name:SetText(member.name)
         row.name:SetTextColor(r * dim, g * dim, b * dim)
+        local compact = state.compact
+        row.name:SetWidth(compact and 126 or 160)
+        row.level:SetShown(not compact)
+        row.where:SetShown(not compact)
         row.level:SetText(member.level > 0 and member.level or "")
         row.where:SetText(member.online and member.zone or ago(member.away))
         row.dot:SetShown(member.online)
@@ -480,11 +485,13 @@ local function buildMemberList()
         for _, prof in ipairs(item.profs) do
             if prof.id == state.prof then table.insert(shown, 1, prof) else shown[#shown + 1] = prof end
         end
-        row.none:SetShown(#shown == 0)
+        row.none:SetShown(#shown == 0 and not compact)
         for slot, cell in ipairs(row.profs) do
             local prof = shown[slot]
             cell.icon:SetShown(prof ~= nil)
-            cell.skill:SetShown(prof ~= nil)
+            cell.skill:SetShown(prof ~= nil and not compact)
+            cell.icon:ClearAllPoints()
+            cell.icon:SetPoint("LEFT", row, "LEFT", compact and 144 + (slot - 1) * 21 or 212 + (slot - 1) * 60, 0)
             if prof then
                 cell.icon:SetTexture(profIcon(prof.id))
                 cell.icon:SetAlpha(dim)
@@ -517,6 +524,9 @@ local function buildRecipeList()
         row.icon:SetTexture(item.info.icon or profIcon(item.entry.prof))
         row.name:SetText(item.info.name)
         row.prof:SetText(ns.profById[item.entry.prof].name)
+        row.name:SetWidth(state.compact and 164 or 250)
+        row.prof:SetShown(not state.compact)
+        row.count:SetShown(not state.compact)
         row.count:SetText((L["%d online de %d"]):format(item.entry.online, #item.entry.makers))
         row.mark:SetShown(state.recipe == item.id)
     end)
@@ -554,18 +564,18 @@ local function buildDetail()
     detail.profs = {}
     for slot = 1, 5 do
         local b = CreateFrame("Button", nil, detail)
-        b:SetSize(129, 34)
-        b:SetPoint("TOPLEFT", detail, "TOPLEFT", 14 + (slot - 1) % 2 * 133, -122 - math.floor((slot - 1) / 2) * 38)
+        b:SetSize(262, 34)
+        b:SetPoint("TOPLEFT", detail, "TOPLEFT", 14, -124 - (slot - 1) * 38)
         b.bg = box(b, 1, 1, 1, 0.05)
         local glow = fill(b, "HIGHLIGHT", 1, 1, 1, 0.07)
         glow:SetAllPoints(b)
         b.icon = b:CreateTexture(nil, "ARTWORK")
         b.icon:SetSize(20, 20)
         b.icon:SetPoint("LEFT", b, "LEFT", 6, 0)
-        b.name = label(b, "GameFontHighlightSmall", 94)
-        b.name:SetPoint("TOPLEFT", b, "TOPLEFT", 32, -4)
-        b.skill = label(b, "GameFontDisableSmall", 94)
-        b.skill:SetPoint("TOPLEFT", b, "TOPLEFT", 32, -17)
+        b.name = label(b, "GameFontHighlightSmall", 128)
+        b.name:SetPoint("LEFT", b, "LEFT", 33, 1)
+        b.skill = label(b, "GameFontHighlightSmall", 90, "RIGHT")
+        b.skill:SetPoint("RIGHT", b, "RIGHT", -8, 1)
         b.bar = fill(b, "ARTWORK", GOLD[1], GOLD[2], GOLD[3], 0.9)
         b.bar:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 0, 0)
         b.bar:SetHeight(2)
@@ -582,19 +592,45 @@ local function buildDetail()
     detail.note = label(detail, "GameFontDisableSmall", 258)
     detail.note:SetWordWrap(true)
     detail.note:SetJustifyV("TOP")
+end
+
+-- Painel das receitas da pessoa, entre a lista e a ficha. A lista encolhe para dar o espaço.
+local PANEL_WIDTH, PANEL_HEIGHT, PANEL_ROW = 316, 470, 26
+
+local function buildRecipePanel()
+    local detail = window.detail
+    local panel = CreateFrame("Frame", nil, window)
+    panel:SetPoint("TOPLEFT", window, "TOPLEFT", 414, -106)
+    panel:SetSize(PANEL_WIDTH, PANEL_HEIGHT)
+    panel:Hide()
+    box(panel, 0.10, 0.10, 0.13, 1)
+    window.recipePanel = panel
+
+    panel.title = label(panel, "GameFontNormal", 256)
+    panel.title:SetPoint("TOPLEFT", panel, "TOPLEFT", 12, -11)
+    panel.close = button(panel, "X", 22, 22, function()
+        state.member, state.memberProf = nil, nil
+        ns.refreshUI()
+    end)
+    panel.close:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -10, -7)
+    panel.note = label(panel, "GameFontDisable", 280)
+    panel.note:SetPoint("TOPLEFT", panel, "TOPLEFT", 14, -108)
+    panel.note:SetText(L["Nenhuma receita encontrada."])
     detail.filters = {}
     for index, key in ipairs({ "known", "missing" }) do
-        local b = button(detail, "", 129, 22, function()
+        local b = button(panel, "", 144, 24, function()
             state.recipeFilter = key
             window.detailRecipes.offset = 0
             ns.refreshUI()
         end)
         b.key = key
+        b:SetPoint("TOPLEFT", panel, "TOPLEFT", 12 + (index - 1) * 148, -36)
         detail.filters[index] = b
     end
 
-    local search = CreateFrame("EditBox", nil, detail)
-    search:SetSize(262, 24)
+    local search = CreateFrame("EditBox", nil, panel)
+    search:SetSize(292, 26)
+    search:SetPoint("TOPLEFT", panel, "TOPLEFT", 12, -66)
     search:SetFontObject("GameFontHighlightSmall")
     search:SetTextInsets(8, 8, 0, 0)
     search:SetAutoFocus(false)
@@ -614,17 +650,16 @@ local function buildDetail()
         self:ClearFocus()
     end)
     search:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
-    search:Hide()
     detail.search = search
 
     -- receitas do membro selecionado
-    local recipes = scrollList(detail, 22, 7, function(row)
+    local recipes = scrollList(panel, PANEL_ROW, math.floor((PANEL_HEIGHT - 106) / PANEL_ROW), function(row)
         row.icon = row:CreateTexture(nil, "ARTWORK")
-        row.icon:SetSize(18, 18)
+        row.icon:SetSize(21, 21)
         row.icon:SetPoint("LEFT", row, "LEFT", 14, 0)
-        row.name = label(row, "GameFontHighlightSmall", 206)
-        row.name:SetPoint("LEFT", row, "LEFT", 38, 0)
-        row.title = label(row, "GameFontNormalSmall", 234)
+        row.name = label(row, "GameFontHighlight", 232)
+        row.name:SetPoint("LEFT", row, "LEFT", 42, 0)
+        row.title = label(row, "GameFontNormal", 262)
         row.title:SetPoint("LEFT", row, "LEFT", 6, 0)
         row:SetScript("OnClick", function(self)
             if self.item.title then
@@ -658,10 +693,9 @@ local function buildDetail()
         if known then row.name:SetTextColor(1, 1, 1) else row.name:SetTextColor(0.6, 0.6, 0.6) end
         row.mark:SetShown(state.recipe == info.id)
     end)
-    recipes:SetPoint("TOPLEFT", detail, "TOPLEFT", 14, -310)
-    recipes:SetSize(262, 168)
+    recipes:SetPoint("TOPLEFT", panel, "TOPLEFT", 12, -100)
+    recipes:SetSize(292, recipes.visible * PANEL_ROW)
     window.detailRecipes = recipes
-
 end
 
 -- Popup da receita: o que é preciso para fazer e quem faz.
@@ -789,6 +823,7 @@ local function build()
     buildMemberList()
     buildRecipeList()
     buildDetail()
+    buildRecipePanel()
     buildRecipePopup()
     ns.buildChat(window)
     window.shopButton = button(window, "", 150, 26, function() ns.toggleShop() end)
@@ -830,8 +865,38 @@ function ns.chatVisible() return window and window:IsShown() and state.tab == "c
 
 ---------------------------------------------------------------- atualização
 
-local function drawMember(detail, member)
-    local profs = ns.professionsOf(member.guid)
+-- A pessoa escolhida, as profissões dela, a profissão aberta e as receitas que ela sabe.
+local function selection()
+    local member = state.member and ns.roster[state.member]
+    if not member then return nil end
+    local profs, selected = ns.professionsOf(member.guid), nil
+    for _, prof in ipairs(profs) do if prof.id == state.memberProf then selected = prof end end
+    selected = selected or profs[1]
+    state.memberProf = selected and selected.id
+    local learned = selected and ns.profById[selected.id].crafts and selected.recipes
+    return member, profs, selected, learned and #learned > 0 and learned or nil
+end
+
+-- Com o painel de receitas aberto, a lista do lado mostra só o nome e os ícones.
+local function setCompact(compact)
+    state.compact = compact
+    for _, list in ipairs({ window.list, window.recipes }) do list:SetWidth(compact and 222 or 542) end
+    for _, column in ipairs(window.columns) do
+        local isSkill = column.key == "skill"
+        column:SetShown(state.tab == "members" and (not compact or isSkill or column.key == "name"))
+        if isSkill then
+            column:ClearAllPoints()
+            column:SetPoint("TOPLEFT", window, "TOPLEFT", compact and 328 or 394, -104)
+            column:SetWidth(compact and 80 or 180)
+            column.text:SetWidth(compact and 80 or 180)
+        end
+    end
+    window.empty:SetWidth(compact and 200 or 440)
+    window.empty:ClearAllPoints()
+    window.empty:SetPoint("TOPLEFT", window, "TOPLEFT", compact and 195 or 235, -270)
+end
+
+local function drawMember(detail, member, profs, selected, learned)
     detail.name:ClearAllPoints()
     detail.name:SetPoint("TOPLEFT", detail, "TOPLEFT", 14, -14)
     detail.name:SetWidth(262)
@@ -842,11 +907,6 @@ local function drawMember(detail, member)
     detail.whisper:SetShown(member.guid ~= ns.me)
     detail.invite:SetShown(member.guid ~= ns.me)
 
-    local selected
-    for _, prof in ipairs(profs) do if prof.id == state.memberProf then selected = prof end end
-    selected = selected or profs[1]
-    state.memberProf = selected and selected.id
-
     for slot, b in ipairs(detail.profs) do
         local prof = profs[slot]
         b:SetShown(prof ~= nil)
@@ -855,16 +915,17 @@ local function drawMember(detail, member)
             b.icon:SetTexture(profIcon(prof.id))
             b.name:SetText(ns.profById[prof.id].name)
             b.skill:SetText(prof.skill > 0 and (prof.max > 0 and (prof.skill .. " / " .. prof.max) or prof.skill) or L["sem nível"])
-            b.bar:SetWidth(math.max(1, 129 * math.min(1, prof.skill / (prof.max > 0 and prof.max or 300))))
+            b.bar:SetWidth(math.max(1, 262 * math.min(1, prof.skill / (prof.max > 0 and prof.max or 300))))
             b.bg:SetColorTexture(1, 1, 1, prof == selected and 0.14 or 0.05)
         end
     end
 
-    local top = -122 - math.ceil(math.min(#profs, 5) / 2) * 38 - 6
+    local top = -124 - math.min(#profs, 5) * 38 - 8
     detail.section:ClearAllPoints()
     detail.section:SetPoint("TOPLEFT", detail, "TOPLEFT", 14, top)
     detail.note:ClearAllPoints()
     detail.note:SetPoint("TOPLEFT", detail, "TOPLEFT", 16, top - 20)
+    if learned then return end
     detail.section:Show()
     if not selected then
         detail.section:SetText(L["Profissões"])
@@ -881,22 +942,21 @@ local function drawMember(detail, member)
         return
     end
 
-    local learned = selected.recipes and #selected.recipes > 0 and selected.recipes or nil
-    if not learned then
-        detail.section:SetText(prof.name)
-        local text
-        if member.guid == ns.me then
-            text = (L["Nenhuma receita sua de %s apareceu ainda. Se você já sabe alguma, abra a janela dessa profissão uma vez."]):format(prof.name)
-        elseif selected.source == "addon" then
-            text = L["As receitas chegam sozinhas quando vocês dois estiverem online com o Guild_DDD atualizado."]
-        else
-            text = (SOURCE_TEXT[selected.source] or "") .. " " .. L["Para ver nível e receitas, a pessoa precisa ter o Guild_DDD."]
-        end
-        detail.note:SetText(text)
-        detail.note:Show()
-        return
+    detail.section:SetText(prof.name)
+    local text
+    if member.guid == ns.me then
+        text = (L["Nenhuma receita sua de %s apareceu ainda. Se você já sabe alguma, abra a janela dessa profissão uma vez."]):format(prof.name)
+    elseif selected.source == "addon" then
+        text = L["As receitas chegam sozinhas quando vocês dois estiverem online com o Guild_DDD atualizado."]
+    else
+        text = (SOURCE_TEXT[selected.source] or "") .. " " .. L["Para ver nível e receitas, a pessoa precisa ter o Guild_DDD."]
     end
+    detail.note:SetText(text)
+    detail.note:Show()
+end
 
+local function drawRecipePanel(selected, learned)
+    local detail, panel = window.detail, window.recipePanel
     local known, missing = ns.splitRecipes(selected.id, learned)
     local search = ns.fold(detail.search:GetText())
     if search ~= "" then
@@ -908,16 +968,13 @@ local function drawMember(detail, member)
         known, missing = filtered(known), filtered(missing)
     end
     local items = {}
-    detail.section:SetText((L["Receitas de %s"]):format(prof.name))
+    panel.title:SetText((L["Receitas de %s"]):format(ns.profById[selected.id].name))
     local totals = { known = #known, missing = #missing }
     local names = { known = L["Sabe"], missing = L["Não sabe"] }
-    for index, b in ipairs(detail.filters) do
+    for _, b in ipairs(detail.filters) do
         local active = state.recipeFilter == b.key
         b.text:SetText(("%s %d"):format(names[b.key], totals[b.key]))
         b.bg:SetColorTexture(active and 0.36 or 0.17, active and 0.29 or 0.17, active and 0.08 or 0.21, 1)
-        b:ClearAllPoints()
-        b:SetPoint("TOPLEFT", detail, "TOPLEFT", 14 + (index - 1) * 133, top - 18)
-        b:Show()
     end
     local knows = state.recipeFilter == "known"
     for _, group in ipairs(ns.groupByTitle(knows and known or missing)) do
@@ -928,22 +985,8 @@ local function drawMember(detail, member)
             for _, info in ipairs(group.recipes) do items[#items + 1] = { info = info, known = knows } end
         end
     end
-    detail.search:ClearAllPoints()
-    detail.search:SetPoint("TOPLEFT", detail, "TOPLEFT", 14, top - 45)
-    local listTop = top - 74
-    if #items == 0 then
-        detail.note:ClearAllPoints()
-        detail.note:SetPoint("TOPLEFT", detail, "TOPLEFT", 16, listTop - 6)
-        detail.note:SetText(L["Nenhuma receita encontrada."])
-        detail.note:Show()
-    end
-    local list = window.detailRecipes
-    list.visible = math.max(3, math.floor((508 + listTop - 10) / 22))
-    list:SetHeight(list.visible * 22)
-    list:ClearAllPoints()
-    list:SetPoint("TOPLEFT", detail, "TOPLEFT", 14, listTop)
-    list:SetItems(items, true)
-    list:Show()
+    panel.note:SetShown(#items == 0)
+    window.detailRecipes:SetItems(items, true)
 end
 
 -- Se não couber à direita, a janela chega para a esquerda e volta ao lugar quando o popup fecha.
@@ -1029,23 +1072,21 @@ function drawRecipe(index)
     popup:Show()
 end
 
-local function drawDetail(index)
+local function drawDetail(member, profs, selected, learned)
     local detail = window.detail
-    for _, part in ipairs({ detail.whisper, detail.invite, detail.section, detail.note, window.detailRecipes, detail.hint }) do part:Hide() end
+    for _, part in ipairs({ detail.whisper, detail.invite, detail.section, detail.note, detail.hint }) do part:Hide() end
     for _, row in ipairs(detail.profs) do row:Hide() end
-    for _, b in ipairs(detail.filters) do b:Hide() end
     detail.name:SetText("")
     detail.line1:SetText("")
     detail.line2:SetText("")
-    local member = state.member and ns.roster[state.member]
-    if member then drawMember(detail, member)
+    if member then drawMember(detail, member, profs, selected, learned)
     else
         detail.hint:SetText(state.tab == "recipes" and L["Clique numa receita para ver o que é preciso e quem faz."]
             or L["Clique em alguém para ver as profissões e o que a pessoa sabe fazer."])
         detail.hint:Show()
     end
-    -- só some no fim: esconder a caixa no meio do desenho tiraria o cursor de quem está digitando
-    detail.search:SetShown(window.detailRecipes:IsShown())
+    if learned then drawRecipePanel(selected, learned) end
+    window.recipePanel:SetShown(learned ~= nil)
 end
 
 function ns.refreshUI(resetScroll)
@@ -1075,7 +1116,9 @@ function ns.refreshUI(resetScroll)
     window.onlineButton.bg:SetColorTexture(onlineOnly and 0.14 or 0.17, onlineOnly and 0.36 or 0.17, onlineOnly and 0.18 or 0.21, 1)
     window.search.hint:SetText(state.tab == "members" and L["Nome, nota, zona ou profissão"] or L["Nome da receita"])
 
-    for _, column in ipairs(window.columns) do column:SetShown(state.tab == "members") end
+    local member, profs, selected, learned
+    if state.tab ~= "chat" then member, profs, selected, learned = selection() end
+    setCompact(learned ~= nil)
     window.footer:SetText((state.tab == "chat" and L["Clique num nome: ver profissões.   Clique direito: sussurrar."]
         or L["Clique direito num nome: sussurrar.   Shift+clique numa receita: linkar no chat."])
         .. (ns.originalKey and (L["   Janela original da guild: %s."]):format(ns.originalKey) or ""))
@@ -1083,6 +1126,7 @@ function ns.refreshUI(resetScroll)
     ns.drawChatTab(window.tabs[1])
     if state.tab == "chat" then
         window.empty:SetText("")
+        window.recipePanel:Hide()
         drawRecipe({})
         return
     end
@@ -1116,7 +1160,7 @@ function ns.refreshUI(resetScroll)
             filter.bg:SetColorTexture(active and 1 or 1, active and 0.82 or 1, active and 0 or 1, active and 0.18 or 0.04)
         end
     end
-    drawDetail(index)
+    drawDetail(member, profs, selected, learned)
     drawRecipe(index)
 end
 ns.onChange(function() ns.refreshUI() end)
