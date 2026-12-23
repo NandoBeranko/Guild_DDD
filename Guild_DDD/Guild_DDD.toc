@@ -1,0 +1,18 @@
+## Interface: 16001
+## Title: |cffffd100Guild|r_DDD
+## Notes: Guild window with chat, everyone's professions and recipes, and a shopping list.
+## Notes-ptBR: Janela de guild com chat, profissões e receitas de todo mundo, e lista de compras.
+## Author: Fernando
+## Version: 0.6.0
+## IconTexture: Interface\Icons\INV_Misc_Book_09
+## SavedVariables: Guild_DDDDB
+## SavedVariablesPerCharacter: Guild_DDDChar
+## AddonCompartmentFunc: Guild_DDD_OnCompartmentClick
+
+Locale.lua
+Catalog.lua
+Core.lua
+Sync.lua
+UI.lua
+Chat.lua
+Shop.lua

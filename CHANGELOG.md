@@ -1,0 +1,14 @@
+# Changelog
+
+## 0.6.0
+
+- The addon follows the game language: Portuguese on Portuguese clients, English on all others.
+- Opens on guild chat, with recent history and the member list. Professions have their own tab.
+- For members who use the addon, every recipe of the profession is listed as known or unknown, with search by name.
+- Clicking a recipe opens a popup with its materials and who crafts it.
+- Tells you in game when a guildmate is running a newer version of the addon.
+- Shopping list: add a recipe's materials, then check prices and buy them in order at the auction house, one click per purchase. Buying is new and has only been tested in a simulator, so try one cheap item first.
+
+## 0.1.3
+
+- First public release.

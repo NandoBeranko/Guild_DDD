@@ -1,2 +1,28 @@
 # Guild_DDD
-Janela de guild com profissões e receitas para WoW Forever
+
+Janela de guild com profissões e receitas para WoW Forever.
+
+- Chat da guild, com a lista de membros do lado.
+- Profissões de todo mundo, e as receitas que cada um sabe ou não sabe (para quem usa o addon).
+- Busca de quem faz cada receita, com os materiais.
+- Lista de compras, com checagem de preços e compra na casa de leilões.
+
+Os textos seguem o idioma do jogo: português ou inglês.
+
+## Instalar
+
+No WowUp: **Obtenha Addons > Instalar pela URL**, com o endereço deste repositório. Ou baixe o zip em [Releases](https://github.com/NandoBeranko/Guild_DDD/releases/latest) e extraia em `_forever_\Interface\AddOns`.
+
+Abra com o atalho da guild ou com `/ddd`.
+
+## Publicar uma versão
+
+Mude a versão em `Guild_DDD/Guild_DDD.toc` e em `Guild_DDD/Core.lua`, escreva a seção dela no `CHANGELOG.md` e envie para a `main`. A release sai sozinha.
+
+## Testes
+
+`lua5.1 tests/test.lua "$PWD/Guild_DDD" "$PWD/tests" /tmp`
+
+## Créditos
+
+Lista de receitas do LibProfessionDB, de Pimptasty (licença MIT, em `Guild_DDD/LibProfessionDB-LICENSE.txt`).

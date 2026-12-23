@@ -1,0 +1,41 @@
+# Publica uma release sempre que a versão em Guild_DDD.toc mudar.
+# O zip termina em -forever.zip, que é o nome que o WowUp espera para o WoW Forever.
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: release
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Testar
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq lua5.1
+          mkdir -p /tmp/out
+          lua5.1 tests/test.lua "$PWD/Guild_DDD" "$PWD/tests" /tmp/out
+
+      - name: Publicar se a versão for nova
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -n 's/^## Version: *//p' Guild_DDD/Guild_DDD.toc | tr -d '\r')
+          test -n "$version"
+          grep -q "ns.VERSION = \"$version\"" Guild_DDD/Core.lua
+          if gh release view "v$version" >/dev/null 2>&1; then
+            echo "A versão $version já foi publicada."
+            exit 0
+          fi
+          zip -qr "Guild_DDD-$version-forever.zip" Guild_DDD
+          awk -v title="## $version" '$0 == title { on = 1; next } /^## / { on = 0 } on' CHANGELOG.md > /tmp/notes.md
+          gh release create "v$version" "Guild_DDD-$version-forever.zip" \
+            --target "$GITHUB_SHA" --title "Guild_DDD $version" --notes-file /tmp/notes.md

@@ -1,0 +1,117 @@
+arg.dir=arg[1]
+package.path=arg[2].."/?.lua;"..package.path
+local M=require"mock"
+local function G(i) return ("Player-5555-%08X"):format(i) end
+local base={{"Nardo Lock","WARLOCK",40},{"Melro Bigorna","WARRIOR",42},{"Vereda Vento","HUNTER",38},{"Jalo Sombra","MAGE",36},{"Urano Punho","WARRIOR",33},{"Exata Torre","WARLOCK",29},{"Safira Prado","SHAMAN",41},{"Bastião Trovoada","HUNTER",27},{"Rampa Verde","WARRIOR",18},{"Fubeca Funil","WARRIOR",40,60},{"Garoa Falante","WARRIOR",35,30},{"Hélice Morna","PRIEST",31,5},{"Karina Dias","WARRIOR",22,200},{"Kobalto Bico","ROGUE",12,900}}
+local zones={"Orgrimmar","Stranglethorn Vale","Thunder Bluff","The Barrens","Hillsbrad Foothills","Undercity","Desolace","Ashenvale","Durotar"}
+local roster={} M.nameOf={}
+for i,b in ipairs(base) do roster[i]={guid=G(i),name=b[1],class=b[2],level=b[3],online=not b[4],hours=b[4],zone=zones[i] or "Orgrimmar",rank=i==2 and "Oficial" or "Membro"} M.nameOf[G(i)]=b[1] end
+for i=15,154 do roster[i]={guid=G(i),name="Membro"..i.." Teste"..i,class="ROGUE",level=i%60+1,online=false,hours=i*20,zone="Durotar"} M.nameOf[G(i)]=roster[i].name end
+roster[11].note="Mineração 210 / ferreiro 195" roster[12].note="alt do Nardo"
+local names={} local smith,tail={}, {}
+local words={"Copper Bracers","Rough Sharpening Stone","Copper Chain Belt","Runed Copper Gauntlets","Silver Rod","Heavy Copper Maul","Bronze Mace","Ironforge Chain","Green Iron Bracers","Golden Scale Cuirass"}
+for i=1,180 do local id=2660+i*7+(i%5) smith[i]=id names[id]=words[(i-1)%#words+1]..(i>10 and " "..i or "") end
+for i=1,90 do local id=9000+i*11 tail[i]=id names[id]="Linen Pattern "..i end
+local native={{164,false,1,"Blacksmithing",1,1,1},{}}
+native[2]={[8]="Vereda",[9]="Vereda Vento-",[11]=true,[13]=1,[14]="HUNTER"}
+native[3]={171,false,1,"Alchemy"}
+native[4]={[8]="Jalo",[9]="Jalo Sombra-",[13]=1} native[5]={[8]="Kobalto",[9]="Kobalto Bico-",[13]=1}
+native[6]={333,false,1,"Enchanting"} native[7]={[8]="Jalo",[9]="Jalo Sombra-",[13]=1} native[8]={[8]="Safira",[9]="Safira Prado-",[13]=1}
+local thr=0
+local hist={} for i,t in ipairs{"boa noite galera","alguém faz bracers de cobre?","eu faço, manda whisper"} do hist[i]={messageId={epoch=(1798000000-3600+i*60)*1000000,position=i},content=t,author={guid=G(i+1),name="x"}} end
+local A=M.client(G(1),roster,{history=hist,recipeNames=names,native=native,profs={{197,225,300},{333,180,225},[5]={185,90,150}}})
+local B=M.client(G(2),roster,{recipeNames=names,native=native,profs={{164,265,300},{186,280,300},[5]={129,150,225}},throttle=function() thr=thr+1 return thr%4==0 and 3 or 0 end})
+local C=M.client(G(5),roster,{recipeNames=names,profs={{164,120,150}}})
+local all={A,B,C}
+M.run(all,3) A.open{id=197,skill=225,ids=tail} B.open{id=164,skill=265,ids=smith,unk={[smith[3]]=true}}
+local s2={} for i=1,40 do s2[i]=smith[i] end C.open{id=164,skill=120,ids=s2}
+M.run(all,120)
+local n=0 local function ok(c,m) n=n+1 if not c then error("FALHOU: "..m,2) end end
+local r=A.ns.record(G(2)); ok(r and r.profs[164],"A tem ferraria de B") ok(#r.profs[164].r==179,"179 receitas, veio "..#(r.profs[164].r or {})) ok(r.profs[164].s==265,"nivel") ok(r.profs[186].s==280,"mineração") ok(r.profs[129].s==150,"nil no meio de GetProfessions")
+ok(#A.ns.record(G(5)).profs[164].r==40,"C 40") ok(#B.ns.record(G(1)).profs[197].r==90,"B recebeu alfaiataria")
+print("mensagens trocadas em 2 min, 3 pessoas:",M.sent)
+local before=M.sent M.run(all,300) ok(M.sent-before<=2,"silêncio depois de sincronizar: "..(M.sent-before))
+local sk={} for _,p in ipairs(A.ns.professionsOf(G(3))) do sk[p.id]=p end ok(sk[164] and sk[164].skill==0 and sk[164].source=="jogo","nativa sem nível")
+local note={} for _,p in ipairs(A.ns.professionsOf(G(11))) do note[p.id]=p.skill end ok(note[186]==210 and note[164]==195,"nota")
+ok(#A.ns.professionsOf(G(12))==0,"nota sem profissão")
+ok(A.ns.fold("Poção de MINÉRIO Ç")=="pocao de minerio c","fold") ok(A.ns.guidByName("Nardo-Lock")==G(1),"nome próprio") ok(A.ns.guidByName("Bastião Trovoada-")==G(8),"acento no nome")
+-- codificação
+local dec=A.ns.decodeRecipes(table.concat(A.ns.encodeRecipes(smith),",")) ok(#dec==180 and dec[180]==smith[180],"ida e volta")
+-- mensagens ruins
+for _,m in ipairs{"","H1|999:1:1:1:a","H1|164:9999:1:1:a","D1|164|ff|1|99999|a","D1|164|ff|1|1|zz","D1|164|ff|1|1|1,2","R1|x|1","D1|164|ff|0|1|1","lixo"} do A.fire("CHAT_MSG_ADDON","Guild_DDD",m,"GUILD","Rampa Verde-") end
+ok(not (A.ns.record(G(9)).profs[164] and A.ns.record(G(9)).profs[164].r),"hash errado rejeitado")
+A.fire("CHAT_MSG_ADDON","Guild_DDD","H1|164:1:1:0:0","GUILD","Estranho Fora-")
+-- atalho
+ok(A.binds.J=="Guild_DDDToggle" and A.binds["CTRL-J"]=="TOGGLEGUILDTAB","atalho")
+A.Guild_DDDToggle:Click() M.run(all,3)
+local w=A.ns.window ok(w:IsShown(),"abre") ok(w.chat:IsShown() and not w.list:IsShown(),"abre no chat")
+local smf for _,f in ipairs(A.frames) do if f.kind=="ScrollingMessageFrame" then smf=f end end
+ok(#smf.lines==3 and smf.lines[1]:find"Melro Bigorna","histórico do jogo, veio "..#(smf.lines or {}))
+local function say(i,t) A.fire("CHAT_MSG_GUILD",t,base[i][1].."-","","","","",0,0,"",0,0,G(i),0) end
+say(2,"|cffffd000|Htrade:"..G(2)..":3100:164|h[Ferraria]|h|r") say(3,"valeu 100%") ok(#smf.lines==5 and smf.lines[5]:find("valeu 100%",1,true),"mensagem nova")
+local ci=A.ns.chatInput ci:SetText("oi pessoal") ci.scripts.OnEnterPressed(ci) ok(A.sentChat[1]=="oi pessoal" and A.sentChat[2]=="GUILD" and ci:GetText()=="","envia") A.sentChat=nil ci:SetText("/w fulano oi") ci.scripts.OnEnterPressed(ci) ok(not A.sentChat,"comando não vaza") ci:SetText("")
+local render=require"render" render(M,A,arg[3].."/chat.html",smf)
+w.tabs[2]:Click() ok(w.list:IsShown() and not w.chat:IsShown(),"aba profissões") say(3,"tem alguém?") M.run(all,1) ok(w.tabs[1].text.text=="Chat (1)","não lidas") w.tabs[1]:Click() ok(w.tabs[1].text.text=="Chat","zerou")
+smf.scripts.OnHyperlinkClick(smf,"guildddd:"..G(2),"","LeftButton") ok(w.list:IsShown() and w.detail.name.text=="Melro Bigorna","nome no chat abre ficha") w.tabs[2]:Click() ok(#w.list.items==154,"154 linhas") ok(w.list.items[1].member.online,"online primeiro")
+A.GuildMicroButton:Click() ok(not w:IsShown() and not A.CommunitiesFrame:IsShown(),"barra fecha a nossa") A.GuildMicroButton:Click() ok(w:IsShown() and not A.CommunitiesFrame:IsShown(),"barra abre a nossa")
+A.GuildMicroButton:Click("RightButton") ok(A.CommunitiesFrame:IsShown(),"direito abre a original") A.GuildMicroButton:Click() ok(not A.CommunitiesFrame:IsShown() and w:IsShown(),"fecha a original")
+ok(A.ns.findURL("Raid 21h! discord.gg/abc, tragam")=="discord.gg/abc","link no meio") ok(A.ns.findURL("Bem vindos")==nil,"sem link") ok(A.ns.findURL("(https://x.com/a).")=="https://x.com/a","pontuação")
+w.motdLink:Click() ok(w.copy:IsShown() and w.copy:GetText()=="https://discord.gg/exemplo" and not w.motd:IsShown(),"caixa de copiar, sem aspas")
+w.copy.scripts.OnKeyDown(w.copy,"C") ok(w.copy.hint.text=="Copiado!","copiado") M.run(all,2) ok(not w.copy:IsShown() and w.motd:IsShown(),"caixa fecha")
+render(M,A,arg[3].."/1.html")
+w.list.rows[1]:Click() for _,row in ipairs(w.list.rows) do if row.item.member.name:find"Melro" then row:Click() break end end
+render(M,A,arg[3].."/2.html")
+local mine,cat={},179 for _,id in ipairs(A.ns.professionsOf(G(2))[1].recipes) do mine[id]=true end for _,id in ipairs(A.ns.catalogOf(164).list) do if not mine[id] then cat=cat+1 end end ok(cat>600 and #w.detailRecipes.items==cat,"todas "..#w.detailRecipes.items.." / "..cat) ok(w.detailRecipes.items[1].known and w.detailRecipes.items[179].known and w.detailRecipes.items[180].known==false,"sabe primeiro")
+w.detail.filters[3]:Click() ok(#w.detailRecipes.items==cat-179,"não sabe") render(M,A,arg[3].."/6.html") local hx=w:GetLeft() w.detailRecipes.rows[1]:Click() ok(w.popup:IsShown() and not w.makers:IsShown() and w.detail.name.text=="Melro Bigorna","popup sem fechar a ficha") render(M,A,arg[3].."/7.html")
+ok(w.popup:GetLeft()>w:GetRight() and w:GetLeft()==hx,"popup à direita, janela parada") w.detailRecipes.rows[1]:Click() ok(not w.popup:IsShown(),"clicar de novo fecha")
+A.UIParent.w=1366 local bx=w:GetLeft() w.detailRecipes.rows[2]:Click() ok(w.popup:GetRight()<=1366 and w:GetLeft()>=0 and w:GetLeft()<bx,"abre espaço na tela pequena "..w.popup:GetRight()) w.popup.close:Click() ok(w:GetLeft()==bx,"volta ao lugar") A.UIParent.w=1920
+w.detail.filters[1]:Click() local ds=w.detail.search ds:SetText("GOLDEN") ok(ds:IsShown() and #w.detailRecipes.items>0 and #w.detailRecipes.items<40,"busca na ficha "..#w.detailRecipes.items) w.detailRecipes.rows[1]:Click() ok(w.popup:IsShown() and w.makers:IsShown(),"popup com quem faz") render(M,A,arg[3].."/8.html") ds:SetText("zzz") ok(w.detail.note:IsShown() and ds:IsShown(),"busca vazia") ds:SetText("")
+w.tabs[1]:Click() ok(not w.popup:IsShown(),"trocar de aba fecha") w.tabs[2]:Click() w.detail.filters[2]:Click() ok(#w.detailRecipes.items==179,"sabe") w.detail.filters[1]:Click() w.detailRecipes.scripts.OnMouseWheel(w.detailRecipes,-1) ok(w.detailRecipes.offset==3,"rolagem")
+for _,row in ipairs(w.list.rows) do if row.item.member.name:find"Vereda" then row:Click() end end render(M,A,arg[3].."/3.html")
+w.list.rows[3]:Click("RightButton") ok(A.told and not A.told:find("%-$"),"sussurro") w.detail.invite:Click() ok(A.invited=="Vereda Vento","convite")
+w.filters[3]:Click() ok(w.list.items[1].member.name=="Melro Bigorna","filtro ferraria por nível") render(M,A,arg[3].."/4.html")
+w.tabs[3]:Click() ok(#w.recipes.items==180,"receitas "..#w.recipes.items) w.search:SetText("GOLDEN") ok(#w.recipes.items==18 or #w.recipes.items==17,"busca "..#w.recipes.items)
+w.search:SetText("") w.recipes.rows[1]:Click() render(M,A,arg[3].."/5.html") ok(#w.makers.items==2,"quem faz "..#w.makers.items)
+-- lista de compras: receita pede 6 Copper Bar (tem 12) e 2 Rough Stone (tem 0)
+w.popup.plus:Click() w.popup.plus:Click() w.popup.add:Click() local S=A.ns.shop ok(S:IsShown() and S.docked and #S.rows.items==2 and A.ns.shopCount()==2,"lista criada")
+ok(S.rows.rows[1].count.text==6 and S.rows.rows[2].count.text==6,"desconta a bolsa") ok(S.primary.disabled,"fora do leilão não checa") ok(w.popup.timesText.text=="1x","volta para 1x") M.run(all,1) ok(w.shopButton.text.text=="Lista de compras (2)","botão da janela")
+A.ns.addToShop({{itemID=2320,count=3,name="Coarse Thread"},{itemID=2589,count=10,name="Linen Cloth"}},1) render(M,A,arg[3].."/9.html",nil,S)
+local AH=A.AH AH.goods={[2840]={commodity=true,slow=true,lots={{4,100},{50,110}}},[2835]={commodity=true,lots={{100,50,own=97},{1,400}}},[2589]={lots={{20,900,71},{5,300,72},{5,200,73}}}}
+w:Hide() ok(not S:IsShown(),"fecha com a janela") A.AuctionHouseFrame=A.CreateFrame("Frame",nil,A.UIParent) A.AuctionHouseFrame:SetSize(800,538) A.AuctionHouseFrame:SetPoint("CENTER",A.UIParent,"CENTER",-300,0)
+A.fire("AUCTION_HOUSE_SHOW") M.run(all,1) ok(S:IsShown() and S:GetLeft()>A.AuctionHouseFrame:GetRight(),"abre ao lado do leilão") ok(S.primary.text.text=="Checar preços" and not S.primary.disabled,"botão checar") ok(#AH.sent==0,"não pesquisa sozinho")
+S.primary:Click() M.run(all,3) ok(#AH.sent==3,"não pesquisa item de vendedor "..#AH.sent) ok(S.primary.text.text=="Comprar 6x Copper Bar","oferece o primeiro: "..S.primary.text.text)
+render(M,A,arg[3].."/10.html",nil,S)
+S.primary:Click() S.primary:Click() M.run(all,3) ok(#AH.done==1 and AH.done[1][2]==6 and AH.done[1][3]==620,"compra o mais barato uma vez só") ok(S.rows.items[1].bought==6 and S.note.text:find"correio","marca comprado")
+ok(S.primary.text.text=="Comprar 4x Rough Stone" and S.note.text:find"Só tem 4","ignora os próprios, avisa falta: "..S.primary.text.text)
+S.primary:Click() ok(#AH.done==1 and S.primary.text.text=="Comprar mesmo assim","preço caro pede outro clique") M.run(all,1) AH.raise=30 S.primary:Click() M.run(all,1) ok(#AH.done==1 and S.primary.text.text:find"Confirmar por","preço subiu, pede confirmação") M.run(all,1) AH.raise=nil S.primary:Click() M.run(all,3) ok(#AH.done==2 and AH.done[2][3]==580,"confirmou")
+ok(S.primary.text.text=="Comprar 5x Linen Cloth","anúncio fechado: "..S.primary.text.text) S.primary:Click() M.run(all,3) ok(AH.done[3][1]==73 and AH.done[3][2]==200,"menor preço por unidade") M.run(all,1) S.primary:Click() M.run(all,3) ok(AH.done[4][1]==72 and S.rows.items[4].bought==10,"segundo anúncio")
+ok(S.primary.text.text=="Checar de novo","acabou") ok(#AH.done==4 and AH.cancelled==nil,"nada cancelado")
+S.rows.rows[1].plus:Click() M.run(all,2) ok(S.primary.text.text=="Comprar 1x Copper Bar","mais um, preço vem sozinho") AH.money=10 A.fire("PLAYER_MONEY") ok(S.primary.disabled and S.primary.text.text=="Ouro insuficiente","sem ouro") AH.money=1e6 A.fire("PLAYER_MONEY") M.run(all,1)
+AH.noquote=true S.primary:Click() M.run(all,20) ok(AH.cancelled==1 and #AH.done==4,"sem cotação, cancela") AH.noquote=nil AH.lost=true S.primary:Click() M.run(all,20) ok(S.note.text:find"não confirmou" and S.rows.items[1].bought==6,"sem resposta, não assume compra") A.fire("COMMODITY_PURCHASE_SUCCEEDED") ok(S.rows.items[1].bought==7,"resposta atrasada conta") AH.lost=nil
+S.rows.rows[3].remove:Click() ok(#S.rows.items==3,"remove") AH.goods[2840].mute=true S.rows.rows[1].plus:Click() M.run(all,30) ok(S.rows.rows[1].status.text:find"Sem resposta","pesquisa sem resposta") 
+A.fire("AUCTION_HOUSE_CLOSED") ok(not S:IsShown(),"fecha com o leilão") A.SlashCmdList.GUILDDDD("lista") ok(S:IsShown(),"/ddd lista") S.clear:Click() ok(#S.rows.items==3,"limpar pede certeza") S.clear:Click() ok(#S.rows.items==0 and S.empty:IsShown(),"limpa") S.close:Click()
+A.fire("AUCTION_HOUSE_SHOW") M.run(all,1) ok(not S:IsShown(),"lista vazia não aparece") A.fire("AUCTION_HOUSE_CLOSED") w:Show() w.recipes.rows[1]:Click()
+w.makers.rows[1]:Click() ok(w.popup:IsShown() and w.detail.name.text~="","ficha de quem faz, popup aberto") w:Hide() ok(not w.popup:IsShown() ,"fecha junto") w:Show() w.onlineButton:Click() w.tabs[2]:Click() w.filters[1]:Click() ok(#w.list.items==9,"só online "..#w.list.items)
+w.columns[1]:Click() w.columns[1]:Click() ok(w.list.items[1].member.name:find"Vereda","ordem invertida")
+-- link de profissão no chat e janela de colega
+A.SetItemRef("trade:"..G(2)..":3100:164") M.run(all,2) ok(w.detail.section.text:find"Ferraria","link abre")
+A.open{id=164,skill=195,ids=s2,linked="Garoa Falante"} M.run(all,3) ok(#A.ns.record(G(11)).profs[164].r==40,"receitas por link")
+ok(#(A.ns.char.profs[164] or {r={}}).r==0,"link não vira meu")
+for _,c in ipairs{"status","atalho","reset","ajuda"} do A.SlashCmdList.GUILDDDD(c) end ok(A.binds.J==nil,"atalho desligado")
+for _,l in ipairs(A.out) do print(l) end
+local D=M.client(G(1),{}, {noGuild=true}) M.run({D},30) D.ns.toggle() ok(D.ns.window.title.text:find"não está","sem guild")
+-- cliente em inglês: todo texto do código tem tradução e nada em português aparece
+local F=M.client(G(1),roster,{locale="enUS",recipeNames=names,native=native,history=hist,profs={{164,225,300}}})
+for _,f in ipairs{"Core","Sync","UI","Chat","Shop"} do local h=io.open(arg[1].."/"..f..".lua") local s=h:read("*a") h:close()
+ for k in s:gmatch('L%["(.-[^\\])"%]') do k=k:gsub('\\"','"') ok(k=="Total: %s" or rawget(F.ns.L,k),"sem tradução: "..k) end end
+M.run({F},30) F.open{id=164,skill=195,ids=s2} M.run({F},5) F.ns.toggle() local v=F.ns.window render(M,F,arg[3].."/en1.html")
+v.tabs[2]:Click() F.ns.selectMember(G(1)) v.detailRecipes.rows[1]:Click() v.popup.add:Click() render(M,F,arg[3].."/en2.html",nil,F.ns.shop) v.tabs[3]:Click()
+for _,g in ipairs{2,3,11} do F.ns.selectMember(G(g)) end for _,c in ipairs{"status","shortcut","list","list","help"} do F.SlashCmdList.GUILDDDD(c) end ok(F.ns.shop:IsShown(),"/ddd list")
+local function scan(f) if type(f.text)=="string" and f.kind=="FontString" then local s=f.text for _,w in ipairs{"receita","Receita","Todas","Sabe","guild:","precis","Lista","Clique","Aperte","Checar","Pular","Limpar","Ferraria","Nenhum"} do ok(not s:find(w,1,true),"português no inglês: "..s) end end for _,k in ipairs(f.kids) do scan(k) end end
+scan(F.UIParent) for _,l in ipairs(F.out) do print(l) end ok(v.tabs[2].text.text=="Professions" and w.tabs[2].text.text=="Profissões","cada um no seu idioma")
+-- aviso de versão nova
+local function count(E) local c=0 for _,l in ipairs(E.out) do if l:find("9.8.7",1,true) then c=c+1 end end return c end
+local function ver(t) A.fire("CHAT_MSG_ADDON","Guild_DDD","V1|"..t,"GUILD",base[2][1].."-") end
+ok(A.ns.newVersion()==nil,"mesma versão não avisa") for _,t in ipairs{"0.1.3","abc","9999.1.1","1.2",A.ns.VERSION} do ver(t) end ok(A.ns.newVersion()==nil,"antiga ou inválida não avisa")
+ver("9.8.7") ver("9.8.7") ver("9.8.6") M.run(all,2) ok(count(A)==1 and A.ns.newVersion()=="9.8.7","avisa uma vez só") w:Show() A.ns.refreshUI() ok(w.subtitle.text:find"Versão 9.8.7 disponível","aviso na janela")
+print(n.." verificações ok")

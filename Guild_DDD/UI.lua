@@ -1,0 +1,1281 @@
+-- Guild_DDD: a janela e o atalho da guild.
+local _, ns = ...
+local L = ns.L
+
+local WIDTH, HEIGHT = 1040, 620
+local GOLD = { 1, 0.82, 0 }
+local SOURCE_TEXT = {
+    jogo = L["Profissão informada pelo jogo."],
+    nota = L["Profissão tirada da nota da guild."],
+    link = L["Receitas lidas na janela de profissão."],
+}
+
+local window
+local POPUP_WIDTH, POPUP_GAP = 300, 6
+local movedFrom -- lugar da janela antes de abrir espaço para o popup
+
+local state = { tab = "chat", recipeFilter = "all", prof = nil, sort = "status", reverse = false, member = nil, memberProf = nil, recipe = nil }
+
+---------------------------------------------------------------- peças básicas
+
+local function fill(parent, layer, r, g, b, a)
+    local texture = parent:CreateTexture(nil, layer)
+    texture:SetColorTexture(r, g, b, a or 1)
+    return texture
+end
+
+local function box(parent, r, g, b, a)
+    local texture = fill(parent, "BACKGROUND", r, g, b, a)
+    texture:SetAllPoints(parent)
+    return texture
+end
+
+local function outline(frame, r, g, b, a)
+    for _, side in ipairs({ "TOP", "BOTTOM", "LEFT", "RIGHT" }) do
+        local line = fill(frame, "BORDER", r, g, b, a)
+        if side == "TOP" or side == "BOTTOM" then
+            line:SetPoint(side .. "LEFT", frame, side .. "LEFT", 0, 0)
+            line:SetPoint(side .. "RIGHT", frame, side .. "RIGHT", 0, 0)
+            line:SetHeight(1)
+        else
+            line:SetPoint("TOP" .. side, frame, "TOP" .. side, 0, 0)
+            line:SetPoint("BOTTOM" .. side, frame, "BOTTOM" .. side, 0, 0)
+            line:SetWidth(1)
+        end
+    end
+end
+
+local function label(parent, font, width, justify)
+    local text = parent:CreateFontString(nil, "OVERLAY", font or "GameFontHighlightSmall")
+    text:SetJustifyH(justify or "LEFT")
+    text:SetWordWrap(false)
+    if width then text:SetWidth(width) end
+    return text
+end
+
+local function button(parent, text, width, height, onClick)
+    local b = CreateFrame("Button", nil, parent)
+    b:SetSize(width, height or 24)
+    b.bg = box(b, 0.17, 0.17, 0.21, 1)
+    outline(b, 0.32, 0.32, 0.38, 1)
+    local glow = fill(b, "HIGHLIGHT", 1, 1, 1, 0.08)
+    glow:SetAllPoints(b)
+    b.text = label(b, "GameFontHighlightSmall", nil, "CENTER")
+    b.text:SetPoint("CENTER", b, "CENTER", 0, 0)
+    b.text:SetText(text)
+    b:SetScript("OnClick", onClick)
+    return b
+end
+
+local function classColor(class)
+    local color = class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
+    if color then return color.r, color.g, color.b end
+    return 0.9, 0.9, 0.9
+end
+
+local function profIcon(id)
+    local texture = C_TradeSkillUI and ns.plain(ns.call(C_TradeSkillUI.GetTradeSkillTexture, id))
+    if texture and texture ~= 0 and texture ~= "" then return texture end
+    return "Interface\\Icons\\" .. ns.profById[id].icon
+end
+
+local function ago(hours)
+    if not hours then return "Offline" end
+    if hours < 1 then return L["Há menos de 1 h"] end
+    if hours < 24 then return (L["Há %d h"]):format(hours) end
+    local days = math.floor(hours / 24)
+    if days < 60 then return days == 1 and L["Há 1 dia"] or (L["Há %d dias"]):format(days) end
+    return (L["Há %d meses"]):format(math.floor(days / 30))
+end
+
+-- Lista com rolagem: só cria as linhas que cabem na tela.
+local function scrollList(parent, rowHeight, visible, createRow, updateRow)
+    local list = CreateFrame("Frame", nil, parent)
+    list.visible = visible
+    list.items, list.rows, list.offset = {}, {}, 0
+    local bar = CreateFrame("Slider", nil, list)
+    bar:SetOrientation("VERTICAL")
+    bar:SetPoint("TOPRIGHT", list, "TOPRIGHT", 0, 0)
+    bar:SetPoint("BOTTOMRIGHT", list, "BOTTOMRIGHT", 0, 0)
+    bar:SetWidth(8)
+    box(bar, 0, 0, 0, 0.35)
+    local thumb = bar:CreateTexture(nil, "ARTWORK")
+    thumb:SetColorTexture(0.45, 0.45, 0.52, 1)
+    thumb:SetSize(8, 44)
+    bar:SetThumbTexture(thumb)
+    bar:SetMinMaxValues(0, 0)
+    bar:SetValueStep(1)
+    bar:SetValue(0)
+
+    function list:Draw()
+        for i = 1, math.max(self.visible, #self.rows) do
+            local item, row = i <= self.visible and self.items[i + self.offset] or nil, self.rows[i]
+            if item and not row then
+                row = CreateFrame("Button", nil, self)
+                row:SetHeight(rowHeight - 1)
+                row:SetPoint("TOPLEFT", self, "TOPLEFT", 0, -(i - 1) * rowHeight)
+                row:SetPoint("TOPRIGHT", self, "TOPRIGHT", -12, -(i - 1) * rowHeight)
+                row.bg = box(row, 1, 1, 1, i % 2 == 0 and 0.025 or 0.05)
+                local glow = fill(row, "HIGHLIGHT", 1, 1, 1, 0.07)
+                glow:SetAllPoints(row)
+                row.mark = fill(row, "ARTWORK", GOLD[1], GOLD[2], GOLD[3], 1)
+                row.mark:SetPoint("TOPLEFT", row, "TOPLEFT", 0, 0)
+                row.mark:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", 0, 0)
+                row.mark:SetWidth(2)
+                row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+                createRow(row)
+                self.rows[i] = row
+            end
+            if row then
+                row.item = item
+                row:SetShown(item ~= nil)
+                if item then updateRow(row, item) end
+            end
+        end
+    end
+    function list:SetItems(items, keepPosition)
+        self.items = items
+        local last = math.max(0, #items - self.visible)
+        self.offset = keepPosition and math.min(self.offset, last) or 0
+        bar:SetMinMaxValues(0, last)
+        bar:SetValue(self.offset)
+        bar:SetShown(last > 0)
+        self:Draw()
+    end
+    bar:SetScript("OnValueChanged", function(_, value)
+        value = math.floor(value + 0.5)
+        if value ~= list.offset then
+            list.offset = value
+            list:Draw()
+        end
+    end)
+    list:EnableMouseWheel(true)
+    list:SetScript("OnMouseWheel", function(_, delta)
+        local _, last = bar:GetMinMaxValues()
+        bar:SetValue(math.max(0, math.min(last, list.offset - delta * 3)))
+    end)
+    return list
+end
+
+ns.ui = { fill = fill, box = box, outline = outline, label = label, button = button, scrollList = scrollList, classColor = classColor, ago = ago }
+
+---------------------------------------------------------------- ações
+
+local function whisper(member)
+    if not member or member.guid == ns.me then return end
+    local send = ChatFrameUtil and ChatFrameUtil.SendTell or ChatFrame_SendTell
+    if send then send(member.target) end
+end
+
+local function invite(member)
+    if member and C_PartyInfo and C_PartyInfo.InviteUnit then C_PartyInfo.InviteUnit(member.target) end
+end
+
+local function linkRecipe(id)
+    local link = ns.recipeInfo(id).link
+    if not link then return end
+    if ChatFrameUtil and ChatFrameUtil.InsertLink and ChatFrameUtil.InsertLink(link) then return end
+    -- nenhum chat aberto para receber o link: usa o da nossa janela
+    ns.showTab("chat")
+    ns.chatInput:Insert(link)
+    ns.chatInput:SetFocus()
+end
+
+local function recipeTooltip(owner, id)
+    GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
+    local ok = GameTooltip.SetRecipeResultItem and pcall(GameTooltip.SetRecipeResultItem, GameTooltip, id)
+    if not ok or GameTooltip:NumLines() == 0 then
+        if GameTooltip.SetSpellByID then pcall(GameTooltip.SetSpellByID, GameTooltip, id) end
+    end
+    GameTooltip:Show()
+end
+
+local function hideTooltip() GameTooltip:Hide() end
+
+local function selectMember(guid, prof)
+    if state.tab == "chat" then ns.showTab("members") end
+    if guid ~= state.member then window.detail.search:SetText("") end
+    state.member, state.memberProf = guid, prof
+    window.detailRecipes.offset = 0
+    ns.refreshUI()
+end
+
+---------------------------------------------------------------- dados das listas
+
+ns.whisper, ns.selectMember = whisper, selectMember
+
+-- O popup da receita abre à direita da janela. Clicar de novo na mesma receita fecha.
+local function openRecipe(id, prof)
+    if state.recipe == id then id = nil end
+    state.recipe, state.recipeProf = id, prof
+    window.popup.setTimes(1)
+    ns.refreshUI()
+end
+
+local function matches(member, profs, search)
+    if search == "" then return true end
+    if ns.fold(member.name):find(search, 1, true) or ns.fold(member.note):find(search, 1, true)
+        or ns.fold(member.zone):find(search, 1, true) then return true end
+    for _, prof in ipairs(profs) do
+        if ns.fold(ns.profById[prof.id].name):find(search, 1, true) then return true end
+    end
+    return false
+end
+
+local function skillIn(row, id)
+    local best = -1
+    for _, prof in ipairs(row.profs) do
+        if (id and prof.id == id) or (not id and not ns.profById[prof.id].secondary) then best = math.max(best, prof.skill) end
+    end
+    return best
+end
+
+local SORTERS = {
+    name = function(row) return ns.fold(row.member.name) end,
+    level = function(row) return -row.member.level end,
+    skill = function(row) return -skillIn(row, state.prof) end,
+    status = function(row) return row.member.online and -1 or (row.member.away or 1e9) end,
+}
+
+local function memberRows(search, onlineOnly)
+    local rows, counts, total = {}, {}, 0
+    for _, guid in ipairs(ns.order) do
+        local member = ns.roster[guid]
+        if member.online or not onlineOnly then
+            local profs = ns.professionsOf(guid)
+            total = total + 1
+            local has = state.prof == nil
+            for _, prof in ipairs(profs) do
+                counts[prof.id] = (counts[prof.id] or 0) + 1
+                if prof.id == state.prof then has = true end
+            end
+            if has and matches(member, profs, search) then rows[#rows + 1] = { member = member, profs = profs } end
+        end
+    end
+    local value = SORTERS[state.sort]
+    for _, row in ipairs(rows) do row.key, row.name = value(row), ns.fold(row.member.name) end
+    table.sort(rows, function(a, b)
+        if a.key ~= b.key then
+            if state.reverse then return a.key > b.key end
+            return a.key < b.key
+        end
+        if a.name ~= b.name then return a.name < b.name end
+        return a.member.guid < b.member.guid
+    end)
+    return rows, counts, total
+end
+
+local function recipeRows(index, search, onlineOnly)
+    local rows, counts, total = {}, {}, 0
+    for id, entry in pairs(index) do
+        if entry.online > 0 or not onlineOnly then
+            total = total + 1
+            counts[entry.prof] = (counts[entry.prof] or 0) + 1
+            if state.prof == nil or state.prof == entry.prof then
+                local info = ns.recipeInfo(id)
+                if search == "" or info.search:find(search, 1, true) then
+                    rows[#rows + 1] = { id = id, info = info, entry = entry }
+                end
+            end
+        end
+    end
+    table.sort(rows, function(a, b)
+        if a.info.search ~= b.info.search then return a.info.search < b.info.search end
+        return a.id < b.id
+    end)
+    return rows, counts, total
+end
+
+---------------------------------------------------------------- construção da janela
+
+local function buildHeader()
+    local header = CreateFrame("Frame", nil, window)
+    header:SetPoint("TOPLEFT", window, "TOPLEFT", 1, -1)
+    header:SetPoint("TOPRIGHT", window, "TOPRIGHT", -1, -1)
+    header:SetHeight(56)
+    box(header, 0.10, 0.10, 0.13, 1)
+    header:EnableMouse(true)
+    header:RegisterForDrag("LeftButton")
+    header:SetScript("OnDragStart", function()
+        movedFrom = nil
+        window:StartMoving()
+    end)
+    header:SetScript("OnDragStop", function()
+        window:StopMovingOrSizing()
+        local point, _, relative, x, y = window:GetPoint(1)
+        ns.db.options.position = { point, relative, x, y }
+    end)
+
+    window.title = label(header, "GameFontNormalLarge", 420)
+    window.title:SetPoint("TOPLEFT", header, "TOPLEFT", 16, -11)
+    window.subtitle = label(header, "GameFontDisableSmall", 420)
+    window.subtitle:SetPoint("TOPLEFT", header, "TOPLEFT", 16, -34)
+    window.motd = label(header, "GameFontHighlightSmall", 500, "RIGHT")
+    window.motd:SetPoint("TOPRIGHT", header, "TOPRIGHT", -52, -21)
+
+    -- Addon não pode mexer na área de transferência: o clique abre uma caixa com o link já selecionado.
+    local copy = CreateFrame("EditBox", nil, header)
+    copy:SetSize(330, 26)
+    copy:SetPoint("TOPRIGHT", header, "TOPRIGHT", -52, -15)
+    copy:SetFontObject("GameFontHighlightSmall")
+    copy:SetTextInsets(10, 10, 0, 0)
+    copy:SetAutoFocus(false)
+    box(copy, 0.03, 0.03, 0.04, 1)
+    outline(copy, GOLD[1], GOLD[2], GOLD[3], 0.7)
+    copy.hint = label(copy, "GameFontNormalSmall", 110, "RIGHT")
+    copy.hint:SetPoint("RIGHT", copy, "LEFT", -8, 0)
+    copy:Hide()
+    copy:SetScript("OnTextChanged", function(self, typed)
+        -- digitou por cima sem querer: volta o link
+        if typed then
+            self:SetText(self.value)
+            self:HighlightText()
+        end
+    end)
+    copy:SetScript("OnKeyDown", function(self, key)
+        if key == "C" and (IsControlKeyDown() or (IsMetaKeyDown and IsMetaKeyDown())) then
+            self.hint:SetText(L["Copiado!"])
+            C_Timer.After(0.8, function() self:Hide() end)
+        end
+    end)
+    copy:SetScript("OnEscapePressed", function(self) self:Hide() end)
+    copy:SetScript("OnEnterPressed", function(self) self:Hide() end)
+    copy:SetScript("OnEditFocusLost", function(self) self:Hide() end)
+    copy:SetScript("OnHide", function() window.motd:Show() end)
+    window.copy = copy
+
+    local link = CreateFrame("Button", nil, header)
+    link:SetSize(500, 26)
+    link:SetPoint("TOPRIGHT", header, "TOPRIGHT", -52, -15)
+    link:SetScript("OnClick", function(self)
+        if not self.url then return end
+        copy.value = self.url
+        copy.hint:SetText(L["Aperte Ctrl+C"])
+        window.motd:Hide()
+        copy:SetText(self.url)
+        copy:Show()
+        copy:SetFocus()
+        copy:HighlightText()
+    end)
+    link:SetScript("OnEnter", function(self)
+        if not self.url then return end
+        GameTooltip:SetOwner(self, "ANCHOR_BOTTOMRIGHT")
+        GameTooltip:SetText(L["Clique para copiar o link"])
+        GameTooltip:Show()
+    end)
+    link:SetScript("OnLeave", hideTooltip)
+    window.motdLink = link
+
+    local close = button(header, "X", 26, 26, function() window:Hide() end)
+    close:SetPoint("TOPRIGHT", header, "TOPRIGHT", -14, -15)
+end
+
+local function buildToolbar()
+    window.tabs = {}
+    for index, tab in ipairs({ { "chat", "Chat" }, { "members", L["Profissões"] }, { "recipes", L["Quem faz?"] } }) do
+        local b = button(window, tab[2], 110, 28, function()
+            ns.showTab(tab[1])
+        end)
+        b:SetPoint("TOPLEFT", window, "TOPLEFT", 12 + (index - 1) * 116, -68)
+        b.key = tab[1]
+        window.tabs[index] = b
+    end
+
+    local search = CreateFrame("EditBox", nil, window)
+    search:SetSize(196, 28)
+    search:SetPoint("TOPLEFT", window, "TOPLEFT", 424, -68)
+    search:SetFontObject("GameFontHighlightSmall")
+    search:SetTextInsets(10, 10, 0, 0)
+    search:SetAutoFocus(false)
+    search:SetMaxLetters(40)
+    box(search, 0.03, 0.03, 0.04, 1)
+    outline(search, 0.32, 0.32, 0.38, 1)
+    search.hint = label(search, "GameFontDisableSmall")
+    search.hint:SetPoint("LEFT", search, "LEFT", 10, 0)
+    search:SetScript("OnTextChanged", function(self)
+        self.hint:SetShown(self:GetText() == "")
+        ns.refreshUI(true)
+    end)
+    search:SetScript("OnEscapePressed", function(self)
+        self:SetText("")
+        self:ClearFocus()
+    end)
+    search:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
+    window.search = search
+
+    window.onlineButton = button(window, L["Só online"], 90, 28, function()
+        ns.db.options.onlineOnly = not ns.db.options.onlineOnly
+        ns.refreshUI(true)
+    end)
+    window.onlineButton:SetPoint("TOPLEFT", window, "TOPLEFT", 628, -68)
+end
+
+local function buildSidebar()
+    local side = CreateFrame("Frame", nil, window)
+    side:SetPoint("TOPLEFT", window, "TOPLEFT", 12, -106)
+    side:SetSize(160, 470)
+    window.side = side
+    window.filters = {}
+    local entries = { { name = L["Todas"] } }
+    for _, prof in ipairs(ns.PROFESSIONS) do entries[#entries + 1] = prof end
+    for index, prof in ipairs(entries) do
+        local b = CreateFrame("Button", nil, side)
+        b:SetSize(160, 30)
+        b.bg = box(b, 1, 1, 1, 0.04)
+        local glow = fill(b, "HIGHLIGHT", 1, 1, 1, 0.07)
+        glow:SetAllPoints(b)
+        b.name = label(b, "GameFontHighlightSmall", 94)
+        b.name:SetText(prof.name)
+        if prof.id then
+            b.icon = b:CreateTexture(nil, "ARTWORK")
+            b.icon:SetSize(20, 20)
+            b.icon:SetPoint("LEFT", b, "LEFT", 7, 0)
+            b.icon:SetTexture(profIcon(prof.id))
+            b.name:SetPoint("LEFT", b, "LEFT", 34, 0)
+        else
+            b.name:SetPoint("LEFT", b, "LEFT", 10, 0)
+        end
+        b.count = label(b, "GameFontDisableSmall", 30, "RIGHT")
+        b.count:SetPoint("RIGHT", b, "RIGHT", -8, 0)
+        b.prof = prof.id
+        b:SetScript("OnClick", function()
+            state.prof = prof.id
+            state.sort, state.reverse = prof.id and "skill" or "status", false
+            ns.refreshUI(true)
+        end)
+        window.filters[index] = b
+    end
+end
+
+local COLUMNS = {
+    { key = "name", text = L["Nome"], x = 12, width = 160 },
+    { key = "level", text = L["Nv"], x = 176, width = 26 },
+    { key = "skill", text = L["Profissões"], x = 210, width = 180 },
+    { key = "status", text = L["Onde está / visto"], x = 398, width = 130 },
+}
+
+local function buildMemberList()
+    window.columns = {}
+    for index, column in ipairs(COLUMNS) do
+        local b = CreateFrame("Button", nil, window)
+        b:SetSize(column.width, 18)
+        b:SetPoint("TOPLEFT", window, "TOPLEFT", 184 + column.x, -104)
+        b.text = label(b, "GameFontNormalSmall", column.width)
+        b.text:SetPoint("LEFT", b, "LEFT", 0, 0)
+        b.text:SetText(column.text)
+        b:SetScript("OnClick", function()
+            if state.sort == column.key then state.reverse = not state.reverse
+            else state.sort, state.reverse = column.key, false end
+            ns.refreshUI(true)
+        end)
+        window.columns[index] = b
+    end
+
+    window.list = scrollList(window, 30, 15, function(row)
+        row.dot = fill(row, "ARTWORK", 0.3, 0.9, 0.4, 1)
+        row.dot:SetSize(4, 14)
+        row.dot:SetPoint("LEFT", row, "LEFT", 5, 0)
+        row.name = label(row, "GameFontHighlight", 160)
+        row.name:SetPoint("LEFT", row, "LEFT", 14, 0)
+        row.level = label(row, "GameFontHighlightSmall", 28)
+        row.level:SetPoint("LEFT", row, "LEFT", 178, 0)
+        row.where = label(row, "GameFontDisableSmall", 128)
+        row.where:SetPoint("LEFT", row, "LEFT", 400, 0)
+        row.none = label(row, "GameFontDisableSmall", 180)
+        row.none:SetPoint("LEFT", row, "LEFT", 212, 0)
+        row.none:SetText(L["ainda sem informação"])
+        row.profs = {}
+        for slot = 1, 3 do
+            local icon = row:CreateTexture(nil, "ARTWORK")
+            icon:SetSize(18, 18)
+            icon:SetPoint("LEFT", row, "LEFT", 212 + (slot - 1) * 60, 0)
+            local skill = label(row, "GameFontHighlightSmall", 34)
+            skill:SetPoint("LEFT", row, "LEFT", 234 + (slot - 1) * 60, 0)
+            row.profs[slot] = { icon = icon, skill = skill }
+        end
+        row:SetScript("OnClick", function(self, mouse)
+            if mouse == "RightButton" then whisper(self.item.member)
+            else selectMember(self.item.member.guid, state.prof) end
+        end)
+    end, function(row, item)
+        local member = item.member
+        local r, g, b = classColor(member.class)
+        local dim = member.online and 1 or 0.55
+        row.name:SetText(member.name)
+        row.name:SetTextColor(r * dim, g * dim, b * dim)
+        row.level:SetText(member.level > 0 and member.level or "")
+        row.where:SetText(member.online and member.zone or ago(member.away))
+        row.dot:SetShown(member.online)
+        row.mark:SetShown(state.member == member.guid)
+        -- a profissão filtrada aparece primeiro
+        local shown = {}
+        for _, prof in ipairs(item.profs) do
+            if prof.id == state.prof then table.insert(shown, 1, prof) else shown[#shown + 1] = prof end
+        end
+        row.none:SetShown(#shown == 0)
+        for slot, cell in ipairs(row.profs) do
+            local prof = shown[slot]
+            cell.icon:SetShown(prof ~= nil)
+            cell.skill:SetShown(prof ~= nil)
+            if prof then
+                cell.icon:SetTexture(profIcon(prof.id))
+                cell.icon:SetAlpha(dim)
+                cell.skill:SetText(prof.skill > 0 and prof.skill or "")
+            end
+        end
+    end)
+    window.list:SetPoint("TOPLEFT", window, "TOPLEFT", 184, -124)
+    window.list:SetSize(542, 450)
+end
+
+local function buildRecipeList()
+    window.recipes = scrollList(window, 30, 15, function(row)
+        row.icon = row:CreateTexture(nil, "ARTWORK")
+        row.icon:SetSize(22, 22)
+        row.icon:SetPoint("LEFT", row, "LEFT", 8, 0)
+        row.name = label(row, "GameFontHighlight", 250)
+        row.name:SetPoint("LEFT", row, "LEFT", 38, 0)
+        row.prof = label(row, "GameFontDisableSmall", 110)
+        row.prof:SetPoint("LEFT", row, "LEFT", 296, 0)
+        row.count = label(row, "GameFontHighlightSmall", 112, "RIGHT")
+        row.count:SetPoint("RIGHT", row, "RIGHT", -8, 0)
+        row:SetScript("OnClick", function(self)
+            if IsShiftKeyDown() then linkRecipe(self.item.id) return end
+            openRecipe(self.item.id, self.item.entry.prof)
+        end)
+        row:SetScript("OnEnter", function(self) recipeTooltip(self, self.item.id) end)
+        row:SetScript("OnLeave", hideTooltip)
+    end, function(row, item)
+        row.icon:SetTexture(item.info.icon or profIcon(item.entry.prof))
+        row.name:SetText(item.info.name)
+        row.prof:SetText(ns.profById[item.entry.prof].name)
+        row.count:SetText((L["%d online de %d"]):format(item.entry.online, #item.entry.makers))
+        row.mark:SetShown(state.recipe == item.id)
+    end)
+    window.recipes:SetPoint("TOPLEFT", window, "TOPLEFT", 184, -106)
+    window.recipes:SetSize(542, 450)
+    window.recipes:Hide()
+
+    window.empty = label(window, "GameFontDisable", 440, "CENTER")
+    window.empty:SetWordWrap(true)
+    window.empty:SetPoint("TOPLEFT", window, "TOPLEFT", 235, -270)
+end
+
+local function buildDetail()
+    local detail = CreateFrame("Frame", nil, window)
+    detail:SetPoint("TOPLEFT", window, "TOPLEFT", 738, -68)
+    detail:SetSize(290, 508)
+    box(detail, 0.10, 0.10, 0.13, 1)
+    window.detail = detail
+
+    detail.hint = label(detail, "GameFontDisable", 230, "CENTER")
+    detail.hint:SetWordWrap(true)
+    detail.hint:SetPoint("CENTER", detail, "CENTER", 0, 0)
+
+    detail.name = label(detail, "GameFontNormalLarge")
+    detail.line1 = label(detail, "GameFontHighlightSmall", 262)
+    detail.line2 = label(detail, "GameFontDisableSmall", 262)
+    detail.line1:SetPoint("TOPLEFT", detail, "TOPLEFT", 14, -52)
+    detail.line2:SetPoint("TOPLEFT", detail, "TOPLEFT", 14, -68)
+
+    detail.whisper = button(detail, L["Sussurrar"], 126, 24, function() whisper(ns.roster[state.member]) end)
+    detail.whisper:SetPoint("TOPLEFT", detail, "TOPLEFT", 14, -88)
+    detail.invite = button(detail, L["Convidar pro grupo"], 126, 24, function() invite(ns.roster[state.member]) end)
+    detail.invite:SetPoint("TOPLEFT", detail, "TOPLEFT", 150, -88)
+
+    detail.profs = {}
+    for slot = 1, 5 do
+        local b = CreateFrame("Button", nil, detail)
+        b:SetSize(262, 30)
+        b:SetPoint("TOPLEFT", detail, "TOPLEFT", 14, -122 - (slot - 1) * 33)
+        b.bg = box(b, 1, 1, 1, 0.05)
+        local glow = fill(b, "HIGHLIGHT", 1, 1, 1, 0.07)
+        glow:SetAllPoints(b)
+        b.icon = b:CreateTexture(nil, "ARTWORK")
+        b.icon:SetSize(20, 20)
+        b.icon:SetPoint("LEFT", b, "LEFT", 6, 0)
+        b.name = label(b, "GameFontHighlightSmall", 128)
+        b.name:SetPoint("LEFT", b, "LEFT", 33, 1)
+        b.skill = label(b, "GameFontHighlightSmall", 90, "RIGHT")
+        b.skill:SetPoint("RIGHT", b, "RIGHT", -8, 1)
+        b.bar = fill(b, "ARTWORK", GOLD[1], GOLD[2], GOLD[3], 0.9)
+        b.bar:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 0, 0)
+        b.bar:SetHeight(2)
+        b:SetScript("OnClick", function(self)
+            if state.memberProf ~= self.prof.id then detail.search:SetText("") end
+            state.memberProf = self.prof.id
+            window.detailRecipes.offset = 0
+            ns.refreshUI()
+        end)
+        detail.profs[slot] = b
+    end
+
+    detail.section = label(detail, "GameFontNormalSmall", 262)
+    detail.note = label(detail, "GameFontDisableSmall", 258)
+    detail.note:SetWordWrap(true)
+    detail.note:SetJustifyV("TOP")
+    detail.filters = {}
+    for index, key in ipairs({ "all", "known", "missing" }) do
+        local b = button(detail, "", 84, 22, function()
+            state.recipeFilter = key
+            window.detailRecipes.offset = 0
+            ns.refreshUI()
+        end)
+        b.key = key
+        detail.filters[index] = b
+    end
+
+    local search = CreateFrame("EditBox", nil, detail)
+    search:SetSize(262, 24)
+    search:SetFontObject("GameFontHighlightSmall")
+    search:SetTextInsets(8, 8, 0, 0)
+    search:SetAutoFocus(false)
+    search:SetMaxLetters(40)
+    box(search, 0.03, 0.03, 0.04, 1)
+    outline(search, 0.32, 0.32, 0.38, 1)
+    search.hint = label(search, "GameFontDisableSmall")
+    search.hint:SetPoint("LEFT", search, "LEFT", 8, 0)
+    search.hint:SetText(L["Buscar receita pelo nome"])
+    search:SetScript("OnTextChanged", function(self)
+        self.hint:SetShown(self:GetText() == "")
+        window.detailRecipes.offset = 0
+        ns.refreshUI()
+    end)
+    search:SetScript("OnEscapePressed", function(self)
+        self:SetText("")
+        self:ClearFocus()
+    end)
+    search:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
+    search:Hide()
+    detail.search = search
+
+    -- receitas do membro selecionado
+    local recipes = scrollList(detail, 24, 7, function(row)
+        row.icon = row:CreateTexture(nil, "ARTWORK")
+        row.icon:SetSize(18, 18)
+        row.icon:SetPoint("LEFT", row, "LEFT", 5, 0)
+        row.name = label(row, "GameFontHighlightSmall", 160)
+        row.name:SetPoint("LEFT", row, "LEFT", 29, 0)
+        row.status = label(row, "GameFontDisableSmall", 54, "RIGHT")
+        row.status:SetPoint("RIGHT", row, "RIGHT", -5, 0)
+        row:SetScript("OnClick", function(self)
+            local id = self.item.info.id
+            if IsShiftKeyDown() then linkRecipe(id) return end
+            openRecipe(id, state.memberProf)
+        end)
+        row:SetScript("OnEnter", function(self) recipeTooltip(self, self.item.info.id) end)
+        row:SetScript("OnLeave", hideTooltip)
+    end, function(row, item)
+        local info, known = item.info, item.known
+        row.icon:SetTexture(info.icon or "Interface\\Icons\\INV_Misc_QuestionMark")
+        row.icon:SetAlpha(known == false and 0.45 or 1)
+        row.name:SetText(info.name)
+        if known then
+            row.name:SetTextColor(1, 1, 1)
+            row.status:SetText(L["Sabe"])
+            row.status:SetTextColor(0.4, 0.9, 0.45)
+        else
+            row.name:SetTextColor(0.6, 0.6, 0.6)
+            row.status:SetText(known == false and L["Não sabe"] or "")
+            row.status:SetTextColor(0.85, 0.45, 0.4)
+        end
+        row.mark:SetShown(state.recipe == info.id)
+    end)
+    recipes:SetPoint("TOPLEFT", detail, "TOPLEFT", 14, -310)
+    recipes:SetSize(262, 168)
+    window.detailRecipes = recipes
+
+end
+
+-- Popup da receita: o que é preciso para fazer e quem faz.
+local function closeRecipe()
+    state.recipe = nil
+    ns.refreshUI()
+end
+
+local function buildRecipePopup()
+    local popup = CreateFrame("Frame", nil, window)
+    popup:Hide()
+    popup:SetSize(POPUP_WIDTH, 300)
+    popup:SetPoint("TOPLEFT", window, "TOPRIGHT", POPUP_GAP, 0)
+    popup:SetFrameLevel(window:GetFrameLevel() + 40)
+    popup:SetClampedToScreen(true)
+    popup:EnableMouse(true)
+    box(popup, 0.08, 0.08, 0.11, 0.98)
+    outline(popup, 0.35, 0.30, 0.12, 1)
+    window.popup = popup
+
+    popup.icon = popup:CreateTexture(nil, "ARTWORK")
+    popup.icon:SetSize(36, 36)
+    popup.icon:SetPoint("TOPLEFT", popup, "TOPLEFT", 14, -14)
+    popup.name = label(popup, "GameFontNormalLarge", 196)
+    popup.name:SetPoint("TOPLEFT", popup, "TOPLEFT", 60, -15)
+    popup.prof = label(popup, "GameFontDisableSmall", 196)
+    popup.prof:SetPoint("TOPLEFT", popup, "TOPLEFT", 60, -36)
+    popup.close = button(popup, "X", 24, 24, closeRecipe)
+    popup.close:SetPoint("TOPRIGHT", popup, "TOPRIGHT", -10, -10)
+    popup.needs = label(popup, "GameFontNormalSmall", 180)
+    popup.needs:SetPoint("TOPLEFT", popup, "TOPLEFT", 14, -64)
+    popup.bags = label(popup, "GameFontDisableSmall", 100, "RIGHT")
+    popup.bags:SetPoint("TOPRIGHT", popup, "TOPRIGHT", -14, -64)
+    popup.bags:SetText(L["na bolsa / precisa"])
+    popup.section = label(popup, "GameFontNormalSmall", 272)
+    popup.note = label(popup, "GameFontDisableSmall", 268)
+    popup.note:SetWordWrap(true)
+    popup.note:SetText(L["Ninguém ainda, entre quem usa o Guild_DDD."])
+
+    -- materiais para a lista de compras
+    popup.times = 1
+    local function setTimes(times)
+        popup.times = math.max(1, math.min(99, times))
+        popup.timesText:SetText(popup.times .. "x")
+    end
+    popup.setTimes = setTimes
+    popup.minus = button(popup, "-", 24, 24, function() setTimes(popup.times - (IsShiftKeyDown() and 5 or 1)) end)
+    popup.timesText = label(popup, "GameFontHighlightSmall", 34, "CENTER")
+    popup.timesText:SetPoint("LEFT", popup.minus, "RIGHT", 0, 0)
+    popup.plus = button(popup, "+", 24, 24, function() setTimes(popup.times + (IsShiftKeyDown() and 5 or 1)) end)
+    popup.plus:SetPoint("LEFT", popup.minus, "RIGHT", 34, 0)
+    popup.add = button(popup, L["Adicionar à lista"], 184, 24, function()
+        ns.addToShop(ns.reagentsOf(state.recipe), popup.times)
+        setTimes(1)
+    end)
+    popup.add:SetPoint("LEFT", popup.plus, "RIGHT", 6, 0)
+    setTimes(1)
+
+    popup.reagents = {}
+    for slot = 1, 8 do
+        local row = CreateFrame("Button", nil, popup)
+        row:SetSize(272, 22)
+        row:SetPoint("TOPLEFT", popup, "TOPLEFT", 14, -82 - (slot - 1) * 23)
+        row.icon = row:CreateTexture(nil, "ARTWORK")
+        row.icon:SetSize(18, 18)
+        row.icon:SetPoint("LEFT", row, "LEFT", 0, 0)
+        row.name = label(row, "GameFontHighlightSmall", 180)
+        row.name:SetPoint("LEFT", row, "LEFT", 24, 0)
+        row.count = label(row, "GameFontHighlightSmall", 60, "RIGHT")
+        row.count:SetPoint("RIGHT", row, "RIGHT", 0, 0)
+        row:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:SetItemByID(self.itemID)
+            GameTooltip:Show()
+        end)
+        row:SetScript("OnLeave", hideTooltip)
+        popup.reagents[slot] = row
+    end
+
+    local makers = scrollList(popup, 26, 7, function(row)
+        row.name = label(row, "GameFontHighlight", 156)
+        row.name:SetPoint("LEFT", row, "LEFT", 8, 0)
+        row.where = label(row, "GameFontDisableSmall", 76, "RIGHT")
+        row.where:SetPoint("RIGHT", row, "RIGHT", -6, 0)
+        row:SetScript("OnClick", function(self, mouse)
+            if mouse == "RightButton" then whisper(self.item.member)
+            else selectMember(self.item.member.guid, self.item.prof) end
+        end)
+    end, function(row, item)
+        local r, g, b = classColor(item.member.class)
+        local dim = item.member.online and 1 or 0.55
+        row.name:SetText(item.member.name)
+        row.name:SetTextColor(r * dim, g * dim, b * dim)
+        row.where:SetText(item.member.online and "Online" or ago(item.member.away))
+        row.mark:Hide()
+    end)
+    makers:SetSize(272, 182)
+    window.makers = makers
+end
+
+local drawRecipe
+
+local function build()
+    window = CreateFrame("Frame", "Guild_DDDWindow", UIParent)
+    ns.window = window
+    window:Hide()
+    window:SetSize(WIDTH, HEIGHT)
+    window:SetFrameStrata("HIGH")
+    window:SetToplevel(true)
+    window:SetClampedToScreen(true)
+    window:SetMovable(true)
+    window:EnableMouse(true)
+    local pos = ns.db.options.position
+    if pos then window:SetPoint(pos[1], UIParent, pos[2], pos[3], pos[4])
+    else window:SetPoint("CENTER", UIParent, "CENTER", 0, 20) end
+    local scale = math.min(1, (UIParent:GetWidth() - 40) / WIDTH, (UIParent:GetHeight() - 40) / HEIGHT)
+    window:SetScale(scale)
+    box(window, 0.06, 0.06, 0.08, 0.97)
+    outline(window, 0.35, 0.30, 0.12, 1)
+    tinsert(UISpecialFrames, "Guild_DDDWindow")
+
+    buildHeader()
+    buildToolbar()
+    buildSidebar()
+    buildMemberList()
+    buildRecipeList()
+    buildDetail()
+    buildRecipePopup()
+    ns.buildChat(window)
+    window.shopButton = button(window, "", 150, 26, function() ns.toggleShop() end)
+    window.shopButton:SetPoint("BOTTOMRIGHT", window, "BOTTOMRIGHT", -12, 9)
+    window.footer = label(window, "GameFontDisableSmall", 840)
+    window.footer:SetPoint("BOTTOMLEFT", window, "BOTTOMLEFT", 16, 14)
+
+    window:SetScript("OnShow", function()
+        ns.refreshFromServer()
+        ns.askEveryone()
+        ns.rebuildRoster()
+        ns.requestChatHistory()
+        ns.showTab(state.tab)
+    end)
+    window:SetScript("OnHide", function()
+        state.recipe = nil
+        ns.guildWindowClosed()
+        drawRecipe({})
+    end)
+end
+
+function ns.showTab(tab)
+    if tab ~= state.tab then
+        window.search:SetText("")
+        state.recipe = nil
+    end
+    state.tab = tab
+    local chat = tab == "chat"
+    window.list:SetShown(tab == "members")
+    window.recipes:SetShown(tab == "recipes")
+    window.side:SetShown(not chat)
+    window.detail:SetShown(not chat)
+    window.search:SetShown(not chat)
+    window.chat:SetShown(chat)
+    ns.refreshUI(true)
+end
+
+function ns.chatVisible() return window and window:IsShown() and state.tab == "chat" end
+
+---------------------------------------------------------------- atualização
+
+local function drawMember(detail, member)
+    local profs = ns.professionsOf(member.guid)
+    detail.name:ClearAllPoints()
+    detail.name:SetPoint("TOPLEFT", detail, "TOPLEFT", 14, -14)
+    detail.name:SetWidth(262)
+    detail.name:SetText(member.name)
+    detail.name:SetTextColor(classColor(member.class))
+    detail.line1:SetText((L["Nível %d · %s · %s"]):format(member.level, member.rank, member.online and member.zone or ago(member.away)))
+    detail.line2:SetText(member.note ~= "" and (L["Nota: "] .. member.note) or L["Sem nota"])
+    detail.whisper:SetShown(member.guid ~= ns.me)
+    detail.invite:SetShown(member.guid ~= ns.me)
+
+    local selected
+    for _, prof in ipairs(profs) do if prof.id == state.memberProf then selected = prof end end
+    selected = selected or profs[1]
+    state.memberProf = selected and selected.id
+
+    for slot, b in ipairs(detail.profs) do
+        local prof = profs[slot]
+        b:SetShown(prof ~= nil)
+        if prof then
+            b.prof = prof
+            b.icon:SetTexture(profIcon(prof.id))
+            b.name:SetText(ns.profById[prof.id].name)
+            b.skill:SetText(prof.skill > 0 and (prof.max > 0 and (prof.skill .. " / " .. prof.max) or prof.skill) or L["sem nível"])
+            b.bar:SetWidth(math.max(1, 262 * math.min(1, prof.skill / (prof.max > 0 and prof.max or 300))))
+            b.bg:SetColorTexture(1, 1, 1, prof == selected and 0.14 or 0.05)
+        end
+    end
+
+    local top = -122 - math.min(#profs, 5) * 33 - 8
+    detail.section:ClearAllPoints()
+    detail.section:SetPoint("TOPLEFT", detail, "TOPLEFT", 14, top)
+    detail.note:ClearAllPoints()
+    detail.note:SetPoint("TOPLEFT", detail, "TOPLEFT", 16, top - 20)
+    detail.section:Show()
+    if not selected then
+        detail.section:SetText(L["Profissões"])
+        detail.note:SetText(L["O jogo não informou nenhuma. Também aparece se a pessoa usar o Guild_DDD, ou se a nota dela na guild disser, por exemplo, \"Ferraria 150\"."])
+        detail.note:Show()
+        return
+    end
+
+    local prof = ns.profById[selected.id]
+    if not prof.crafts then
+        detail.section:SetText(prof.name)
+        detail.note:SetText(L["Profissão de coleta, não tem receitas."])
+        detail.note:Show()
+        return
+    end
+
+    local learned = selected.recipes and #selected.recipes > 0 and selected.recipes or nil
+    if not learned then
+        detail.section:SetText(prof.name)
+        local text
+        if member.guid == ns.me then
+            text = (L["Abra a sua janela de %s uma vez para o addon ler as suas receitas."]):format(prof.name)
+        elseif selected.source == "addon" then
+            text = L["As receitas chegam quando a pessoa abrir essa profissão e vocês dois estiverem online."]
+        else
+            text = (SOURCE_TEXT[selected.source] or "") .. " " .. L["Para ver nível e receitas, a pessoa precisa ter o Guild_DDD."]
+        end
+        detail.note:SetText(text)
+        detail.note:Show()
+        return
+    end
+
+    local known, missing = ns.splitRecipes(selected.id, learned)
+    local search = ns.fold(detail.search:GetText())
+    if search ~= "" then
+        local function filtered(list)
+            local found = {}
+            for _, info in ipairs(list) do if info.search:find(search, 1, true) then found[#found + 1] = info end end
+            return found
+        end
+        known, missing = filtered(known), filtered(missing)
+    end
+    local items = {}
+    detail.section:SetText((L["Receitas de %s"]):format(prof.name))
+    local totals = { all = #known + #missing, known = #known, missing = #missing }
+    local names = { all = L["Todas"], known = L["Sabe"], missing = L["Não sabe"] }
+    for index, b in ipairs(detail.filters) do
+        local active = state.recipeFilter == b.key
+        b.text:SetText(("%s %d"):format(names[b.key], totals[b.key]))
+        b.bg:SetColorTexture(active and 0.36 or 0.17, active and 0.29 or 0.17, active and 0.08 or 0.21, 1)
+        b:ClearAllPoints()
+        b:SetPoint("TOPLEFT", detail, "TOPLEFT", 14 + (index - 1) * 89, top - 18)
+        b:Show()
+    end
+    if state.recipeFilter ~= "missing" then for _, info in ipairs(known) do items[#items + 1] = { info = info, known = true } end end
+    if state.recipeFilter ~= "known" then for _, info in ipairs(missing) do items[#items + 1] = { info = info, known = false } end end
+    detail.search:ClearAllPoints()
+    detail.search:SetPoint("TOPLEFT", detail, "TOPLEFT", 14, top - 45)
+    local listTop = top - 74
+    if #items == 0 then
+        detail.note:ClearAllPoints()
+        detail.note:SetPoint("TOPLEFT", detail, "TOPLEFT", 16, listTop - 6)
+        detail.note:SetText(L["Nenhuma receita encontrada."])
+        detail.note:Show()
+    end
+    local list = window.detailRecipes
+    list.visible = math.max(3, math.floor((508 + listTop - 10) / 24))
+    list:SetHeight(list.visible * 24)
+    list:ClearAllPoints()
+    list:SetPoint("TOPLEFT", detail, "TOPLEFT", 14, listTop)
+    list:SetItems(items, true)
+    list:Show()
+end
+
+-- Se não couber à direita, a janela chega para a esquerda e volta ao lugar quando o popup fecha.
+local function makeRoom(width)
+    local left, right, top = window:GetLeft(), window:GetRight(), window:GetTop()
+    if not left then return end
+    local missing = right + POPUP_GAP + width - UIParent:GetWidth() / window:GetScale()
+    local shift = math.min(missing, left)
+    if shift <= 0 then return end
+    movedFrom = movedFrom or { window:GetPoint(1) }
+    window:ClearAllPoints()
+    window:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left - shift, top)
+end
+ns.makeRoom = makeRoom
+
+local function giveRoomBack()
+    if not movedFrom then return end
+    window:ClearAllPoints()
+    window:SetPoint(unpack(movedFrom, 1, 5))
+    movedFrom = nil
+end
+
+-- a lista de compras saiu do lado da janela
+function ns.shopMoved()
+    if not state.recipe then giveRoomBack() end
+end
+
+function drawRecipe(index)
+    local popup = window.popup
+    if not state.recipe then
+        popup:Hide()
+        if not (ns.shop and ns.shop:IsShown() and ns.shop.docked) then giveRoomBack() end
+        return
+    end
+    local entry = index[state.recipe] or { id = state.recipe, prof = state.recipeProf, makers = {} }
+    local info = ns.recipeInfo(entry.id)
+    local reagents = ns.reagentsOf(entry.id)
+    popup.icon:SetTexture(info.icon or profIcon(entry.prof))
+    popup.name:SetText(info.name)
+    popup.prof:SetText(ns.profById[entry.prof].name)
+    popup.needs:SetText(#reagents > 0 and L["O que é preciso"] or L["O jogo não informou os materiais"])
+    popup.bags:SetShown(#reagents > 0)
+    for slot, row in ipairs(popup.reagents) do
+        local reagent = reagents[slot]
+        row:SetShown(reagent ~= nil)
+        if reagent then
+            local have = C_Item and ns.plain(ns.call(C_Item.GetItemCount, reagent.itemID)) or 0
+            row.itemID = reagent.itemID
+            row.icon:SetTexture(reagent.icon or "Interface\\Icons\\INV_Misc_QuestionMark")
+            row.name:SetText(reagent.name)
+            row.count:SetText(have .. " / " .. reagent.count)
+            if have >= reagent.count then row.count:SetTextColor(0.4, 0.9, 0.45) else row.count:SetTextColor(0.8, 0.8, 0.8) end
+        end
+    end
+    local makers = {}
+    for _, guid in ipairs(entry.makers) do makers[#makers + 1] = { member = ns.roster[guid], prof = entry.prof } end
+    table.sort(makers, function(a, b)
+        if a.member.online ~= b.member.online then return a.member.online end
+        return ns.fold(a.member.name) < ns.fold(b.member.name)
+    end)
+    local top = -92 - math.min(#reagents, #popup.reagents) * 23
+    for _, part in ipairs({ popup.minus, popup.timesText, popup.plus, popup.add }) do part:SetShown(#reagents > 0) end
+    if #reagents > 0 then
+        popup.minus:ClearAllPoints()
+        popup.minus:SetPoint("TOPLEFT", popup, "TOPLEFT", 14, top + 2)
+        top = top - 36
+    end
+    popup.section:ClearAllPoints()
+    popup.section:SetPoint("TOPLEFT", popup, "TOPLEFT", 14, top)
+    popup.section:SetText((L["Quem faz (%d)"]):format(#makers))
+    popup.note:ClearAllPoints()
+    popup.note:SetPoint("TOPLEFT", popup, "TOPLEFT", 14, top - 20)
+    popup.note:SetShown(#makers == 0)
+    local list = window.makers
+    list.visible = math.max(1, math.min(#makers, 7))
+    list:SetHeight(list.visible * 26)
+    list:ClearAllPoints()
+    list:SetPoint("TOPLEFT", popup, "TOPLEFT", 14, top - 18)
+    list:SetItems(makers, true)
+    list:SetShown(#makers > 0)
+    popup:SetHeight(-top + 18 + list.visible * 26 + 14)
+    makeRoom(POPUP_WIDTH)
+    popup:Show()
+end
+
+local function drawDetail(index)
+    local detail = window.detail
+    for _, part in ipairs({ detail.whisper, detail.invite, detail.section, detail.note, window.detailRecipes, detail.hint }) do part:Hide() end
+    for _, row in ipairs(detail.profs) do row:Hide() end
+    for _, b in ipairs(detail.filters) do b:Hide() end
+    detail.name:SetText("")
+    detail.line1:SetText("")
+    detail.line2:SetText("")
+    local member = state.member and ns.roster[state.member]
+    if member then drawMember(detail, member)
+    else
+        detail.hint:SetText(state.tab == "recipes" and L["Clique numa receita para ver o que é preciso e quem faz."]
+            or L["Clique em alguém para ver as profissões e o que a pessoa sabe fazer."])
+        detail.hint:Show()
+    end
+    -- só some no fim: esconder a caixa no meio do desenho tiraria o cursor de quem está digitando
+    detail.search:SetShown(window.detailRecipes:IsShown())
+end
+
+function ns.refreshUI(resetScroll)
+    if not window or not window:IsShown() then return end
+    local onlineOnly = ns.db.options.onlineOnly
+    local search = ns.fold(window.search:GetText())
+    local inGuild = IsInGuild()
+
+    ns.guildDB()
+    window.title:SetText(inGuild and (ns.guildName or "Guild") or L["Você não está em uma guild"])
+    local withAddon = 0
+    for _, guid in ipairs(ns.order) do
+        local record = ns.record(guid)
+        if record and record.addon then withAddon = withAddon + 1 end
+    end
+    window.subtitle:SetText(inGuild and (L["%d online de %d · %d com o Guild_DDD"]):format(ns.online or 0, #ns.order, withAddon) or "")
+    local newVersion = ns.newVersion()
+    if newVersion then
+        window.subtitle:SetText((window.subtitle:GetText() or "") .. "  |cffffd100" .. (L["Versão %s disponível"]):format(newVersion) .. "|r")
+    end
+    local motd = inGuild and C_GuildInfo and ns.plain(ns.call(C_GuildInfo.GetMOTD))
+    motd = motd or ""
+    local url = ns.findURL(motd)
+    window.motdLink.url = url
+    window.motdLink:SetShown(url ~= nil)
+    if url then
+        -- o link aparece em azul, para dar a entender que é clicável
+        local first, last = motd:find(url, 1, true)
+        motd = motd:sub(1, first - 1) .. "|cff66bbff" .. url .. "|r" .. motd:sub(last + 1)
+    end
+    window.motd:SetText(motd)
+
+    for _, tab in ipairs(window.tabs) do
+        local active = tab.key == state.tab
+        tab.bg:SetColorTexture(active and 0.36 or 0.17, active and 0.29 or 0.17, active and 0.08 or 0.21, 1)
+    end
+    window.onlineButton.bg:SetColorTexture(onlineOnly and 0.14 or 0.17, onlineOnly and 0.36 or 0.17, onlineOnly and 0.18 or 0.21, 1)
+    window.search.hint:SetText(state.tab == "members" and L["Nome, nota, zona ou profissão"] or L["Nome da receita"])
+
+    for _, column in ipairs(window.columns) do column:SetShown(state.tab == "members") end
+    window.footer:SetText((state.tab == "chat" and L["Clique num nome: ver profissões.   Clique direito: sussurrar."]
+        or L["Clique direito num nome: sussurrar.   Shift+clique numa receita: linkar no chat."])
+        .. (ns.originalKey and (L["   Janela original da guild: %s."]):format(ns.originalKey) or ""))
+    window.shopButton.text:SetText((L["Lista de compras (%d)"]):format(ns.shopCount()))
+    ns.drawChatTab(window.tabs[1])
+    if state.tab == "chat" then
+        window.empty:SetText("")
+        drawRecipe({})
+        return
+    end
+
+    local index = ns.recipeIndex()
+    local counts, total
+    if state.tab == "members" then
+        local rows
+        rows, counts, total = memberRows(search, onlineOnly)
+        window.list:SetItems(rows, not resetScroll)
+        window.empty:SetText(#rows == 0 and (inGuild and L["Ninguém encontrado com esse filtro."] or L["Entre em uma guild para ver os membros aqui."]) or "")
+    else
+        local rows
+        rows, counts, total = recipeRows(index, search, onlineOnly)
+        window.recipes:SetItems(rows, not resetScroll)
+        window.empty:SetText(#rows > 0 and "" or total > 0 and L["Nenhuma receita encontrada com esse filtro."]
+            or L["Nenhuma receita ainda. Abra cada uma das suas profissões uma vez. As dos colegas chegam conforme eles usam o Guild_DDD."])
+    end
+    -- profissões que ninguém tem ficam fora do menu
+    local y = 0
+    for _, filter in ipairs(window.filters) do
+        local count = filter.prof and (counts[filter.prof] or 0) or total
+        local visible = not filter.prof or count > 0 or state.prof == filter.prof
+        filter:SetShown(visible)
+        if visible then
+            filter:ClearAllPoints()
+            filter:SetPoint("TOPLEFT", filter:GetParent(), "TOPLEFT", 0, -y)
+            y = y + 33
+            filter.count:SetText(count)
+            local active = state.prof == filter.prof
+            filter.bg:SetColorTexture(active and 1 or 1, active and 0.82 or 1, active and 0 or 1, active and 0.18 or 0.04)
+        end
+    end
+    drawDetail(index)
+    drawRecipe(index)
+end
+ns.onChange(function() ns.refreshUI() end)
+
+function ns.toggle()
+    if not ns.db then return end
+    if not window then build() end
+    window:SetShown(not window:IsShown())
+end
+
+function ns.openMember(guid, prof)
+    if not window then build() end
+    window:Show()
+    ns.showTab("members")
+    selectMember(guid, prof)
+end
+
+function Guild_DDD_OnCompartmentClick() ns.toggle() end
+
+---------------------------------------------------------------- atalho da guild
+
+-- A tecla passa a clicar neste botão. A função original do jogo não é substituída,
+-- assim a janela da Blizzard continua funcionando normal quando você abrir por ela.
+local clicker = CreateFrame("Button", "Guild_DDDToggle", UIParent)
+clicker:SetScript("OnClick", function() ns.toggle() end)
+local overlay, bindSignature
+
+function ns.setupShortcut()
+    if not ns.db then return end
+    if InCombatLockdown() then ns.shortcutPending = true return end
+    ns.shortcutPending = false
+    local enabled = ns.db.options.shortcut
+    local keys = { GetBindingKey("TOGGLEGUILDTAB") }
+    local signature = tostring(enabled) .. table.concat(keys, ",")
+    if signature ~= bindSignature then
+        bindSignature = signature
+        ClearOverrideBindings(clicker)
+        ns.originalKey = nil
+        if enabled then
+            for _, key in ipairs(keys) do SetOverrideBindingClick(clicker, false, key, "Guild_DDDToggle") end
+            local base = keys[1]
+            if base and not base:find("-", 1, true) then
+                for _, modifier in ipairs({ "SHIFT-", "CTRL-", "ALT-" }) do
+                    local action = GetBindingAction(modifier .. base)
+                    if not action or action == "" then
+                        SetOverrideBinding(clicker, false, modifier .. base, "TOGGLEGUILDTAB")
+                        ns.originalKey = modifier .. base
+                        break
+                    end
+                end
+            end
+        end
+    end
+
+    local micro = GuildMicroButton
+    if micro and not overlay then
+        overlay = CreateFrame("Button", nil, micro)
+        overlay:SetAllPoints(micro)
+        overlay:SetFrameLevel(micro:GetFrameLevel() + 5)
+        overlay:RegisterForClicks("LeftButtonUp")
+        overlay:SetScript("OnClick", function() ns.toggle() end)
+        overlay:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:SetText("Guild_DDD")
+            GameTooltip:AddLine(L["Clique direito: janela original da guild"], 1, 1, 1)
+            GameTooltip:Show()
+        end)
+        overlay:SetScript("OnLeave", hideTooltip)
+        -- Barras como a da NaowhUI e a do EllesmereUI clicam no botão do jogo por código, sem passar
+        -- pelo nosso. Se isso abriu a janela original, troca pela nossa.
+        micro:HookScript("OnClick", function(_, mouse)
+            if mouse == "RightButton" or not ns.db.options.shortcut or InCombatLockdown() then return end
+            if CommunitiesFrame and CommunitiesFrame:IsShown() then
+                HideUIPanel(CommunitiesFrame)
+                ns.toggle()
+            end
+        end)
+        -- o clique direito atravessa e chega no botão do jogo
+        if overlay.SetPassThroughButtons then pcall(overlay.SetPassThroughButtons, overlay, "RightButton") end
+    end
+    if overlay then overlay:SetShown(enabled) end
+end
+
+---------------------------------------------------------------- link de profissão no chat
+
+-- Clicou em [Ferraria] no chat e o jogo não abriu nada: mostra o que o addon sabe da pessoa.
+if hooksecurefunc and SetItemRef then
+    hooksecurefunc("SetItemRef", function(link)
+        link = ns.plain(link)
+        local guid, prof = type(link) == "string" and link:match("^trade:(Player%-[^:]+):%d+:(%d+)")
+        prof = tonumber(prof)
+        if not guid or not ns.roster[guid] or not ns.profById[prof or 0] or IsModifiedClick() then return end
+        C_Timer.After(0.8, function()
+            if ProfessionsFrame and ProfessionsFrame:IsShown() then return end
+            ns.openMember(guid, prof)
+        end)
+    end)
+end
+
+---------------------------------------------------------------- comandos
+
+SLASH_GUILDDDD1 = "/ddd"
+SLASH_GUILDDDD2 = "/guildddd"
+SlashCmdList.GUILDDDD = function(message)
+    message = ns.fold(message):match("^%s*(.-)%s*$")
+    if message == "atalho" or message == "shortcut" then
+        ns.db.options.shortcut = not ns.db.options.shortcut
+        ns.setupShortcut()
+        ns.print(ns.db.options.shortcut and L["o atalho da guild agora abre o Guild_DDD."]
+            or L["o atalho da guild voltou a abrir a janela do jogo."])
+    elseif message == "status" then
+        local native, noted, synced = 0, 0, 0
+        for _, guid in ipairs(ns.order) do
+            local member, record = ns.roster[guid], ns.record(guid)
+            if member.native then native = native + 1 end
+            if member.noteProfs then noted = noted + 1 end
+            if record and record.addon then synced = synced + 1 end
+        end
+        ns.print((L["versão %s, interface %s."]):format(ns.VERSION, tostring((select(4, GetBuildInfo())))))
+        ns.print((L["membros: %d. Profissão pelo jogo: %d, pela nota: %d, pelo addon: %d."]):format(#ns.order, native, noted, synced))
+        ns.print(ns.gameSharesRecipes() and L["O jogo compartilha receitas da guild: sim."] or L["O jogo compartilha receitas da guild: não."])
+    elseif message == "lista" or message == "list" then
+        ns.toggleShop()
+    elseif message == "reset" then
+        ns.db.options.position, ns.db.options.shopPosition, ns.db.options.shopAtAuction = nil, nil, nil
+        movedFrom = nil
+        if window then
+            window:ClearAllPoints()
+            window:SetPoint("CENTER", UIParent, "CENTER", 0, 20)
+        end
+    elseif message == "" then
+        ns.toggle()
+    else
+        ns.print(L["/ddd abre a janela. Também tem: /ddd lista, /ddd atalho, /ddd status, /ddd reset."])
+    end
+end
