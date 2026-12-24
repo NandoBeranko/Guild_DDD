@@ -1048,7 +1048,7 @@ local function buildSecureMenu()
     end
     menu.cancel = button(menu, L["Cancelar"], 206, 24, ns.closeSecureMenu)
     menu:SetScript("OnEvent", function()
-        if menu:IsShown() and menu.kind ~= "step" and not menu:IsMouseOver() and not menu.opener:IsMouseOver() then ns.closeSecureMenu() end
+        if menu:IsShown() and not menu:IsMouseOver() and not menu.opener:IsMouseOver() then ns.closeSecureMenu() end
     end)
     menu:RegisterEvent("GLOBAL_MOUSE_DOWN")
     secureMenu, ns.secureMenu = menu, menu
@@ -1090,8 +1090,9 @@ local function setSecureRow(index, text, macro, after, side)
     return row
 end
 
--- `goal` é o cargo escolhido na lista; "step" é o quadro que leva até ele, um cargo por clique.
-local function stepState(member)
+-- `goal` é o cargo escolhido quando ele fica longe: o jogo só anda um cargo por clique, então a lista
+-- continua aberta no mesmo lugar e a mesma linha leva o resto do caminho.
+local function rankState(member)
     return member.rankIndex .. (waitingRank(member) and "+" or "")
 end
 
@@ -1104,10 +1105,9 @@ function ns.openSecureMenu(kind, opener, goal)
     end
     if not secureMenu then buildSecureMenu() end
     local menu = secureMenu
-    if menu:IsShown() and menu.kind == kind and kind ~= "step" then menu:Hide() return end
+    if menu:IsShown() and menu.kind == kind then menu:Hide() return end
     local can, guid, name = permissions(member), member.guid, member.name
-    menu.kind, menu.guid, menu.opener, menu.goal, menu.state = kind, guid, opener, goal, stepState(member)
-    menu.cancel.text:SetText(kind == "step" and L["Parar aqui"] or L["Cancelar"])
+    menu.kind, menu.guid, menu.opener, menu.goal, menu.state = kind, guid, opener, goal, rankState(member)
     for _, row in ipairs(menu.rows) do
         row:SetAttribute("type", nil)
         row:SetAttribute("macrotext", nil)
@@ -1129,39 +1129,27 @@ function ns.openSecureMenu(kind, opener, goal)
         return rankMacro(member.target, rank.order < current), function()
             trackRank(member, rank)
             ns.refreshUI()
-            if target.order ~= rank.order then ns.openSecureMenu("step", opener, target) end
+            if target.order ~= rank.order then ns.openSecureMenu("rank", opener, target) end
         end
     end
 
     if kind == "rank" then
+        local waiting = waitingRank(member)
+        if goal and goal.order == (waiting and waiting.order or current) then return end
         for _, rank in ipairs(can.ranks) do
             if count == MENU_ROWS then break end
             count = count + 1
             local isCurrent = rank.order == current
             local step = not isCurrent and nextRank(rank.order)
             local macro, after
-            if step then macro, after = stepTo(step, rank) end
-            local clicks = math.abs(rank.order - current)
-            local row = setSecureRow(count, rank.name, macro, after, step and clicks > 1 and (L["%d cliques"]):format(clicks) or nil)
+            if step and not waiting then macro, after = stepTo(step, rank) end
+            local isGoal = goal and goal.order == rank.order
+            local row = setSecureRow(count, rank.name, macro, after, isGoal and (waiting and "..." or L["continuar"]) or nil)
+            row.side:SetTextColor(unpack(GOLD))
             row.bg:SetColorTexture(1, isCurrent and 0.82 or 1, isCurrent and 0 or 1, isCurrent and 0.18 or 0.05)
             local shade = (isCurrent or step) and 1 or 0.5
             row.text:SetTextColor(shade, isCurrent and GOLD[2] or shade, isCurrent and GOLD[3] or shade)
         end
-    elseif kind == "step" then
-        local waiting, step = waitingRank(member), nextRank(goal.order)
-        local left = math.abs(goal.order - (waiting and waiting.order or current))
-        if left == 0 or not (waiting or step) then menu:Hide() return end
-        menu.title:SetText((left == 1 and L["%s até %s: falta 1 clique."] or L["%s até %s: faltam %d cliques."]):format(name, goal.name, left))
-        count = 1
-        local row
-        if waiting then
-            row = setSecureRow(1, (L["Mudando para %s..."]):format(waiting.name))
-        else
-            row = setSecureRow(1, (step.order < current and L["Subir para %s"] or L["Descer para %s"]):format(step.name), stepTo(step, goal))
-        end
-        row.bg:SetColorTexture(0.36, 0.29, 0.08, waiting and 0.4 or 1)
-        local shade = waiting and 0.6 or 1
-        row.text:SetTextColor(shade, shade, shade)
     else
         local title, text, macro, after = CONFIRM[kind](member)
         menu.title:SetText(title)
@@ -1785,9 +1773,10 @@ function ns.refreshUI(resetScroll)
     local guid = open and open.guid
     if secureMenu and secureMenu.guid ~= guid then ns.closeSecureMenu() end
     -- só refaz quando algo mudou, para não atrapalhar um clique no meio
-    if secureMenu and secureMenu:IsShown() and secureMenu.kind == "step" and not InCombatLockdown()
-        and secureMenu.state ~= stepState(open) then
-        ns.openSecureMenu("step", secureMenu.opener, secureMenu.goal)
+    if secureMenu and secureMenu:IsShown() and secureMenu.kind == "rank" and not InCombatLockdown()
+        and secureMenu.state ~= rankState(open) then
+        secureMenu:Hide()
+        ns.openSecureMenu("rank", secureMenu.opener, secureMenu.goal)
     end
     for _, column in ipairs(window.columns) do column:SetShown(state.tab == "members") end
     window.footer:SetText((state.tab == "chat" and L["Clique num nome: ver a ficha.   Clique direito: mais opções."]

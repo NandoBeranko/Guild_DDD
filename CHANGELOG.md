@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.11.7
+
+- Removed the click counts and the extra box from the rank list. For a distant rank the list stays open and the same line takes the next step.
+
 ## 0.11.6
 
 - Picking a rank several steps away no longer opens the original guild window. A small box shows the next rank and how many clicks are left.
