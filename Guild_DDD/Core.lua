@@ -2,7 +2,7 @@
 local ADDON, ns = ...
 local L = ns.L
 
-ns.VERSION = "0.14.0"
+ns.VERSION = "0.15.0"
 ns.roster = {}      -- guid -> membro
 ns.order = {}       -- lista de guids
 ns.nameToGuid = {}
@@ -719,6 +719,7 @@ function handlers.ADDON_LOADED(name)
     ns.db.guilds = ns.db.guilds or {}
     ns.db.options = ns.db.options or { shortcut = true, onlineOnly = false }
     ns.db.extraRecipes = ns.db.extraRecipes or {}
+    ns.db.prices = ns.db.prices or {}
     ns.char.profs = ns.char.profs or {}
     pruneOld()
 end

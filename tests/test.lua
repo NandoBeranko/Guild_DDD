@@ -123,7 +123,7 @@ for _,l in ipairs(A.out) do print(l) end
 local D=M.client(G(1),{}, {noGuild=true}) M.run({D},30) D.ns.toggle() ok(D.ns.window.title.text:find"não está","sem guild")
 -- cliente em inglês: todo texto do código tem tradução e nada em português aparece
 local F=M.client(G(1),roster,{locale="enUS",recipeNames=names,native=native,history=hist,profs={{164,225,300}}})
-for _,f in ipairs{"Core","Sync","UI","Chat","Shop"} do local h=io.open(arg[1].."/"..f..".lua") local s=h:read("*a") h:close()
+for _,f in ipairs{"Core","Where","Sync","UI","Chat","Shop"} do local h=io.open(arg[1].."/"..f..".lua") local s=h:read("*a") h:close()
  for k in s:gmatch('L%["(.-[^\\])"%]') do k=k:gsub('\\"','"') ok(k=="Total: %s" or rawget(F.ns.L,k),"sem tradução: "..k) end end
 M.run({F},30) F.open{id=164,skill=195,ids=s2} M.run({F},5) F.ns.toggle() local v=F.ns.window render(M,F,arg[3].."/en1.html")
 v.tabs[2]:Click() F.ns.selectMember(G(1)) v.detailRecipes.rows[2]:Click() v.popup.add:Click() render(M,F,arg[3].."/en2.html",nil,F.ns.shop) v.tabs[3]:Click()
@@ -246,4 +246,40 @@ o.guide.boss="council" A.ns.drawGuide() ok(page.last>0 and page.bar:IsShown(),"t
 for i,row in ipairs(list.items) do if row.boss and row.boss.key=="council" then list.offset=0 list:Draw() list.rows[i]:Click() break end end ok(o.guide.boss==false and g.hint:IsShown() and not page:IsShown() and not g.video:IsShown(),"clicar no boss aberto minimiza") w:Hide() w:Show() ok(g.hint:IsShown(),"continua minimizado")
 w.tabs[1]:Click() ok(not g:IsShown() and w.chat:IsShown() and w.onlineButton:IsShown(),"volta ao chat") w.tabs[2]:Click() ok(w.list:IsShown() and w.side:IsShown() and w.search:IsShown(),"volta às profissões")
 local F=M.client(G(1),roster,{locale="enUS",recipeNames=names}) F.ns.toggle() F.ns.showTab("bosses") ok(F.ns.window.guide.page.parts[3].title.text=="Healing" and F.ns.window.guide.video.text.text=="Copy video link","jogo em inglês") F.ns.window.guide.lang:Click() ok(F.ns.window.guide.page.parts[3].title.text=="Cura","português no cliente em inglês") end
+-- onde conseguir cada receita
+do local rn={[3492]="Hardened Iron Shortsword",[3494]="Solid Iron Maul",[3506]="Green Iron Leggings",[9811]="Barbaric Iron Shoulders",[9995]="Blue Glittering Axe",[3503]="Golden Scale Coif",[2660]="Rough Sharpening Stone",[1252252]="Barbed Chain Cuirass"}
+local nm={} for id in ("2660 2661 2662 2663 2664"):gmatch"%d+" do nm[tonumber(id)]=rn[tonumber(id)] or "Copper "..id end for id,x in pairs(rn) do nm[id]=x end
+local know={[2660]=true,[2661]=true,[2662]=true}
+local function new(g,o) o.recipeNames,o.known,o.profs=nm,know,{{164,150,225}} return M.client(g,roster,o) end
+local X,Y=new(G(1),{}),new(G(2),{side="Alliance",map=1455}) local two={X,Y} M.run(two,60)
+local W=X.ns.whereToGet
+local a=W(3492) ok(a.skill==135 and a.item==12162 and #a.blocks==1 and a.blocks[1].kind=="vendor" and a.blocks[1].text=="Plans: Hardened Iron Shortsword","vendedor") local pl=a.blocks[1].places
+ok(#pl==2 and pl[1].name=="Sumi" and pl[1].closest and pl[1].zone=="Orgrimmar" and pl[2].name=="Jutak" and not pl[2].closest,"só os da minha facção, o mais perto primeiro") ok(a.blocks[1].note=="Estoque limitado, pode estar em falta.","sem preço ainda")
+local b=Y.ns.whereToGet(3492).blocks[1].places ok(#b==2 and b[1].name~="Sumi" and b[2].name~="Sumi","a Aliança não vê a Horda")
+ok(W(3506).blocks[1].kind=="trainer" and #W(3506).blocks[1].places>0 and not W(3506).item,"treinador, sem item") ok(W(9811).blocks[1].kind=="quest" and W(9811).blocks[1].text=='Recompensa de "On Iron Pauldrons"' and W(9811).blocks[1].places[1].x==79.4,"missão") ok(W(9995).blocks[1].kind=="drop" and W(9995).blocks[1].note:find"casa de leilões","drop pelo mundo")
+ok(Y.ns.whereToGet(9811).otherSide and not W(9811).otherSide,"só a outra facção") ok(W(999999)==nil and X.ns.sourceKinds(999999)=="unknown","fora da base")
+-- toda receita da base tem texto, e todo número citado existe
+local kinds,total={},0 for id in pairs(X.ns.recipeSources) do total=total+1 local main,k=X.ns.sourceKinds(id) ok(X.ns.SOURCE_KINDS[main],"tipo "..id) kinds[main]=(kinds[main] or 0)+1
+ for _,E in ipairs(two) do local r=E.ns.whereToGet(id) ok((r==nil)==(main=="unknown") ,"origem "..id) if r then ok(#r.blocks>0,"sem bloco "..id) for _,bl in ipairs(r.blocks) do ok(bl.text and bl.text~="" and E.ns.SOURCE_KINDS[bl.kind],"bloco "..id) ok(#bl.places<=3,"lugares demais") for _,p in ipairs(bl.places) do ok(type(p.name)=="string" and not p.name:find"^NPC ","nome de NPC em "..id) end end end end end
+for k,v in pairs(kinds) do print("origem",k,v) end ok(total>1900 and kinds.vendor>600 and kinds.trainer>400,"base cheia")
+local lost=0 for id,t in pairs(X.ns.recipeSources) do for v in t:gmatch"v(%d+)" do local d=X.ns.sourceNpcs[tonumber(v)] ok(d,"vendedor sem ficha") if not d[3] then lost=lost+1 end end end print("vendas sem posição",lost)
+-- janela
+X.ns.toggle() X.ns.showTab("members") X.ns.selectMember(G(1),164) local v=X.ns.window local d,list,pop=v.detail,v.detailRecipes,v.popup
+ok(not d.sources[1]:IsShown() and #list.items>0,"em Sabe não há filtro de origem") d.filters[2]:Click() ok(d.sources[1]:IsShown() and d.sources[5]:GetRight()<=v.recipePanel:GetRight()-10 and list:GetTop()-list:GetHeight()>=v.recipePanel:GetTop()-v.recipePanel:GetHeight(),"filtros cabem")
+local function names() local t={} for _,it in ipairs(list.items) do if it.info then t[it.info.id]=it.source end end return t end
+local all=names() ok(all[3492]=="vendor" and all[3506]=="trainer" and all[9811]=="quest" and all[9995]=="drop" and not all[2660],"etiquetas")
+d.sources[4]:Click() local q=names() ok(q[9811] and not q[3492],"filtro missão") for _,k in pairs(q) do ok(k=="quest","só missão") end ok(d.filters[2].text.text:find"^Não sabe %d+$","contagem do filtro") render(M,X,arg[3].."/origem-missao.html") d.sources[1]:Click()
+local function open(id) d.search:SetText(nm[id]:lower()) for _,r in ipairs(list.rows) do if r.shown and r.item and r.item.info and r.item.info.id==id then r:Click() return end end error("não achei "..id) end
+open(3492) local wh=pop.where ok(pop:IsShown() and wh:IsShown() and wh.places[1].name.text:find"Sumi" and wh.places[1].name.text:find"mais perto" and wh.places[2]:IsShown() and not wh.places[3]:IsShown() and wh.auction:IsShown(),"caixa onde conseguir") ok(pop.prof.text=="Ferraria, precisa de 135","nível pedido")
+ok(pop.needs:GetTop()<wh.auction:GetTop()-20 and pop.reagents[1]:GetTop()<pop.needs:GetTop(),"materiais embaixo, sem encostar") 
+wh.places[1].mark:Click() ok(X.waypoint[1]==1454 and math.abs(X.waypoint[2]-.824)<1e-6 and X.tracked and X.out[#X.out]:find"marcado no mapa: Sumi, Orgrimmar 82.4, 23.8","marca no mapa")
+wh.auction:Click() wh.auction:Click() ok(X.ns.shop:IsShown() and #X.ns.char.shop==1 and X.ns.char.shop[1].id==12162 and X.ns.char.shop[1].need==1,"entra na lista uma vez só")
+X.ns.shop:Hide() d.search:SetText("") render(M,X,arg[3].."/origem-vendedor.html") open(3506) ok(not wh.auction:IsShown() and wh.blocks[1].tag.text.text=="Treinador","treinador não tem leilão") d.search:SetText("") render(M,X,arg[3].."/origem-treinador.html") open(9995) ok(not wh.places[1]:IsShown(),"sem lugar") d.search:SetText("") render(M,X,arg[3].."/origem-drop.html")
+d.filters[1]:Click() open(2660) ok(pop:IsShown() and not wh:IsShown(),"quem sabe não vê a caixa") d.search:SetText("")
+-- preços: quem vê avisa a guild, o maior vale, e o que não é venda não entra
+X.shopGoods={{12162,3000},{10858,2900,true},{2840,5}} X.fire("MERCHANT_SHOW") M.run(two,5) ok(X.ns.db.prices[3492]==3000 and not X.ns.db.prices[3494],"preço do vendedor") ok(Y.ns.db.prices[3492]==3000,"o colega recebeu") ok(W(3492).blocks[1].note:find"^Custa .*30.*Estoque limitado","preço na tela: "..W(3492).blocks[1].note)
+Y.shopGoods={{12162,2700}} Y.fire("MERCHANT_SHOW") M.run(two,5) ok(Y.ns.db.prices[3492]==3000 and X.ns.db.prices[3492]==3000,"desconto não troca") X.lessons={{"Green Iron Leggings",5000},{"Outra coisa",10}} X.fire("TRAINER_SHOW") M.run(two,5) ok(Y.ns.db.prices[3506]==5000,"preço do treinador")
+for _,m in ipairs{"P1|","P1|zz:1","P1|da4:0","P1|da4:ffffffff","P1|270b:64","P1|fffff:64","W1|","P1"} do Y.fire("CHAT_MSG_ADDON","Guild_DDD",m,"GUILD","Nardo Lock-") end ok(Y.ns.db.prices[3492]==3000 and not Y.ns.db.prices[9995],"mensagem ruim ignorada")
+-- quem chega depois pega a lista inteira, e com a mesma lista ninguém fala nada
+local Z=new(G(5),{}) M.run({X,Y,Z},90) ok(Z.ns.db.prices[3492]==3000 and Z.ns.db.prices[3506]==5000,"lista para quem chega") local bulk=0 for _,E in ipairs{X,Y,Z} do local f=E.C_ChatInfo.SendAddonMessage E.C_ChatInfo.SendAddonMessage=function(p,m,c) if m:find"^P1" then bulk=bulk+1 end return f(p,m,c) end end M.run({X,Y,Z},700) local Z2=new(G(3),{}) Z2.ns.db.prices={[3492]=3000,[3506]=5000} M.run({X,Y,Z,Z2},90) ok(bulk==0,"mesma lista, ninguém manda preço: "..bulk) end
 print(n.." verificações ok")

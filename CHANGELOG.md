@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.15.0
+
+- Recipes a member does not know now show where they come from: vendor, trainer, quest or drop, with a coloured tag in the list and filters for each one.
+- Clicking one of them shows who sells or teaches it, the zone and the coordinates, closest first and only for your faction. A button marks the place on the map (TomTom is used if you have it).
+- If the recipe is an item, a button adds it to the shopping list to look for it at the auction house.
+- Prices show up once someone in the guild with Guild_DDD opens that vendor or trainer, and are shared with everyone else.
+- Source data from AllTheThings (MIT). It covers about 90% of the recipes; the rest say the source is still unknown.
+
 ## 0.14.0
 
 - New Bosses tab with short notes for the 23 raid bosses of Hyjal Summit, Barrow Deeps and Onyxia's Lair, split into tank, healing and damage.

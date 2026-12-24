@@ -4,6 +4,8 @@
 --   R1|guid|id                       "me manda as receitas dessa profissão"
 --   D1|id|hash|parte|total|ids       receitas em base 16, cada uma como diferença da anterior
 --   V1|0.6.0                         a versão do meu addon
+--   P1|receita:preço;...              preços vistos em vendedor ou treinador, em base 16
+--   W1|hash                          "meus preços são estes, alguém tem outros?"
 -- Cada um só manda e só altera os próprios dados.
 local _, ns = ...
 local L = ns.L
@@ -69,6 +71,58 @@ function ns.askEveryone()
     send("Q1")
 end
 
+---------------------------------------------------------------- preços das receitas
+
+-- Quem vê um preço novo avisa na hora. Quem entra no jogo manda o resumo dos seus; se alguém tiver uma lista
+-- diferente, responde com ela inteira. Só um responde, e no máximo uma vez a cada 10 minutos.
+local PRICE_WAIT = 600
+local pricesSentAt = -1000
+
+local function priceHash()
+    local ids, flat = {}, {}
+    for id in pairs(ns.db.prices) do ids[#ids + 1] = id end
+    table.sort(ids)
+    for _, id in ipairs(ids) do
+        flat[#flat + 1] = id
+        flat[#flat + 1] = ns.db.prices[id]
+    end
+    return ns.recipeHash(flat), ids
+end
+
+function ns.sharePrices(ids)
+    if not IsInGuild() then return end
+    local current = ""
+    for _, id in ipairs(ids) do
+        local piece = ("%x:%x"):format(id, ns.db.prices[id])
+        if #current + #piece + 1 > CHUNK then
+            send("P1|" .. current)
+            current = ""
+        end
+        current = current == "" and piece or current .. ";" .. piece
+    end
+    if current ~= "" then send("P1|" .. current) end
+end
+
+local function onPrices(body)
+    -- outro colega já está respondendo: não preciso mandar a minha lista também
+    if #body > CHUNK / 2 then pricesSentAt = GetTime() end
+    local learned = false
+    for id, price in body:gmatch("(%x+):(%x+)") do
+        if #id <= 6 and #price <= 7 and ns.learnPrice(tonumber(id, 16), tonumber(price, 16)) then learned = true end
+    end
+    if learned then ns.changed() end
+end
+
+local function onPriceHash(hash)
+    if not next(ns.db.prices) or priceHash() == hash then return end
+    ns.debounce("prices", 5 + math.random() * 20, function()
+        if GetTime() - pricesSentAt < PRICE_WAIT then return end
+        pricesSentAt = GetTime()
+        local _, ids = priceHash()
+        ns.sharePrices(ids)
+    end)
+end
+
 ---------------------------------------------------------------- versão nova
 
 -- Addon não acessa a internet: a versão nova só é conhecida quando um colega de guild já está com ela.
@@ -104,6 +158,7 @@ function ns.startSync()
     pcall(C_ChatInfo.RegisterAddonMessagePrefix, PREFIX)
     sendHello()
     ns.askEveryone()
+    send("W1|" .. (priceHash()))
 end
 
 function ns.encodeRecipes(ids)
@@ -219,6 +274,10 @@ function ns.onMessage(prefix, text, channel, sender)
         id = tonumber(id)
         if not id then return end
         if target == ns.me then sendRecipes(id) else askedAt[target .. id] = GetTime() end
+    elseif kind == "P1" then
+        onPrices(body)
+    elseif kind == "W1" then
+        onPriceHash(body)
     elseif kind == "D1" then
         onData(guid, body)
     end

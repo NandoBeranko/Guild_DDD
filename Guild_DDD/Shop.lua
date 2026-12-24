@@ -61,6 +61,8 @@ local function money(amount)
     return table.concat(parts, " ")
 end
 
+ns.money = money
+
 ---------------------------------------------------------------- pesquisa de preços
 
 local refresh, pump
@@ -365,6 +367,13 @@ function ns.addToShop(reagents, times)
         ns.showShop()
         pump()
     end
+end
+
+-- O item que ensina uma receita: entra uma vez só, por mais que a pessoa clique.
+function ns.shopRecipe(id, name)
+    local entry = find(id)
+    if entry and left(entry) > 0 then ns.showShop()
+    else ns.addToShop({ { itemID = id, name = name, count = 1 } }, 1) end
 end
 
 local function busyWith(entry) return buying and buying.entry == entry end

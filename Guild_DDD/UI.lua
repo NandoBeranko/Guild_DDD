@@ -14,7 +14,7 @@ local window
 local POPUP_WIDTH, POPUP_GAP = 300, 6
 local movedFrom -- lugar da janela antes de abrir espaço para o popup
 
-local state = { tab = "chat", recipeFilter = "known", closed = {}, prof = nil, sort = "default", reverse = false, member = nil, memberProf = nil, recipe = nil }
+local state = { tab = "chat", recipeFilter = "known", sourceFilter = nil, closed = {}, prof = nil, sort = "default", reverse = false, member = nil, memberProf = nil, recipe = nil }
 
 ---------------------------------------------------------------- peças básicas
 
@@ -257,9 +257,10 @@ function ns.openCard(guid, keep)
 end
 
 -- O popup da receita abre à direita da janela. Clicar de novo na mesma receita fecha.
-local function openRecipe(id, prof)
+-- "missing" diz que quem está na ficha não sabe a receita: aí o popup mostra onde conseguir.
+local function openRecipe(id, prof, missing)
     if state.recipe == id then id = nil end
-    state.recipe, state.recipeProf = id, prof
+    state.recipe, state.recipeProf, state.recipeMissing = id, prof, missing
     window.popup.setTimes(1)
     ns.refreshUI()
 end
@@ -735,6 +736,24 @@ local function buildCard()
     window.card = card
 end
 
+-- A etiqueta colorida que diz de onde a receita vem.
+local function sourceTag(parent)
+    local tag = CreateFrame("Frame", nil, parent)
+    tag:SetSize(60, 17)
+    tag.bg = box(tag, 1, 1, 1, 0.12)
+    tag.text = label(tag, "GameFontHighlightSmall", nil, "CENTER")
+    tag.text:SetPoint("CENTER", tag, "CENTER", 0, 0)
+    function tag:Set(kind)
+        local info = ns.SOURCE_KINDS[kind]
+        local r, g, b = info.color[1], info.color[2], info.color[3]
+        self.text:SetText(info.name)
+        self.text:SetTextColor(r, g, b)
+        self.bg:SetColorTexture(r, g, b, 0.14)
+        self:SetWidth(math.ceil(self.text:GetStringWidth()) + 12)
+    end
+    return tag
+end
+
 -- Painel das receitas da pessoa. Abre à direita da janela, na altura dela.
 local PANEL_WIDTH, PANEL_ROW = 316, 26
 
@@ -771,6 +790,22 @@ local function buildRecipePanel()
         detail.filters[index] = b
     end
 
+    -- só em "Não sabe": mostra as receitas de uma origem de cada vez
+    detail.sources = {}
+    local left = 12
+    for index, filter in ipairs({ { nil, 46 }, { "vendor", 65 }, { "trainer", 65 }, { "quest", 54 }, { "drop", 46 } }) do
+        local key, width = filter[1], filter[2]
+        local b = button(panel, key and ns.SOURCE_KINDS[key].name or L["Todas"], width, 22, function()
+            state.sourceFilter = key
+            window.detailRecipes.offset = 0
+            ns.refreshUI()
+        end)
+        b.key = key
+        b:SetPoint("TOPLEFT", panel, "TOPLEFT", left, -64)
+        left = left + width + 4
+        detail.sources[index] = b
+    end
+
     local search = CreateFrame("EditBox", nil, panel)
     search:SetSize(292, 26)
     search:SetPoint("TOPLEFT", panel, "TOPLEFT", 12, -66)
@@ -804,6 +839,8 @@ local function buildRecipePanel()
         row.name:SetPoint("LEFT", row, "LEFT", 42, 0)
         row.title = label(row, "GameFontNormal", 262)
         row.title:SetPoint("LEFT", row, "LEFT", 6, 0)
+        row.tag = sourceTag(row)
+        row.tag:SetPoint("RIGHT", row, "RIGHT", -5, 0)
         row:SetScript("OnClick", function(self)
             if self.item.title then
                 state.closed[self.item.title] = not self.item.closed or nil
@@ -812,7 +849,7 @@ local function buildRecipePanel()
             end
             local id = self.item.info.id
             if IsShiftKeyDown() then linkRecipe(id) return end
-            openRecipe(id, state.memberProf)
+            openRecipe(id, state.memberProf, not self.item.known)
         end)
         row:SetScript("OnEnter", function(self)
             if self.item.info then recipeTooltip(self, self.item.info.id) end
@@ -823,6 +860,7 @@ local function buildRecipePanel()
         row.title:SetShown(info == nil)
         row.icon:SetShown(info ~= nil)
         row.name:SetShown(info ~= nil)
+        row.tag:SetShown(item.source ~= nil)
         if not info then
             row.bg:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 0.10)
             row.title:SetText(("%s  %s (%d)"):format(item.closed and "+" or "-", item.title, item.count))
@@ -835,6 +873,8 @@ local function buildRecipePanel()
         row.name:SetText(info.name)
         if known then row.name:SetTextColor(1, 1, 1) else row.name:SetTextColor(0.6, 0.6, 0.6) end
         row.mark:SetShown(state.recipe == info.id)
+        if item.source then row.tag:Set(item.source) end
+        row.name:SetWidth(item.source and 228 - row.tag:GetWidth() or 232)
     end)
     recipes:SetPoint("TOPLEFT", panel, "TOPLEFT", 12, -100)
     recipes:SetSize(292, recipes.visible * PANEL_ROW)
@@ -845,6 +885,114 @@ end
 local function closeRecipe()
     state.recipe = nil
     ns.refreshUI()
+end
+
+-- A parte "Onde conseguir": peças soltas, que drawWhere enche e empilha conforme as origens da receita.
+local WHERE_BLOCKS, WHERE_PLACES = 3, 5
+
+local function buildWhere(popup)
+    local where = CreateFrame("Frame", nil, popup)
+    where:SetSize(272, 40)
+    where:SetPoint("TOPLEFT", popup, "TOPLEFT", 14, -64)
+    where.title = label(where, "GameFontNormalSmall", 272)
+    where.title:SetPoint("TOPLEFT", where, "TOPLEFT", 0, 0)
+    where.title:SetText(L["Onde conseguir"])
+    where.box = CreateFrame("Frame", nil, where)
+    where.box:SetPoint("TOPLEFT", where, "TOPLEFT", 0, -18)
+    where.box:SetSize(272, 40)
+    box(where.box, 1, 1, 1, 0.04)
+    outline(where.box, 0.22, 0.22, 0.27, 1)
+    where.blocks, where.places = {}, {}
+    for index = 1, WHERE_BLOCKS do
+        local block = { tag = sourceTag(where.box), text = label(where.box, "GameFontHighlightSmall", 180), note = label(where.box, "GameFontHighlightSmall", 252) }
+        block.text:SetWordWrap(true)
+        block.note:SetWordWrap(true)
+        block.note:SetTextColor(0.75, 0.75, 0.78)
+        where.blocks[index] = block
+    end
+    for index = 1, WHERE_PLACES do
+        local row = CreateFrame("Frame", nil, where.box)
+        row:SetSize(252, 32)
+        row.line = fill(row, "ARTWORK", 1, 1, 1, 0.07)
+        row.line:SetPoint("TOPLEFT", row, "TOPLEFT", 0, 0)
+        row.line:SetPoint("TOPRIGHT", row, "TOPRIGHT", 0, 0)
+        row.line:SetHeight(1)
+        row.name = label(row, "GameFontHighlightSmall", 150)
+        row.name:SetPoint("TOPLEFT", row, "TOPLEFT", 0, -4)
+        row.spot = label(row, "GameFontDisableSmall", 150)
+        row.spot:SetPoint("TOPLEFT", row, "TOPLEFT", 0, -18)
+        row.mark = button(row, L["Marcar no mapa"], 98, 22, function() ns.markOnMap(row.place) end)
+        row.mark:SetPoint("RIGHT", row, "RIGHT", 0, -1)
+        where.places[index] = row
+    end
+    where.auction = button(where, L["Procurar a receita na casa de leilões"], 272, 24, function() ns.shopRecipe(where.item, where.itemName) end)
+    popup.where = where
+end
+
+-- Devolve a altura que ocupou.
+local function drawWhere(where, id)
+    local found = ns.whereToGet(id)
+    local y, rows = 8, 0
+    for index, block in ipairs(where.blocks) do
+        local data = found and found.blocks[index] or index == 1 and not found and { kind = "unknown", text = L["Origem ainda desconhecida."], places = {}, extra = 0 }
+        for _, part in pairs(block) do part:SetShown(data and true or false) end
+        if data then
+            if index > 1 then y = y + 6 end
+            block.tag:Set(data.kind)
+            block.tag:ClearAllPoints()
+            block.tag:SetPoint("TOPLEFT", where.box, "TOPLEFT", 10, -y)
+            local space = 244 - block.tag:GetWidth()
+            block.text:SetWidth(space)
+            block.text:SetText(data.text)
+            block.text:ClearAllPoints()
+            block.text:SetPoint("TOPLEFT", where.box, "TOPLEFT", 262 - space, -y - 2)
+            y = y + math.max(20, block.text:GetStringHeight() + 6)
+            local note = data.note
+            if index == 1 and found and found.otherSide then
+                note = L["Só a outra facção consegue. Tente a casa de leilões."] .. (note and " " .. note or "")
+            end
+            block.note:SetShown(note ~= nil)
+            if note then
+                block.note:SetText(note)
+                block.note:ClearAllPoints()
+                block.note:SetPoint("TOPLEFT", where.box, "TOPLEFT", 10, -y - 1)
+                y = y + block.note:GetStringHeight() + 6
+            end
+            local hidden = data.extra
+            for _, place in ipairs(data.places) do
+                local row = where.places[rows + 1]
+                if row then
+                    rows = rows + 1
+                    row.place = place
+                    row:ClearAllPoints()
+                    row:SetPoint("TOPLEFT", where.box, "TOPLEFT", 10, -y)
+                    row.name:SetText(place.name .. (place.closest and "  |cff66e673" .. L["mais perto"] .. "|r" or ""))
+                    row.spot:SetText((place.zone or "") .. (place.x and ("  |cffcccccc%.1f, %.1f|r"):format(place.x, place.y) or ""))
+                    row.mark:SetShown(place.map ~= nil)
+                    row:Show()
+                    y = y + 34
+                else
+                    hidden = hidden + 1
+                end
+            end
+            if hidden > 0 and rows > 0 then
+                local last = where.places[rows]
+                last.spot:SetText(last.spot:GetText() .. "  " .. (L["e mais %d"]):format(hidden))
+            end
+        end
+    end
+    for index = rows + 1, #where.places do where.places[index]:Hide() end
+    where.box:SetHeight(y + 4)
+    local height = 18 + y + 4
+    where.item, where.itemName = found and found.item, found and found.itemName
+    where.auction:SetShown(where.item ~= nil)
+    if where.item then
+        where.auction:ClearAllPoints()
+        where.auction:SetPoint("TOPLEFT", where, "TOPLEFT", 0, -height - 6)
+        height = height + 30
+    end
+    where:SetHeight(height)
+    return height
 end
 
 local function buildRecipePopup()
@@ -873,6 +1021,7 @@ local function buildRecipePopup()
     popup.bags = label(popup, "GameFontDisableSmall", 100, "RIGHT")
     popup.bags:SetPoint("TOPRIGHT", popup, "TOPRIGHT", -14, -64)
     popup.bags:SetText(L["na bolsa / precisa"])
+    buildWhere(popup)
     popup.section = label(popup, "GameFontNormalSmall", 272)
     popup.note = label(popup, "GameFontDisableSmall", 268)
     popup.note:SetWordWrap(true)
@@ -901,7 +1050,6 @@ local function buildRecipePopup()
     for slot = 1, 8 do
         local row = CreateFrame("Button", nil, popup)
         row:SetSize(272, 22)
-        row:SetPoint("TOPLEFT", popup, "TOPLEFT", 14, -82 - (slot - 1) * 23)
         row.icon = row:CreateTexture(nil, "ARTWORK")
         row.icon:SetSize(18, 18)
         row.icon:SetPoint("LEFT", row, "LEFT", 0, 0)
@@ -1718,16 +1866,45 @@ local function drawRecipePanel(selected, learned)
         b.bg:SetColorTexture(active and 0.36 or 0.17, active and 0.29 or 0.17, active and 0.08 or 0.21, 1)
     end
     local knows = state.recipeFilter == "known"
+    local sourceOf = {}
+    if not knows then
+        local kept = {}
+        for _, info in ipairs(missing) do
+            local main, kinds = ns.sourceKinds(info.id)
+            if not state.sourceFilter or kinds[state.sourceFilter] then
+                kept[#kept + 1] = info
+                -- com um filtro ligado, a etiqueta mostra a origem que a pessoa escolheu
+                sourceOf[info.id] = state.sourceFilter or main
+            end
+        end
+        missing = kept
+    end
     for _, group in ipairs(ns.groupByTitle(knows and known or missing)) do
         -- quem está buscando quer ver o resultado, mesmo num grupo fechado
         local closed = search == "" and state.closed[group.title] or false
         items[#items + 1] = { title = group.title, count = #group.recipes, closed = closed }
         if not closed then
-            for _, info in ipairs(group.recipes) do items[#items + 1] = { info = info, known = knows } end
+            for _, info in ipairs(group.recipes) do items[#items + 1] = { info = info, known = knows, source = sourceOf[info.id] } end
         end
     end
+    -- os filtros de origem empurram a busca e a lista uma linha para baixo
+    local down = knows and 0 or 28
+    for _, b in ipairs(detail.sources) do
+        local active = state.sourceFilter == b.key
+        b:SetShown(not knows)
+        b.bg:SetColorTexture(active and 0.36 or 0.17, active and 0.29 or 0.17, active and 0.08 or 0.21, 1)
+    end
+    detail.search:ClearAllPoints()
+    detail.search:SetPoint("TOPLEFT", panel, "TOPLEFT", 12, -66 - down)
+    panel.note:ClearAllPoints()
+    panel.note:SetPoint("TOPLEFT", panel, "TOPLEFT", 14, -108 - down)
+    local recipes = window.detailRecipes
+    recipes:ClearAllPoints()
+    recipes:SetPoint("TOPLEFT", panel, "TOPLEFT", 12, -100 - down)
+    recipes.visible = math.floor((HEIGHT - 110 - down) / PANEL_ROW)
+    recipes:SetHeight(recipes.visible * PANEL_ROW)
     panel.note:SetShown(#items == 0)
-    window.detailRecipes:SetItems(items, true)
+    recipes:SetItems(items, true)
 end
 
 -- Arruma o que abre à direita da janela: o painel de receitas, depois o popup dos materiais e a lista de compras.
@@ -1783,12 +1960,22 @@ function drawRecipe(index)
     local reagents = ns.reagentsOf(entry.id)
     popup.icon:SetTexture(info.icon or profIcon(entry.prof))
     popup.name:SetText(info.name)
-    popup.prof:SetText(ns.profById[entry.prof].name)
+    local skill, prof = ns.sourceSkill(entry.id), ns.profById[entry.prof].name
+    popup.prof:SetText(skill and (L["%s, precisa de %d"]):format(prof, skill) or prof)
+    local top = -64
+    popup.where:SetShown(state.recipeMissing and true or false)
+    if state.recipeMissing then top = top - drawWhere(popup.where, entry.id) - 14 end
+    popup.needs:ClearAllPoints()
+    popup.needs:SetPoint("TOPLEFT", popup, "TOPLEFT", 14, top)
+    popup.bags:ClearAllPoints()
+    popup.bags:SetPoint("TOPRIGHT", popup, "TOPRIGHT", -14, top)
     popup.needs:SetText(#reagents > 0 and L["O que é preciso"] or L["O jogo não informou os materiais"])
     popup.bags:SetShown(#reagents > 0)
     for slot, row in ipairs(popup.reagents) do
         local reagent = reagents[slot]
         row:SetShown(reagent ~= nil)
+        row:ClearAllPoints()
+        row:SetPoint("TOPLEFT", popup, "TOPLEFT", 14, top - 18 - (slot - 1) * 23)
         if reagent then
             local have = C_Item and ns.plain(ns.call(C_Item.GetItemCount, reagent.itemID)) or 0
             row.itemID = reagent.itemID
@@ -1801,7 +1988,7 @@ function drawRecipe(index)
     local makers = {}
     for _, guid in ipairs(entry.makers) do makers[#makers + 1] = { member = ns.roster[guid], prof = entry.prof } end
     table.sort(makers, function(a, b) return ns.memberOrder(a.member, b.member) end)
-    local top = -92 - math.min(#reagents, #popup.reagents) * 23
+    top = top - 28 - math.min(#reagents, #popup.reagents) * 23
     for _, part in ipairs({ popup.minus, popup.timesText, popup.plus, popup.add }) do part:SetShown(#reagents > 0) end
     if #reagents > 0 then
         popup.minus:ClearAllPoints()
@@ -1815,7 +2002,7 @@ function drawRecipe(index)
     popup.note:SetPoint("TOPLEFT", popup, "TOPLEFT", 14, top - 20)
     popup.note:SetShown(#makers == 0)
     local list = window.makers
-    list.visible = math.max(1, math.min(#makers, 7))
+    list.visible = math.max(1, math.min(#makers, state.recipeMissing and 4 or 7))
     list:SetHeight(list.visible * 26)
     list:ClearAllPoints()
     list:SetPoint("TOPLEFT", popup, "TOPLEFT", 14, top - 18)

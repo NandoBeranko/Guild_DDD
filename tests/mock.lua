@@ -116,7 +116,7 @@ function M.client(guid, roster, opts)
   local names=opts.recipeNames or {}
   E.C_Spell={GetSpellName=function(i) return names[i] end,GetSpellTexture=function(i) return i end,RequestLoadSpellData=function() end}
   if opts.known then E.C_SpellBook={IsSpellKnown=function(i) return opts.known[i] or false end} end
-  E.C_Item={GetItemNameByID=function(i) return ({[2840]="Copper Bar",[2835]="Rough Stone",[2589]="Linen Cloth"})[i] end,RequestLoadItemDataByID=function() end,GetItemInfoInstant=function(i) return i,"","",i%2==0 and "INVTYPE_CHEST" or "",i,4,2 end,GetItemSubClassInfo=function() return "Malha" end,GetItemIconByID=function(i) return i end,GetItemCount=function(i) return i==2840 and 12 or 0 end}
+  E.C_Item={GetItemNameByID=function(i) return ({[2840]="Copper Bar",[2835]="Rough Stone",[2589]="Linen Cloth",[12162]="Plans: Hardened Iron Shortsword",[7992]="Plans: Blue Glittering Axe"})[i] end,RequestLoadItemDataByID=function() end,GetItemInfoInstant=function(i) return i,"","",i%2==0 and "INVTYPE_CHEST" or "",i,4,2 end,GetItemSubClassInfo=function() return "Malha" end,GetItemIconByID=function(i) return i end,GetItemCount=function(i) return i==2840 and 12 or 0 end}
   E.GetProfessions=function() local o=opts.profs or {} return o[1] and 1,o[2] and 2,nil,o[4] and 4,o[5] and 5 end
   E.GetProfessionInfo=function(i) local p=opts.profs[i] return "x",1,p[2],p[3],1,0,p[1] end
   local open
@@ -152,9 +152,18 @@ function M.client(guid, roster, opts)
    PlaceBid=function(a,c) AH.done[#AH.done+1]={a,c} for _,g in pairs(AH.goods) do for n,l in ipairs(g.lots) do if l[3]==a then table.remove(g.lots,n) end end end later("AUCTION_HOUSE_PURCHASE_COMPLETED",a) end,
    CancelCommoditiesPurchase=function() AH.cancelled=(AH.cancelled or 0)+1 end}
   E.issecretvalue=function() return false end
+  -- mapas: cada um vira um quadrado de 1000 no mundo; Kalimdor é o continente 1, o resto é o 0
+  local zone={[1454]="Orgrimmar",[1434]="Stranglethorn Vale",[1413]="The Barrens",[1455]="Ironforge",[1443]="Desolace",[1418]="Badlands"}
+  E.UnitFactionGroup=function() return opts.side or "Horde" end E.CreateVector2D=function(x,y) return {x=x,y=y} end E.UiMapPoint={CreateFromCoordinates=function(m,x,y) return {m,x,y} end}
+  E.C_Map={GetMapInfo=function(m) return {name=zone[m] or "Zona "..m} end,GetBestMapForUnit=function() return opts.map or 1454 end,GetPlayerMapPosition=function() return {x=.5,y=.5} end,
+   GetWorldPosFromMapPos=function(m,p) assert(p.x<=1 and p.y<=1) return (m==1454 or m==1413 or m==1443) and 1 or 0,{x=m*1000+p.x*1000,y=p.y*1000} end,CanSetUserWaypointOnMap=function(m) return m~=1455 end,SetUserWaypoint=function(p) E.waypoint=p return true end}
+  E.C_SuperTrack={SetSuperTrackedUserWaypoint=function(v) E.tracked=v end}
+  E.C_QuestLog={GetTitleForQuestID=function() end,RequestLoadQuestByID=function() end}
+  E.shopGoods={} E.GetMerchantNumItems=function() return #E.shopGoods end E.GetMerchantItemID=function(i) return E.shopGoods[i][1] end E.C_MerchantFrame={GetItemInfo=function(i) return {price=E.shopGoods[i][2],hasExtendedCost=E.shopGoods[i][3] or false} end}
+  E.lessons={} E.IsTradeskillTrainer=function() return true end E.GetNumTrainerServices=function() return #E.lessons end E.GetTrainerServiceInfo=function(i) return E.lessons[i][1],"available" end E.GetTrainerServiceCost=function(i) return E.lessons[i][2] end
   E.guid=guid E.frames=frames E.timers=timers
   local ns={} E.ns=ns
-  for _,f in ipairs{"Locale.lua","Catalog.lua","Core.lua","Sync.lua","UI.lua","Chat.lua","Shop.lua","Rank.lua","Bosses.lua","Guide.lua"} do local c=assert(loadfile(arg.dir.."/"..f)) setfenv(c,E) c("Guild_DDD",ns) end
+  for _,f in ipairs{"Locale.lua","Catalog.lua","Sources.lua","Core.lua","Where.lua","Sync.lua","UI.lua","Chat.lua","Shop.lua","Rank.lua","Bosses.lua","Guide.lua"} do local c=assert(loadfile(arg.dir.."/"..f)) setfenv(c,E) c("Guild_DDD",ns) end
   function E.fire(ev,...) for _,f in ipairs(frames) do if f.events and f.events[ev] then f.scripts.OnEvent(f,ev,...) end end end
   function E.open(t) open=t E.fire("TRADE_SKILL_SHOW") end
   E.fire("ADDON_LOADED","Guild_DDD") E.fire("PLAYER_LOGIN")
