@@ -82,7 +82,7 @@ function M.client(guid, roster, opts)
   E.print=function(t) E.out[#E.out+1]=t if opts.verbose then print(t) end end
   local frames,timers={}, {}
   E.UIParent=new("Frame") E.UIParent.root=true E.UIParent.w,E.UIParent.h=1920,1080
-  E.CreateFrame=function(k,n,p,t) local f=new(k,p) frames[#frames+1]=f if t then assert(t=="SecureActionButtonTemplate") f.secure=true assert(p.parent==E.UIParent and p~=E.Guild_DDDWindow,"botão protegido dentro da janela") f.scripts.OnClick=function(b) if b.attr and b.attr.type=="macro" then E.macro=b.attr.macrotext end b.scripts.PostClick(b) end end if n then E[n]=f end return f end
+  E.CreateFrame=function(k,n,p,t) local f=new(k,p) frames[#frames+1]=f if t then assert(t=="SecureActionButtonTemplate") f.secure=true assert(p.parent==E.UIParent and p~=E.Guild_DDDWindow,"botão protegido dentro da janela") f.scripts.OnClick=function(b) if b.attr and b.attr.type=="macro" and b.attr.useOnKeyDown==false then E.macro=b.attr.macrotext end b.scripts.PostClick(b) end end if n then E[n]=f end return f end
   E.GameTooltip=new("Frame",E.UIParent)
   E.GetLocale=function() return opts.locale or "ptBR" end E.GetTime=function() return M.clock end E.time=function() return 1798000000+M.clock end
   E.C_Timer={After=function(s,fn) timers[#timers+1]={at=M.clock+s,fn=fn} end}

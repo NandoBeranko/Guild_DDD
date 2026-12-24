@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.4
+
+- Fixed rank changes, removing members and leaving the guild doing nothing. The game was ignoring the click with its default "cast on key down" setting.
+- If you try a rank change several times, only the last try shows a warning.
+
 ## 0.11.3
 
 - The "Change rank" button is gone. If your rank allows it, the member's rank is now a dropdown that shows the current rank and opens the list, as in the original window.

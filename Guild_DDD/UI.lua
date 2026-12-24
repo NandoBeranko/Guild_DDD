@@ -944,11 +944,17 @@ local function permissions(member)
 end
 
 -- Pede a lista de novo e avisa se o jogo não aceitou a mudança.
-function ns.confirmLater(guid, done, failed)
+-- Tentou de novo antes da resposta: só a última tentativa avisa.
+local lastTry = {}
+function ns.confirmLater(guid, done, failed, key)
+    local try = {}
+    if key then lastTry[guid .. key] = try end
     C_Timer.After(1, ns.refreshFromServer)
     C_Timer.After(12, function()
+        if key and lastTry[guid .. key] ~= try then return end
         ns.rebuildRoster()
-        if not done(ns.roster[guid]) then ns.print(failed) end
+        local now = ns.roster[guid]
+        if not done(now) then ns.print(type(failed) == "function" and failed(now) or failed) end
     end)
 end
 
@@ -983,6 +989,8 @@ local function buildSecureMenu()
         local row = CreateFrame("Button", nil, menu, "SecureActionButtonTemplate")
         row:SetSize(206, 24)
         row:RegisterForClicks("LeftButtonUp")
+        -- sem isto o jogo só aceita o apertar do botão (opção ligada de fábrica) e ignora o clique
+        row:SetAttribute("useOnKeyDown", false)
         row.bg = box(row, 1, 1, 1, 0.05)
         local glow = fill(row, "HIGHLIGHT", 1, 1, 1, 0.10)
         glow:SetAllPoints(row)
@@ -1009,7 +1017,7 @@ local CONFIRM = {
         return (L["Remover %s da guild?"]):format(member.name), L["Sim, remover da guild"],
             (SLASH_GUILD_UNINVITE1 or "/gremove") .. " " .. member.target,
             function()
-                ns.confirmLater(member.guid, function(now) return now == nil end, (L["%s continua na guild. O jogo não aceitou a remoção."]):format(member.name))
+                ns.confirmLater(member.guid, function(now) return now == nil end, (L["%s continua na guild. O jogo não aceitou a remoção."]):format(member.name), "remove")
             end
     end,
     leader = function(member)
@@ -1065,7 +1073,7 @@ function ns.openSecureMenu(kind, opener)
             local macro = not isCurrent and rank.allowed and rankMacro(member.target, current, rank.order) or nil
             local row = setSecureRow(count, rank.name, macro, function()
                 ns.confirmLater(guid, function(now) return not now or now.rankIndex + 1 == rank.order end,
-                    (L["O cargo de %s não chegou em %s. Confira na ficha e tente de novo."]):format(name, rank.name))
+                    function(now) return (L["%s ficou como %s, e não %s. O jogo não aplicou a troca toda."]):format(name, now.rank, rank.name) end, "rank")
             end)
             row.bg:SetColorTexture(1, isCurrent and 0.82 or 1, isCurrent and 0 or 1, isCurrent and 0.18 or 0.05)
             local shade = rank.allowed and 1 or 0.5
