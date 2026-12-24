@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.5
+
+- Changing a rank no longer repeats the promotion message in chat. Each click sends one change, to the next rank up or down.
+- Ranks further away open the original guild window, with a note on what to pick. The game only lets its own window jump several ranks at once.
+
 ## 0.11.4
 
 - Fixed rank changes, removing members and leaving the guild doing nothing. The game was ignoring the click with its default "cast on key down" setting.

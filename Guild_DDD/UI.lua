@@ -961,13 +961,67 @@ end
 -- O jogo só aceita mudar cargo e remover por um clique em botão protegido, que roda os comandos
 -- /gpromote, /gdemote e /gremove. Esses botões ficam num menu separado, preso na tela: dentro da
 -- nossa janela, eles impediriam abrir e fechar ela em combate.
-local MENU_ROWS, MACRO_LIMIT = 10, 255
+local MENU_ROWS = 10
+local OPEN_ORIGINAL = "/click GuildMicroButton RightButton"
 local secureMenu
 
-local function rankMacro(name, from, to)
-    local command = (to < from and (SLASH_GUILD_PROMOTE1 or "/gpromote") or (SLASH_GUILD_DEMOTE1 or "/gdemote")) .. " " .. name
-    local steps = math.min(math.abs(to - from), math.floor((MACRO_LIMIT + 1) / (#command + 1)))
-    return (command .. "\n"):rep(steps):sub(1, -2)
+-- Cada comando muda um cargo só, contado a partir do que o jogo conhece na hora. Mandar vários no
+-- mesmo clique repete a mesma troca e enche o chat da guild de mensagens iguais.
+local function rankMacro(name, up)
+    return (up and (SLASH_GUILD_PROMOTE1 or "/gpromote") or (SLASH_GUILD_DEMOTE1 or "/gdemote")) .. " " .. name
+end
+
+-- Troca pedida que o servidor ainda não confirmou: a caixa espera, para não mandar de novo.
+local RANK_WAIT = 12
+local rankTry = {}
+
+local function waitingRank(member)
+    local try = rankTry[member.guid]
+    if try and try.from == member.rankIndex and GetTime() - try.at < RANK_WAIT then return try.name end
+    rankTry[member.guid] = nil
+end
+
+local function originalOpen() return CommunitiesFrame and CommunitiesFrame:IsShown() and true or false end
+
+-- Pular vários cargos de uma vez só a janela original consegue. Este aviso fica embaixo dela dizendo
+-- o que fazer, e some quando o cargo muda ou a janela fecha.
+local guide
+
+local function showGuide(member, rank)
+    local guid, text = member.guid, (L["Clique em %s na lista e escolha o cargo %s. Por aqui a troca vai direto, com uma mensagem só."]):format(member.name, rank.name)
+    window:Hide()
+    if not guide then
+        guide = CreateFrame("Frame", nil, UIParent)
+        guide:Hide()
+        guide:SetFrameStrata("DIALOG")
+        guide:SetSize(420, 52)
+        box(guide, 0.08, 0.08, 0.11, 0.98)
+        outline(guide, GOLD[1], GOLD[2], GOLD[3], 0.7)
+        guide.text = label(guide, "GameFontHighlight", 392, "CENTER")
+        guide.text:SetWordWrap(true)
+        guide.text:SetPoint("CENTER", guide, "CENTER", 0, 0)
+        ns.guide = guide
+    end
+    local token = {}
+    guide.token = token
+    local function check()
+        if guide.token ~= token then return end
+        local now = ns.roster[guid]
+        if not originalOpen() or not now or now.rankIndex + 1 == rank.order then
+            guide:Hide()
+            return
+        end
+        C_Timer.After(0.5, check)
+    end
+    C_Timer.After(0.2, function()
+        if guide.token ~= token then return end
+        if not originalOpen() then ns.print(text) return end
+        guide.text:SetText(text)
+        guide:ClearAllPoints()
+        guide:SetPoint("TOP", CommunitiesFrame, "BOTTOM", 0, -8)
+        guide:Show()
+        check()
+    end)
 end
 
 function ns.closeSecureMenu()
@@ -996,6 +1050,8 @@ local function buildSecureMenu()
         glow:SetAllPoints(row)
         row.text = label(row, "GameFontHighlightSmall", 190)
         row.text:SetPoint("LEFT", row, "LEFT", 8, 0)
+        row.side = label(row, "GameFontDisableSmall", 80, "RIGHT")
+        row.side:SetPoint("RIGHT", row, "RIGHT", -6, 0)
         row:SetScript("PostClick", function(self)
             local after = self.after
             ns.closeSecureMenu()
@@ -1029,16 +1085,19 @@ local CONFIRM = {
     -- denúncia feita por addon é recusada, então o clique abre a janela original
     report = function(member)
         return (L["O jogo só aceita denúncia pela janela original. Abra ela e clique com o botão direito em %s."]):format(member.name),
-            L["Abrir a janela original"], "/click GuildMicroButton RightButton", function() window:Hide() end
+            L["Abrir a janela original"], OPEN_ORIGINAL, function() window:Hide() end
     end,
 }
 
-local function setSecureRow(index, text, macro, after)
+-- Sem comando a linha não clica; com `false` ela clica e só faz o `after`.
+local function setSecureRow(index, text, macro, after, side)
     local row = secureMenu.rows[index]
     row:SetAttribute("type", macro and "macro" or nil)
-    row:SetAttribute("macrotext", macro)
+    row:SetAttribute("macrotext", macro or nil)
     row.after = after
     row.text:SetText(text)
+    row.text:SetWidth(side and 104 or 176)
+    row.side:SetText(side or "")
     row:SetEnabled(macro ~= nil)
     row:Show()
     return row
@@ -1070,11 +1129,25 @@ function ns.openSecureMenu(kind, opener)
             if count == MENU_ROWS then break end
             count = count + 1
             local isCurrent = rank.order == current
-            local macro = not isCurrent and rank.allowed and rankMacro(member.target, current, rank.order) or nil
-            local row = setSecureRow(count, rank.name, macro, function()
-                ns.confirmLater(guid, function(now) return not now or now.rankIndex + 1 == rank.order end,
-                    function(now) return (L["%s ficou como %s, e não %s. O jogo não aplicou a troca toda."]):format(name, now.rank, rank.name) end, "rank")
-            end)
+            local near = math.abs(rank.order - current) == 1
+            local macro, after, side
+            if isCurrent or not rank.allowed then
+                macro = nil
+            elseif near then
+                macro = rankMacro(member.target, rank.order < current)
+                after = function()
+                    rankTry[guid] = { from = member.rankIndex, name = rank.name, at = GetTime() }
+                    ns.refreshUI()
+                    ns.confirmLater(guid, function(now) return not now or now.rankIndex + 1 == rank.order end,
+                        function(now) return (L["%s ficou como %s, e não %s. O jogo não aplicou a troca."]):format(name, now.rank, rank.name) end, "rank")
+                end
+            else
+                -- se a original já está aberta, o clique no botão do jogo fecharia ela
+                macro = not originalOpen() and OPEN_ORIGINAL
+                after = function() showGuide(member, rank) end
+                side = L["janela original"]
+            end
+            local row = setSecureRow(count, rank.name, macro, after, side)
             row.bg:SetColorTexture(1, isCurrent and 0.82 or 1, isCurrent and 0 or 1, isCurrent and 0.18 or 0.05)
             local shade = rank.allowed and 1 or 0.5
             row.text:SetTextColor(shade, isCurrent and GOLD[2] or shade, isCurrent and GOLD[3] or shade)
@@ -1393,7 +1466,9 @@ local function placeRank(entry, member, can, y)
     local shown = #can.ranks > 0
     entry.rankBox:SetShown(shown)
     if not shown then return nil end
-    entry.rankBox.text:SetText(member.rank)
+    local waiting = waitingRank(member)
+    entry.rankBox.text:SetText(waiting and waiting .. "..." or member.rank)
+    entry.rankBox:SetEnabled(not waiting)
     entry.rankBox:ClearAllPoints()
     entry.rankBox:SetPoint("TOPLEFT", entry, "TOPLEFT", 14 + ENTRY_WIDTH - RANK_BOX, -y)
     return y + 24
