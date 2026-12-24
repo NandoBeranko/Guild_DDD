@@ -2,7 +2,7 @@
 local ADDON, ns = ...
 local L = ns.L
 
-ns.VERSION = "0.13.1"
+ns.VERSION = "0.13.2"
 ns.roster = {}      -- guid -> membro
 ns.order = {}       -- lista de guids
 ns.nameToGuid = {}
@@ -793,7 +793,10 @@ function handlers.CHAT_MSG_ADDON(...) ns.onMessage(...) end
 function handlers.UI_SCALE_CHANGED() ns.fitLines() end
 handlers.DISPLAY_SIZE_CHANGED = handlers.UI_SCALE_CHANGED
 
-function handlers.PLAYER_REGEN_DISABLED() ns.closeSecureMenu() end
+function handlers.PLAYER_REGEN_DISABLED()
+    ns.closeSecureMenu()
+    ns.hideInviteClick()
+end
 function handlers.PLAYER_REGEN_ENABLED() if ns.shortcutPending then ns.setupShortcut() end end
 function handlers.UPDATE_BINDINGS() ns.debounce("bindings", 0.5, ns.setupShortcut) end
 

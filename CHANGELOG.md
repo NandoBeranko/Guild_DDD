@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.2
+
+- Fixed the guild invite button, which the game was refusing. It now sends /ginvite with the name you typed.
+
 ## 0.13.1
 
 - Fixed box and button borders that lost a side at some UI scales.

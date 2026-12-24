@@ -1285,18 +1285,79 @@ local function cleanName(text)
     return (text:gsub("[%[%]]", ""):gsub("%s+", " "):gsub("^ ", ""):gsub("[ %-]+$", ""))
 end
 
-local function sendGuildInvite()
+-- O nome a convidar agora, ou nada, com o motivo escrito na caixa.
+local function inviteName()
     local box = window.inviteBox
     local name = cleanName(box.input:GetText())
-    if name == "" then return end
+    if name == "" then return nil end
     if ns.nameToGuid[ns.nameKey(name)] then
         box.note:SetText((L["%s já está na guild."]):format(name))
+        return nil
+    end
+    return name
+end
+
+-- O jogo recusa o convite feito direto pelo addon, mas aceita o comando /ginvite vindo de um botão
+-- protegido. Ele fica invisível em cima do "Convidar", preso na tela e nunca dentro da nossa janela.
+local inviteClick
+
+local function releaseEnter()
+    if inviteClick and not InCombatLockdown() then ClearOverrideBindings(inviteClick) end
+end
+
+function ns.hideInviteClick()
+    if not inviteClick or InCombatLockdown() then return end
+    releaseEnter()
+    inviteClick:Hide()
+end
+
+local function placeInviteClick()
+    if InCombatLockdown() then return end
+    local send = window.inviteBox.send
+    if not inviteClick then
+        inviteClick = CreateFrame("Button", "Guild_DDDInvite", UIParent, "SecureActionButtonTemplate")
+        inviteClick:SetFrameStrata("DIALOG")
+        inviteClick:RegisterForClicks("LeftButtonUp")
+        inviteClick:SetAttribute("useOnKeyDown", false)
+        fill(inviteClick, "HIGHLIGHT", 1, 1, 1, 0.08):SetAllPoints(inviteClick)
+        inviteClick:SetScript("PreClick", function(self)
+            if InCombatLockdown() then return end
+            self.name = inviteName()
+            self:SetAttribute("macrotext", self.name and "/ginvite " .. self.name or nil)
+            self:SetAttribute("type", self.name and "macro" or nil)
+        end)
+        inviteClick:SetScript("PostClick", function(self)
+            local box, name = window.inviteBox, self.name
+            self.name = nil
+            releaseEnter()
+            if not name then return end
+            box.waiting = { name = ns.fold(ns.nameKey(name)), at = GetTime() }
+            box.note:SetText((L["Enviando convite para %s..."]):format(name))
+            box.input:SetText("")
+        end)
+        ns.inviteClick = inviteClick
+    end
+    local ratio = send:GetEffectiveScale() / UIParent:GetEffectiveScale()
+    local left, top = send:GetLeft() * ratio, send:GetTop() * ratio
+    if inviteClick.left ~= left or inviteClick.top ~= top then
+        inviteClick.left, inviteClick.top = left, top
+        inviteClick:SetSize(send:GetWidth() * ratio, send:GetHeight() * ratio)
+        inviteClick:ClearAllPoints()
+        inviteClick:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, top)
+    end
+    if not inviteClick:IsShown() then inviteClick:Show() end
+end
+
+-- O campo de texto não consegue acionar o botão protegido: o primeiro Enter sai do campo e o segundo convida.
+local function inviteEnter(input)
+    if not inviteName() then return end
+    if InCombatLockdown() or not inviteClick then
+        window.inviteBox.note:SetText(L["O jogo não deixa fazer isso durante o combate."])
         return
     end
-    box.waiting = { name = ns.fold(ns.nameKey(name)), at = GetTime() }
-    box.note:SetText((L["Enviando convite para %s..."]):format(name))
-    box.input:SetText("")
-    C_GuildInfo.Invite(name)
+    input:ClearFocus()
+    SetOverrideBindingClick(inviteClick, true, "ENTER", "Guild_DDDInvite")
+    window.inviteBox.note:SetText(L["Aperte Enter de novo ou clique em Convidar."])
 end
 
 -- O jogo responde ao convite com uma mensagem do sistema: "não encontrado", "já está em uma guilda"...
@@ -1347,10 +1408,13 @@ local function buildInvite()
     input.hint:SetPoint("LEFT", input, "LEFT", 8, 0)
     input.hint:SetText(L["Nome da pessoa"])
     input:SetScript("OnTextChanged", function(self) self.hint:SetShown(self:GetText() == "") end)
-    input:SetScript("OnEnterPressed", sendGuildInvite)
+    input:SetScript("OnEnterPressed", inviteEnter)
+    input:SetScript("OnEditFocusGained", releaseEnter)
     input:SetScript("OnEscapePressed", function() box:Hide() end)
     box.input = input
-    box.send = button(box, L["Convidar"], 82, 26, sendGuildInvite)
+    box.send = button(box, L["Convidar"], 82, 26, function()
+        box.note:SetText(L["O jogo não deixa fazer isso durante o combate."])
+    end)
     box.send:SetPoint("LEFT", input, "RIGHT", 6, 0)
     box.note = label(box, "GameFontDisableSmall", 292)
     box.note:SetWordWrap(true)
@@ -1361,7 +1425,10 @@ local function buildInvite()
         box.note:SetText(L["Se o nome tiver duas palavras, escreva as duas, com o espaço."])
         input:SetText("")
         input:SetFocus()
+        placeInviteClick()
     end)
+    box:SetScript("OnUpdate", placeInviteClick)
+    box:SetScript("OnHide", ns.hideInviteClick)
 end
 
 local drawRecipe

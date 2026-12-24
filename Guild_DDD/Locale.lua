@@ -56,6 +56,7 @@ ns.L = setmetatable(portuguese and {} or {
     ["%s ficou como %s, e não %s. O jogo não aplicou a troca."] = "The rank of %s is %s, not %s. The game did not apply the change.",
     ["Buscar jogador"] = "Search player",
     ["Ninguém com esse nome na guild."] = "Nobody with that name in the guild.",
+    ["Aperte Enter de novo ou clique em Convidar."] = "Press Enter again or click Invite.",
     ["continuar"] = "continue",
     ["feche e abra o jogo"] = "close and reopen the game",
     ["escolher o cargo"] = "choose the rank",
