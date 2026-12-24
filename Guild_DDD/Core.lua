@@ -2,7 +2,7 @@
 local ADDON, ns = ...
 local L = ns.L
 
-ns.VERSION = "0.9.2"
+ns.VERSION = "0.9.3"
 ns.roster = {}      -- guid -> membro
 ns.order = {}       -- lista de guids
 ns.nameToGuid = {}
@@ -340,10 +340,7 @@ function ns.recipeInfo(id)
     if not name or name == "" then name = C_Spell and plain(call(C_Spell.GetSpellName, id)) end
     if (not icon or icon == 0) and outputs[id] and C_Item then icon = plain(call(C_Item.GetItemIconByID, outputs[id])) end
     if not icon or icon == 0 then icon = C_Spell and plain(call(C_Spell.GetSpellTexture, id)) end
-    local result = {
-        id = id, name = name, icon = icon,
-        link = info and plain(info.hyperlink) or nil,
-    }
+    local result = { id = id, name = name, icon = icon }
     if name and name ~= "" then
         result.search = ns.fold(name)
         recipeCache[id] = result
@@ -355,6 +352,22 @@ function ns.recipeInfo(id)
         end
     end
     return result
+end
+
+-- O link da receita para o chat. O hyperlink de GetRecipeInfo vem com o nome vazio quando a janela da
+-- profissão está fechada, então só vale um link que tenha nome.
+function ns.recipeLink(id)
+    local function named(link)
+        link = plain(link)
+        return type(link) == "string" and link:find("|h%[[^%]]*[^%s%]][^%]]*%]|h") and link or nil
+    end
+    local link = trade and named(call(trade.GetRecipeLink, id))
+    if link then return link end
+    if outputs[id] and C_Item and C_Item.GetItemInfo then
+        local _, itemLink = call(C_Item.GetItemInfo, outputs[id])
+        if named(itemLink) then return itemLink end
+    end
+    return C_Spell and named(call(C_Spell.GetSpellLink, id)) or "[" .. ns.recipeInfo(id).name .. "]"
 end
 
 -- Os títulos que separam as receitas na janela do jogo ("Runed Enchanting Rods", "Wizard Oils"...).

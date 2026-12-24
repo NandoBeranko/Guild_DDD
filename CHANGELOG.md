@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.3
+
+- Fixed Shift+click on a recipe putting an empty link in the chat. The link now has the recipe name.
+
 ## 0.9.2
 
 - The recipe panel now opens to the right of the window, so the member list keeps its full size and columns.

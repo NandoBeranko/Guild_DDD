@@ -172,12 +172,11 @@ local function invite(member)
 end
 
 local function linkRecipe(id)
-    local link = ns.recipeInfo(id).link
-    if not link then return end
+    local link = ns.recipeLink(id)
     if ChatFrameUtil and ChatFrameUtil.InsertLink and ChatFrameUtil.InsertLink(link) then return end
     -- nenhum chat aberto para receber o link: usa o da nossa janela
     ns.showTab("chat")
-    ns.chatInput:Insert(link)
+    ns.chatInput:Insert(ns.chatInput:GetText():find("%S$") and " " .. link or link)
     ns.chatInput:SetFocus()
 end
 

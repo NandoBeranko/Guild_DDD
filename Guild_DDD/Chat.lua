@@ -301,7 +301,9 @@ function ns.buildChat(window)
     input:SetFontObject("ChatFontNormal")
     input:SetTextInsets(12, 12, 0, 0)
     input:SetAutoFocus(false)
-    input:SetMaxBytes(256)
+    -- o limite do chat vale para o texto que aparece; a parte escondida dos links ocupa mais, como na janela original
+    input:SetMaxBytes(512)
+    if input.SetVisibleTextByteLimit then input:SetVisibleTextByteLimit(255) end
     ui.box(input, 0.03, 0.03, 0.04, 1)
     ui.outline(input, 0.32, 0.32, 0.38, 1)
     input.hint = ui.label(input, "GameFontDisable")

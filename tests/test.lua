@@ -138,6 +138,11 @@ ok(title(7421)=="Runed Enchanting Rods" and select(3,F.ns.titleOf(7421)),"títul
 for _,p in ipairs(F.ns.PROFESSIONS) do local g,all=0,0 for _,id in ipairs(F.ns.catalogOf(p.id).list) do local s,_,real=F.ns.titleOf(id) ok(s:find("%S") and not s:find("SEASON"),"grupo sem nome: "..id) all=all+1 if real then g=g+1 end end if all>0 then print(p.name,g.."/"..all) ok(g/all>.94,"títulos do jogo "..p.name) end end
 F.C_Item.GetItemInfoInstant=function(i) return i,"","","INVTYPE_NON_EQUIP_IGNORE",1,7,0 end F.INVTYPE_NON_EQUIP_IGNORE="" F.C_Item.GetItemSubClassInfo=function() return "Metal" end
 local n0 for _,id in ipairs(F.ns.catalogOf(186).list) do local s,_,real=F.ns.titleOf(id) ok(s:find("%S"),"sem nome") if not real and s~="Other recipes" then n0=s end end ok(n0=="Metal","item que não se veste ganha nome: "..tostring(n0)) end
+-- Shift+clique numa receita
+do w:Show() w.tabs[2]:Click() A.ns.selectMember(G(2),164) w.detail.search:SetText("") A.IsShiftKeyDown=function() return true end local box=A.ns.chatInput box:SetText("") A.ChatFrameUtil.InsertLink=function() return false end
+local row=first() row:Click() ok(box:GetText()==("|cffffd000|Henchant:%d|h[Smith: %s]|h|r"):format(row.item.info.id,row.item.info.name) and w.chat:IsShown(),"link com nome: "..box:GetText())
+w.tabs[2]:Click() first():Click() ok(box:GetText():find("|r |c",1,true),"dois links com espaço") box:SetText("") A.IsShiftKeyDown=function() return false end
+local X=M.client(G(1),roster,{recipeNames=names,noRecipeLink=true}) X.ns.catalogOf(171) ok(X.ns.recipeLink(smith[1])=="["..names[smith[1]].."]","sem link do jogo, vai o nome") X.C_Item.GetItemInfo=function(i) return "Potion","|cffffffff|Hitem:"..i.."|h[Potion]|h|r" end ok(X.ns.recipeLink(2329)=="|cffffffff|Hitem:2454|h[Potion]|h|r","usa o link do item") end
 -- receitas lidas sem abrir a janela da profissão
 local known,ids={},{} for i,id in ipairs(A.ns.catalogOf(164).list) do if i%3==0 then known[id]=true ids[#ids+1]=id end end for i=1,20 do known[A.ns.catalogOf(197).list[i]]=true end
 local K=M.client(G(1),roster,{recipeNames=names,profs={{164,200,300},{186,100,150}},known=known}) local P=M.client(G(2),roster,{recipeNames=names,profs={{197,10,75}},known={}}) local two={K,P}

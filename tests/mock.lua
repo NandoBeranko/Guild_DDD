@@ -108,7 +108,8 @@ function M.client(guid, roster, opts)
   E.GetProfessionInfo=function(i) local p=opts.profs[i] return "x",1,p[2],p[3],1,0,p[1] end
   local open
   E.C_TradeSkillUI={GetTradeSkillTexture=function(i) return "p"..i end,IsTradeSkillReady=function() return true end,
-   GetAllRecipeIDs=function() return open and open.ids end,GetRecipeInfo=function(i) return {name=names[i],learned=not(open and open.unk and open.unk[i]),icon=i,categoryID=opts.titles and (open or not opts.titles.needsWindow) and opts.titles[i] or 0,hyperlink="|Henchant:"..i.."|h[x]|h"} end,
+   GetAllRecipeIDs=function() return open and open.ids end,GetRecipeInfo=function(i) return {name=names[i],learned=not(open and open.unk and open.unk[i]),icon=i,categoryID=opts.titles and (open or not opts.titles.needsWindow) and opts.titles[i] or 0,hyperlink="|cffffd000|Henchant:"..i.."|h["..(open and names[i] or "").."]|h|r"} end,
+   GetRecipeLink=function(i) return names[i] and not opts.noRecipeLink and "|cffffd000|Henchant:"..i.."|h[Smith: "..names[i].."]|h|r" or "|Henchant:"..i.."|h[]|h" end,
    GetCategoryInfo=function(c) return opts.titles and {name=opts.titles.names[c],uiOrder=opts.titles.order[c]} end,
    GetBaseProfessionInfo=function() return {professionID=open and open.id or 0,skillLevel=open and open.skill or 0,maxSkillLevel=300} end,
    IsTradeSkillLinked=function() return open and open.linked~=nil or false, open and open.linked end,IsTradeSkillGuildMember=function() return open and open.member or false end,
