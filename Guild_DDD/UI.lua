@@ -790,6 +790,90 @@ local function buildRecipePopup()
     window.makers = makers
 end
 
+-- Convite para a guild. No Forever o nome pode ter duas palavras, e o jogo recebe ele inteiro, com o espaço.
+local function cleanName(text)
+    return (text:gsub("[%[%]]", ""):gsub("%s+", " "):gsub("^ ", ""):gsub("[ %-]+$", ""))
+end
+
+local function sendGuildInvite()
+    local box = window.inviteBox
+    local name = cleanName(box.input:GetText())
+    if name == "" then return end
+    if ns.nameToGuid[ns.nameKey(name)] then
+        box.note:SetText((L["%s já está na guild."]):format(name))
+        return
+    end
+    box.waiting = { name = ns.fold(ns.nameKey(name)), at = GetTime() }
+    box.note:SetText((L["Enviando convite para %s..."]):format(name))
+    box.input:SetText("")
+    C_GuildInfo.Invite(name)
+end
+
+-- O jogo responde ao convite com uma mensagem do sistema: "não encontrado", "já está em uma guilda"...
+function ns.onSystemMessage(text)
+    local box = window and window.inviteBox
+    text = ns.plain(text)
+    if not text or not box or not box.waiting then return end
+    if GetTime() - box.waiting.at > 10 then
+        box.waiting = nil
+    elseif text == ERR_GUILD_PERMISSIONS or text == ERR_GUILD_INVITE_SELF or ns.fold(ns.nameKey(text)):find(box.waiting.name, 1, true) then
+        box.waiting = nil
+        box.note:SetText(text)
+    end
+end
+
+local function buildInvite()
+    window.inviteButton = button(window, L["Convidar para a guild"], 160, 26, function()
+        local box = window.inviteBox
+        box:SetShown(not box:IsShown())
+    end)
+    window.inviteButton:SetPoint("RIGHT", window.shopButton, "LEFT", -6, 0)
+
+    local box = CreateFrame("Frame", nil, window)
+    box:Hide()
+    box:SetSize(316, 112)
+    box:SetPoint("BOTTOMRIGHT", window.inviteButton, "TOPRIGHT", 0, 6)
+    box:SetFrameLevel(window:GetFrameLevel() + 50)
+    box:EnableMouse(true)
+    ns.ui.box(box, 0.08, 0.08, 0.11, 0.98)
+    outline(box, 0.35, 0.30, 0.12, 1)
+    window.inviteBox = box
+    box.title = label(box, "GameFontNormal", 250)
+    box.title:SetPoint("TOPLEFT", box, "TOPLEFT", 12, -12)
+    box.title:SetText(L["Convidar para a guild"])
+    box.close = button(box, "X", 22, 22, function() box:Hide() end)
+    box.close:SetPoint("TOPRIGHT", box, "TOPRIGHT", -8, -8)
+
+    local input = CreateFrame("EditBox", nil, box)
+    input:SetSize(204, 26)
+    input:SetPoint("TOPLEFT", box, "TOPLEFT", 12, -38)
+    input:SetFontObject("GameFontHighlight")
+    input:SetTextInsets(8, 8, 0, 0)
+    input:SetAutoFocus(false)
+    input:SetMaxLetters(48)
+    ns.ui.box(input, 0.03, 0.03, 0.04, 1)
+    outline(input, 0.32, 0.32, 0.38, 1)
+    input.hint = label(input, "GameFontDisableSmall")
+    input.hint:SetPoint("LEFT", input, "LEFT", 8, 0)
+    input.hint:SetText(L["Nome da pessoa"])
+    input:SetScript("OnTextChanged", function(self) self.hint:SetShown(self:GetText() == "") end)
+    input:SetScript("OnEnterPressed", sendGuildInvite)
+    input:SetScript("OnEscapePressed", function() box:Hide() end)
+    box.input = input
+    box.send = button(box, L["Convidar"], 82, 26, sendGuildInvite)
+    box.send:SetPoint("LEFT", input, "RIGHT", 6, 0)
+    box.note = label(box, "GameFontDisableSmall", 292)
+    box.note:SetWordWrap(true)
+    box.note:SetJustifyV("TOP")
+    box.note:SetPoint("TOPLEFT", box, "TOPLEFT", 12, -74)
+    box:SetScript("OnShow", function()
+        box.waiting = nil
+        box.note:SetText(L["Se o nome tiver duas palavras, escreva as duas, com o espaço."])
+        input:SetText("")
+        input:SetFocus()
+    end)
+end
+
 local drawRecipe
 
 local function build()
@@ -822,7 +906,8 @@ local function build()
     ns.buildChat(window)
     window.shopButton = button(window, "", 150, 26, function() ns.toggleShop() end)
     window.shopButton:SetPoint("BOTTOMRIGHT", window, "BOTTOMRIGHT", -12, 9)
-    window.footer = label(window, "GameFontDisableSmall", 840)
+    buildInvite()
+    window.footer = label(window, "GameFontDisableSmall", 680)
     window.footer:SetPoint("BOTTOMLEFT", window, "BOTTOMLEFT", 16, 14)
 
     window:SetScript("OnShow", function()
@@ -835,6 +920,7 @@ local function build()
     window:SetScript("OnHide", function()
         state.recipe, window.dragging = nil, nil
         window.recipePanel:Hide()
+        window.inviteBox:Hide()
         ns.guildWindowClosed()
         drawRecipe({})
     end)
@@ -1095,6 +1181,9 @@ function ns.refreshUI(resetScroll)
         window.subtitle:SetText((window.subtitle:GetText() or "") .. "  |cffffd100" .. (L["Versão %s disponível"]):format(newVersion) .. "|r")
     end
     ns.drawMotd(inGuild)
+    local canInvite = inGuild and ns.plain(ns.call(CanGuildInvite)) and true or false
+    window.inviteButton:SetShown(canInvite)
+    if not canInvite then window.inviteBox:Hide() end
 
     for _, tab in ipairs(window.tabs) do
         local active = tab.key == state.tab

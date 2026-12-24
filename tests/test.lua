@@ -138,6 +138,12 @@ ok(title(7421)=="Runed Enchanting Rods" and select(3,F.ns.titleOf(7421)),"títul
 for _,p in ipairs(F.ns.PROFESSIONS) do local g,all=0,0 for _,id in ipairs(F.ns.catalogOf(p.id).list) do local s,_,real=F.ns.titleOf(id) ok(s:find("%S") and not s:find("SEASON"),"grupo sem nome: "..id) all=all+1 if real then g=g+1 end end if all>0 then print(p.name,g.."/"..all) ok(g/all>.94,"títulos do jogo "..p.name) end end
 F.C_Item.GetItemInfoInstant=function(i) return i,"","","INVTYPE_NON_EQUIP_IGNORE",1,7,0 end F.INVTYPE_NON_EQUIP_IGNORE="" F.C_Item.GetItemSubClassInfo=function() return "Metal" end
 local n0 for _,id in ipairs(F.ns.catalogOf(186).list) do local s,_,real=F.ns.titleOf(id) ok(s:find("%S"),"sem nome") if not real and s~="Other recipes" then n0=s end end ok(n0=="Metal","item que não se veste ganha nome: "..tostring(n0)) end
+-- convidar para a guild
+do local C=B B.ns.toggle() local v=B.ns.window ok(v.inviteButton:IsShown() and not v.inviteBox:IsShown() and v.inviteButton:GetLeft()>=v.footer:GetRight(),"botão de convite") v.inviteButton:Click() local x=v.inviteBox ok(x:IsShown(),"abre a caixa")
+x.input:SetText("  [Fulano   Composto]- ") render(M,B,arg[3].."/convite.html") x.send:Click() ok(B.guildInvite=="Fulano Composto","nome composto: "..tostring(B.guildInvite)) ok(x.note.text:find("Fulano Composto",1,true) and x.input:GetText()=="","enviando")
+B.fire("CHAT_MSG_SYSTEM","Outra coisa") ok(x.note.text:find"Enviando","ignora outras mensagens") B.fire("CHAT_MSG_SYSTEM",'"Fulano-Composto" não encontrado.') ok(x.note.text:find"não encontrado","mostra a resposta do jogo")
+B.guildInvite=nil x.input:SetText("jalo sombra") x.input.scripts.OnEnterPressed(x.input) ok(not B.guildInvite and x.note.text:find"já está na guild","já é membro") x.send:Click() ok(not B.guildInvite,"vazio não envia") v:Hide() ok(not x:IsShown(),"fecha junto")
+local Y=M.client(G(1),roster,{noInvite=true}) Y.ns.toggle() ok(not Y.ns.window.inviteButton:IsShown(),"sem permissão, sem botão") end
 -- Shift+clique numa receita
 do w:Show() w.tabs[2]:Click() A.ns.selectMember(G(2),164) w.detail.search:SetText("") A.IsShiftKeyDown=function() return true end local box=A.ns.chatInput box:SetText("") A.ChatFrameUtil.InsertLink=function() return false end
 local row=first() row:Click() ok(box:GetText()==("|cffffd000|Henchant:%d|h[Smith: %s]|h|r"):format(row.item.info.id,row.item.info.name) and w.chat:IsShown(),"link com nome: "..box:GetText())

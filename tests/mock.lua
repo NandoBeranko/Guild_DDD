@@ -92,7 +92,7 @@ function M.client(guid, roster, opts)
   E.GetGuildRosterInfo=function(i) local m=roster[i] return m.name.."-",m.rank or "Membro",m.ri or 3,m.level,m.class,m.zone,m.note or "","",m.online,0,m.class,0,0,false,false,0,m.guid end
   E.GetGuildRosterLastOnline=function(i) local h=roster[i].hours or 0 return 0,0,math.floor(h/24),h%24 end
   E.C_GuildInfo={CanSpeakInGuildChat=function() return true end,GuildRoster=function() end,GetMOTD=function() return opts.motd or '"https://discord.gg/exemplo"' end,QueryGuildMemberRecipes=function() end}
-  E.C_PartyInfo={InviteUnit=function(n) E.invited=n end}
+  E.CanGuildInvite=function() return not opts.noInvite end E.C_GuildInfo.Invite=function(n) E.guildInvite=n end E.C_PartyInfo={InviteUnit=function(n) E.invited=n end}
   E.ChatFrameUtil={SendTell=function(n) E.told=n end,InsertLink=function(l) E.linked=l end}
   E.GetBindingKey=function() return "J" end E.GetBindingAction=function(k) return k=="SHIFT-J" and "TOGGLEENCOUNTERJOURNAL" or "" end
   E.binds={} E.SetOverrideBindingClick=function(_,_,k,b) E.binds[k]=b end E.SetOverrideBinding=function(_,_,k,c) E.binds[k]=c end E.ClearOverrideBindings=function() E.binds={} end

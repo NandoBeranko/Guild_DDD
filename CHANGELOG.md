@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.0
+
+- New "Invite to guild" button for members whose rank can invite. It takes two-word names and shows the game's answer.
+
 ## 0.9.3
 
 - Fixed Shift+click on a recipe putting an empty link in the chat. The link now has the recipe name.
