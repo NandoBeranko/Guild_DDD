@@ -376,11 +376,11 @@ end
 
 local function buildToolbar()
     window.tabs = {}
-    for index, tab in ipairs({ { "chat", "Chat" }, { "members", L["Profissões"] }, { "recipes", L["Quem faz?"] } }) do
-        local b = button(window, tab[2], 110, 28, function()
+    for index, tab in ipairs({ { "chat", "Chat" }, { "members", L["Profissões"] }, { "recipes", L["Quem faz?"] }, { "bosses", "Bosses" } }) do
+        local b = button(window, tab[2], 98, 28, function()
             ns.showTab(tab[1])
         end)
-        b:SetPoint("TOPLEFT", window, "TOPLEFT", 12 + (index - 1) * 116, -68)
+        b:SetPoint("TOPLEFT", window, "TOPLEFT", 12 + (index - 1) * 103, -68)
         b.key = tab[1]
         window.tabs[index] = b
     end
@@ -1462,6 +1462,7 @@ local function build()
     buildRecipePanel()
     buildRecipePopup()
     ns.buildChat(window)
+    ns.buildGuide(window)
     window.shopButton = button(window, "", 150, 26, function() ns.toggleShop() end)
     window.shopButton:SetPoint("BOTTOMRIGHT", window, "BOTTOMRIGHT", -12, 9)
     buildInvite()
@@ -1496,12 +1497,15 @@ function ns.showTab(tab)
     end
     state.tab = tab
     local chat = tab == "chat"
+    local people = tab == "members" or tab == "recipes"
     window.list:SetShown(tab == "members")
     window.recipes:SetShown(tab == "recipes")
-    window.side:SetShown(not chat)
-    window.detail:SetShown(not chat)
-    window.search:SetShown(not chat)
+    window.side:SetShown(people)
+    window.detail:SetShown(people)
+    window.search:SetShown(people)
     window.chat:SetShown(chat)
+    window.guide:SetShown(tab == "bosses")
+    window.onlineButton:SetShown(tab ~= "bosses")
     ns.refreshUI(true)
 end
 
@@ -1869,7 +1873,7 @@ function ns.refreshUI(resetScroll)
     window.search.hint:SetText(state.tab == "members" and L["Nome, nota, zona ou profissão"] or L["Nome da receita"])
 
     local member, profs, selected, learned
-    if state.tab ~= "chat" then member, profs, selected, learned = selection() end
+    if state.tab == "members" or state.tab == "recipes" then member, profs, selected, learned = selection() end
     -- o menu aberto é de uma pessoa só: trocou de pessoa ou de aba, fecha
     local open = openEntry()
     local guid = open and open.guid
@@ -1881,7 +1885,8 @@ function ns.refreshUI(resetScroll)
         ns.openSecureMenu("rank", secureMenu.opener, secureMenu.goal)
     end
     for _, column in ipairs(window.columns) do column:SetShown(state.tab == "members") end
-    window.footer:SetText((state.tab == "chat" and L["Clique num nome: ver a ficha.   Clique direito: mais opções."]
+    window.footer:SetText((state.tab == "bosses" and L["Clique num título ou no boss aberto para minimizar."]
+        or state.tab == "chat" and L["Clique num nome: ver a ficha.   Clique direito: mais opções."]
         or L["Clique direito num nome: mais opções.   Shift+clique numa receita: linkar no chat."])
         .. (ns.originalKey and (L["   Janela original da guild: %s."]):format(ns.originalKey) or ""))
     window.shopButton.text:SetText((L["Lista de compras (%d)"]):format(ns.shopCount()))
@@ -1896,6 +1901,13 @@ function ns.refreshUI(resetScroll)
     end
 
     window.card:Hide()
+    if state.tab == "bosses" then
+        window.empty:SetText("")
+        window.recipePanel:Hide()
+        drawRecipe({})
+        ns.drawGuide()
+        return
+    end
     local index = ns.recipeIndex()
     local counts, total
     if state.tab == "members" then

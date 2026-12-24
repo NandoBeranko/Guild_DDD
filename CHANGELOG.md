@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.14.0
+
+- New Bosses tab with short notes for the 23 raid bosses of Hyjal Summit, Barrow Deeps and Onyxia's Lair, split into tank, healing and damage.
+- Raids, bosses and each part of the notes collapse with a click, and stay that way the next time you open the game.
+- Where public guides disagree, the notes show both options and who recommends each one.
+- The notes can be read in English or Portuguese, whatever the game language is. A button copies the link to the video of the fight on WoWF Guides.
+
 ## 0.13.2
 
 - Fixed the guild invite button, which the game was refusing. It now sends /ginvite with the name you typed.

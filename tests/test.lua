@@ -230,4 +230,20 @@ local quiet=M.sent for _=1,10 do K.fire("SPELLS_CHANGED") M.run(two,20) end ok(M
 known[A.ns.catalogOf(164).list[1]]=true K.fire("NEW_RECIPE_LEARNED",1) M.run(two,60) ok(#P.ns.record(G(1)).profs[164].r==#ids+1,"receita nova chega sozinha")
 K.open{id=164,skill=200,ids={smith[1],smith[2]}} M.run(two,60) local all2=#K.ns.char.profs[164].r ok(all2>=#ids+1 and all2<=#ids+3,"janela só acrescenta") quiet=M.sent for _=1,5 do K.fire("TRADE_SKILL_LIST_UPDATE") M.run(two,10) end ok(M.sent==quiet,"janela aberta não repete aviso")
 K.SlashCmdList.GUILDDDD("status") local line for _,l in ipairs(K.out) do if l:find("recipes: ",1,true) or l:find("receitas: ",1,true) then line=l end end ok(line and line:find(tostring(all2),1,true),"status conta as receitas") print(line)
+-- aba dos bosses
+do local g=w.guide w:Show() w.tabs[4]:Click() local list,page,o=g.list,g.page,A.ns.db.options
+ok(g:IsShown() and not w.chat:IsShown() and not w.side:IsShown() and not w.detail:IsShown() and not w.search:IsShown() and not w.onlineButton:IsShown(),"só a aba dos bosses")
+ok(#list.items==26,"3 raids e 23 bosses: "..#list.items) ok(g.name.text=="Bandalar" and page.parts[2].title.text=="Tank" and page.parts[3].title.text=="Cura","abre no primeiro") render(M,A,arg[3].."/bosses.html")
+local urls,count={},0 for _,raid in ipairs(A.ns.RAIDS) do for _,b in ipairs(raid.bosses) do count=count+1 ok(not urls[b.url] and b.url:find"^[%l%-]+/[%l]*/?$","link "..b.url) urls[b.url]=true
+ for _,k in ipairs{"tank","heal","dps","alt"} do ok(type(b.pt[k])==type(b.en[k]) and (not b.pt[k] or #b.pt[k]==#b.en[k]),b.key.." igual nos dois idiomas: "..k) end ok(b.pt.sum and b.en.sum and b.pt.tank and b.pt.heal and b.pt.dps,b.key.." completo")
+ for _,lang in ipairs{"pt","en"} do o.guide.boss,o.guide.lang=b.key,lang A.ns.drawGuide() ok(page.last>=0 and page.body.h>100,"desenha "..b.key) end end end ok(count==23,"23 bosses")
+o.guide.boss,o.guide.lang="bandalar",nil A.ns.drawGuide()
+list.rows[1]:Click() ok(#list.items==13 and o.guide.closed["raid:hyjal"] and g.name.text=="Bandalar","raid minimizada, luta continua aberta") list.rows[1]:Click() ok(#list.items==26,"raid aberta")
+local h=page.body.h page.parts[2]:Click() ok(page.body.h<h and not page.parts[2].lines[1]:IsShown() and page.parts[2].sign.text=="+","parte minimizada") list.rows[3]:Click() ok(g.name.text=="Ancient of Decay" and page.parts[2].sign.text=="+","vale para todos os bosses") page.parts[2]:Click()
+g.lang:Click() ok(page.parts[3].title.text=="Healing" and o.guide.lang=="en" and g.lang.text.text=="Português","troca o idioma do guia") g.lang:Click() ok(page.parts[3].title.text=="Cura","volta")
+g.video:Click() ok(page.copy:IsShown() and page.copy:GetText()=="https://wowfguides.com/hyjal-summit/ancientofdecay/" and not g.video:IsShown(),"link do vídeo") page.copy:Hide() ok(g.video:IsShown() and g.lang:IsShown(),"botões voltam")
+o.guide.boss="council" A.ns.drawGuide() ok(page.last>0 and page.bar:IsShown(),"texto longo rola") page.scripts.OnMouseWheel(page,-1) ok(page.scroll==math.min(40,page.last),"roda do mouse") render(M,A,arg[3].."/bosses2.html")
+for i,row in ipairs(list.items) do if row.boss and row.boss.key=="council" then list.offset=0 list:Draw() list.rows[i]:Click() break end end ok(o.guide.boss==false and g.hint:IsShown() and not page:IsShown() and not g.video:IsShown(),"clicar no boss aberto minimiza") w:Hide() w:Show() ok(g.hint:IsShown(),"continua minimizado")
+w.tabs[1]:Click() ok(not g:IsShown() and w.chat:IsShown() and w.onlineButton:IsShown(),"volta ao chat") w.tabs[2]:Click() ok(w.list:IsShown() and w.side:IsShown() and w.search:IsShown(),"volta às profissões")
+local F=M.client(G(1),roster,{locale="enUS",recipeNames=names}) F.ns.toggle() F.ns.showTab("bosses") ok(F.ns.window.guide.page.parts[3].title.text=="Healing" and F.ns.window.guide.video.text.text=="Copy video link","jogo em inglês") F.ns.window.guide.lang:Click() ok(F.ns.window.guide.page.parts[3].title.text=="Cura","português no cliente em inglês") end
 print(n.." verificações ok")

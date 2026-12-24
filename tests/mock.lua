@@ -63,6 +63,7 @@ for _,n in ipairs{"SetFrameStrata","SetToplevel","SetClampedToScreen","SetMovabl
 function W:RegisterEvent(e) self.events=self.events or {} self.events[e]=true end
 function W:SetAttribute(k,v) assert(self.secure,"não é seguro") self.attr=self.attr or {} self.attr[k]=v end
 function W:IsMouseOver() return self.over end
+function W:SetScrollChild(c) self.child=c c:SetPoint("TOPLEFT",self,"TOPLEFT",0,0) end function W:SetVerticalScroll(v) assert(v>=0) self.scroll=v end function W:GetVerticalScroll() return self.scroll or 0 end
 function W:ClearFocus() if self.focus then self.focus=nil if self.scripts.OnEditFocusLost then self.scripts.OnEditFocusLost(self) end end end
 function W:Focus() self.focus=true self.scripts.OnEditFocusGained(self) end
 function W:HasFocus() return self.focus end
@@ -153,7 +154,7 @@ function M.client(guid, roster, opts)
   E.issecretvalue=function() return false end
   E.guid=guid E.frames=frames E.timers=timers
   local ns={} E.ns=ns
-  for _,f in ipairs{"Locale.lua","Catalog.lua","Core.lua","Sync.lua","UI.lua","Chat.lua","Shop.lua","Rank.lua"} do local c=assert(loadfile(arg.dir.."/"..f)) setfenv(c,E) c("Guild_DDD",ns) end
+  for _,f in ipairs{"Locale.lua","Catalog.lua","Core.lua","Sync.lua","UI.lua","Chat.lua","Shop.lua","Rank.lua","Bosses.lua","Guide.lua"} do local c=assert(loadfile(arg.dir.."/"..f)) setfenv(c,E) c("Guild_DDD",ns) end
   function E.fire(ev,...) for _,f in ipairs(frames) do if f.events and f.events[ev] then f.scripts.OnEvent(f,ev,...) end end end
   function E.open(t) open=t E.fire("TRADE_SKILL_SHOW") end
   E.fire("ADDON_LOADED","Guild_DDD") E.fire("PLAYER_LOGIN")
