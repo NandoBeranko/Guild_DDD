@@ -549,12 +549,12 @@ end
 
 -- Os botões que as duas fichas têm.
 local function buildActions(entry)
-    entry.whisper = button(entry, L["Sussurrar"], 126, 24, function() whisper((openEntry())) end)
-    entry.invite = button(entry, L["Convidar pro grupo"], 126, 24, function() invite((openEntry())) end)
+    entry.whisper = button(entry, L["Sussurrar"], 128, 24, function() whisper((openEntry())) end)
+    entry.invite = button(entry, L["Convidar pro grupo"], 128, 24, function() invite((openEntry())) end)
     entry.manage = {
-        button(entry, L["Mudar cargo"], 82, 24, function(self) ns.openSecureMenu("rank", self) end),
-        button(entry, L["Editar notas"], 82, 24, function() ns.toggleNotes() end),
-        button(entry, L["Remover"], 82, 24, function(self) ns.openSecureMenu("remove", self) end),
+        button(entry, L["Mudar cargo"], 128, 24, function(self) ns.openSecureMenu("rank", self) end),
+        button(entry, L["Editar notas"], 128, 24, function() ns.toggleNotes() end),
+        button(entry, L["Remover"], 128, 24, function(self) ns.openSecureMenu("remove", self) end),
     }
 end
 
@@ -631,7 +631,7 @@ local function buildCard()
     card.rows = {}
     for index = 1, 5 do card.rows[index] = label(card, "GameFontHighlightSmall", 262) end
     buildActions(card)
-    card.professions = button(card, L["Ver profissões"], 262, 28, function() selectMember(state.card) end)
+    card.professions = button(card, L["Ver profissões"], 128, 24, function() selectMember(state.card) end)
     card.professions.bg:SetColorTexture(0.36, 0.29, 0.08, 1)
     window.card = card
 end
@@ -1348,29 +1348,33 @@ local function selection()
     return member, profs, selected, learned and #learned > 0 and learned or nil
 end
 
--- Os botões que não valem para esta pessoa somem, e o resto sobe. Devolve onde eles terminam.
+-- Grade de duas colunas com os botões que valem para esta pessoa. Se sobrar um sozinho na última
+-- linha, ele ocupa a largura toda. Devolve onde a grade termina.
+local ENTRY_WIDTH, BUTTON_GAP = 262, 6
+
 local function placeActions(entry, member, y)
-    local other = member.guid ~= ns.me
-    entry.whisper:SetShown(other)
-    entry.invite:SetShown(other)
-    if other then
-        entry.whisper:ClearAllPoints()
-        entry.whisper:SetPoint("TOPLEFT", entry, "TOPLEFT", 14, -y)
-        entry.invite:ClearAllPoints()
-        entry.invite:SetPoint("TOPLEFT", entry, "TOPLEFT", 150, -y)
-        y = y + 30
+    local other, can = member.guid ~= ns.me, permissions(member)
+    local shown = {}
+    local function add(b, visible)
+        if not b then return end
+        b:SetShown(visible and true or false)
+        if visible then shown[#shown + 1] = b end
     end
-    local can, x = permissions(member), 14
-    local shown = { #can.ranks > 0, can.publicNote or can.officerNote, can.remove }
-    for index, b in ipairs(entry.manage) do
-        b:SetShown(shown[index] and true or false)
-        if shown[index] then
-            b:ClearAllPoints()
-            b:SetPoint("TOPLEFT", entry, "TOPLEFT", x, -y)
-            x = x + 90
-        end
+    add(entry.whisper, other)
+    add(entry.invite, other)
+    add(entry.manage[1], #can.ranks > 0)
+    add(entry.manage[2], can.publicNote or can.officerNote)
+    add(entry.manage[3], can.remove)
+    add(entry.professions, true)
+
+    local half = (ENTRY_WIDTH - BUTTON_GAP) / 2
+    for index, b in ipairs(shown) do
+        local right = index % 2 == 0
+        b:SetSize(index == #shown and not right and ENTRY_WIDTH or half, 24)
+        b:ClearAllPoints()
+        b:SetPoint("TOPLEFT", entry, "TOPLEFT", 14 + (right and half + BUTTON_GAP or 0), -y)
+        if right or index == #shown then y = y + 24 + BUTTON_GAP end
     end
-    if x > 14 then y = y + 30 end
     entry.actionsEnd = y + 6
     return entry.actionsEnd
 end
@@ -1398,10 +1402,7 @@ local function drawCard(member)
             y = y + 18
         end
     end
-    y = placeActions(card, member, y + 8)
-    card.professions:ClearAllPoints()
-    card.professions:SetPoint("TOPLEFT", card, "TOPLEFT", 14, -y)
-    card:SetHeight(y + 40)
+    card:SetHeight(placeActions(card, member, y + 8) + 2)
 end
 
 local function drawMember(detail, member, profs, selected, learned)

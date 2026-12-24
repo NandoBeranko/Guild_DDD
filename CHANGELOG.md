@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.11.2
+
+- The buttons on a member's card and entry are aligned in a grid of equal buttons, whatever your rank allows.
+
 ## 0.11.1
 
 - Clicking a name in the chat tab opens a card beside the window instead of jumping to the professions tab. The card has a "See professions" button.
