@@ -30,7 +30,7 @@ function W:SetSize(w,h) self.w,self.h=w,h end
 function W:GetWidth() return select(3,rect(self)) end function W:GetHeight() return select(4,rect(self)) end
 function W:SetWidth(w) self.w=w end function W:SetHeight(h) self.h=h end
 function W:SetPoint(p,rel,rp,x,y) assert(type(rel)=="table" and type(rp)=="string" and x and y,"SetPoint: "..tostring(p)) self.points[#self.points+1]={p,rel,rp,x,y} end
-function W:GetPoint() return unpack(self.points[1]) end
+function W:GetPoint(i) return unpack(self.points[i or 1] or {}) end function W:GetNumPoints() return #self.points end function W:GetEffectiveScale() return 1 end function W:GetChildren() return unpack(self.kids) end function W:SetIgnoreParentAlpha(v) self.ignoreAlpha=v end function W:IsEnabled() return not self.disabled end
 function W:SetAllPoints(r) self.all=r end function W:ClearAllPoints() self.points={} end
 function W:Show() local was=self:IsShown() self.shown=true if not was and self.scripts.OnShow then self.scripts.OnShow(self) end end
 function W:Hide() local was=self.shown self.shown=false if was and self.scripts.OnHide then self.scripts.OnHide(self) end end
@@ -82,7 +82,7 @@ function M.client(guid, roster, opts)
   E.print=function(t) E.out[#E.out+1]=t if opts.verbose then print(t) end end
   local frames,timers={}, {}
   E.UIParent=new("Frame") E.UIParent.root=true E.UIParent.w,E.UIParent.h=1920,1080
-  E.CreateFrame=function(k,n,p,t) local f=new(k,p) frames[#frames+1]=f if t then assert(t=="SecureActionButtonTemplate") f.secure=true assert(p.parent==E.UIParent and p~=E.Guild_DDDWindow,"botão protegido dentro da janela") f.scripts.OnClick=function(b) if b.attr and b.attr.type=="macro" and b.attr.useOnKeyDown==false then E.macro=b.attr.macrotext end b.scripts.PostClick(b) end end if n then E[n]=f end return f end
+  E.CreateFrame=function(k,n,p,t) local f=new(k,p) frames[#frames+1]=f if t then assert(t=="SecureActionButtonTemplate") f.secure=true assert((p==E.UIParent or p.parent==E.UIParent) and p~=E.Guild_DDDWindow,"botão protegido dentro da janela") f.scripts.OnClick=function(b,btn,down) down=down or false if b.scripts.PreClick then b.scripts.PreClick(b,btn,down) end local a=b.attr if a and a.useOnKeyDown==down then if a.type=="macro" then E.macro=a.macrotext if E.live and a.macrotext:find"GuildMicroButton" then E.GuildMicroButton:Click("RightButton") end elseif a.type=="click" then a.clickbutton:Click("LeftButton") end end b.scripts.PostClick(b,btn,down) end end if n then E[n]=f end return f end
   E.GameTooltip=new("Frame",E.UIParent)
   E.GetLocale=function() return opts.locale or "ptBR" end E.GetTime=function() return M.clock end E.time=function() return 1798000000+M.clock end
   E.C_Timer={After=function(s,fn) timers[#timers+1]={at=M.clock+s,fn=fn} end}
@@ -153,7 +153,7 @@ function M.client(guid, roster, opts)
   E.issecretvalue=function() return false end
   E.guid=guid E.frames=frames E.timers=timers
   local ns={} E.ns=ns
-  for _,f in ipairs{"Locale.lua","Catalog.lua","Core.lua","Sync.lua","UI.lua","Chat.lua","Shop.lua"} do local c=assert(loadfile(arg.dir.."/"..f)) setfenv(c,E) c("Guild_DDD",ns) end
+  for _,f in ipairs{"Locale.lua","Catalog.lua","Core.lua","Sync.lua","UI.lua","Chat.lua","Shop.lua","Rank.lua"} do local c=assert(loadfile(arg.dir.."/"..f)) setfenv(c,E) c("Guild_DDD",ns) end
   function E.fire(ev,...) for _,f in ipairs(frames) do if f.events and f.events[ev] then f.scripts.OnEvent(f,ev,...) end end end
   function E.open(t) open=t E.fire("TRADE_SKILL_SHOW") end
   E.fire("ADDON_LOADED","Guild_DDD") E.fire("PLAYER_LOGIN")

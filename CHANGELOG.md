@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.12.0
+
+- Clicking the rank box now brings up the game's own rank box in the same place, so any rank is one direct change with a single message. The guild window stays open.
+- If the game does not allow it, the addon list opens instead, one rank at a time.
+
 ## 0.11.7
 
 - Removed the click counts and the extra box from the rank list. For a distant rank the list stays open and the same line takes the next step.

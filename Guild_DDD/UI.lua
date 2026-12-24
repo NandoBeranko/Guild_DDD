@@ -1006,6 +1006,7 @@ end
 
 -- A mensagem do jogo diz que a troca valeu, mesmo que a lista demore a chegar.
 function ns.rankMessage(text)
+    ns.directMessage(text)
     for _, try in pairs(rankTry) do
         if text:find(try.member, 1, true) and text:find(try.name, 1, true) then try.seen = true end
     end
@@ -1460,12 +1461,26 @@ local function placeActions(entry, member, can, y)
 end
 
 -- Quem pode mudar o cargo vê a caixa de seleção. Devolve onde ela termina, ou nil se não aparece.
+-- Quem preenche é Rank.lua. Arquivo novo só entra ao reabrir o jogo; num /reload isto evita erro.
+ns.directLog = L["feche e abra o jogo"]
+function ns.directText() end
+function ns.directMessage() end
+
+-- Pessoa, ficha e caixa de cargo que estão na tela e aceitam clique agora.
+function ns.rankTarget()
+    if not (window and window:IsShown()) then return nil end
+    local member, entry = openEntry()
+    local box = entry and entry:IsShown() and entry.rankBox
+    if not member or not box or not box:IsShown() or not box:IsEnabled() then return nil end
+    return member, entry, box
+end
+
 local function placeRank(entry, member, can, y)
     local shown = #can.ranks > 0
     entry.rankBox:SetShown(shown)
     if not shown then return nil end
     local waiting = waitingRank(member)
-    entry.rankBox.text:SetText(waiting and waiting.name .. "..." or member.rank)
+    entry.rankBox.text:SetText(waiting and waiting.name .. "..." or ns.directText(member) or member.rank)
     entry.rankBox:SetEnabled(not waiting)
     entry.rankBox:ClearAllPoints()
     entry.rankBox:SetPoint("TOPLEFT", entry, "TOPLEFT", 14 + ENTRY_WIDTH - RANK_BOX, -y)
@@ -1954,6 +1969,7 @@ SlashCmdList.GUILDDDD = function(message)
             end
         end
         if total > 0 then ns.print((L["receitas com o título do jogo: %d de %d."]):format(titled, total)) end
+        ns.print((L["caixa de cargo da Blizzard: %s."]):format(ns.directLog))
         ns.print(ns.gameSharesRecipes() and L["O jogo compartilha receitas da guild: sim."] or L["O jogo compartilha receitas da guild: não."])
         local mine = {}
         for id, data in pairs(ns.char.profs) do
