@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.0
+
+- The chat tab has a player search above the member list. It finds offline members too, ignores accents, and accepts names with two words.
+
 ## 0.12.0
 
 - Clicking the rank box now brings up the game's own rank box in the same place, so any rank is one direct change with a single message. The guild window stays open.

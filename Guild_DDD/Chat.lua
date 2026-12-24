@@ -11,6 +11,7 @@ local sessionStart = ns.now()
 local live = {}      -- mensagens desta sessão
 local unread = 0
 local messages, online, input, bottom, motd
+local finder, drawMembers
 local askedHistory
 
 local function savedLog()
@@ -249,6 +250,26 @@ local function crownOf(member)
     return member.rankIndex == 0 and "Interface\\GroupFrame\\UI-Group-LeaderIcon" or nil
 end
 
+-- Quem procura quer achar a pessoa: a busca olha a guild toda, mesmo com "Só online" ligado.
+-- Cada palavra digitada precisa estar no nome, em qualquer ordem.
+function drawMembers(keepPosition)
+    if not online then return end
+    local words, members = {}, {}
+    for word in ns.fold(finder:GetText()):gmatch("%S+") do words[#words + 1] = word end
+    for _, guid in ipairs(ns.order) do
+        local member = ns.roster[guid]
+        local shown = #words > 0 or member.online or not ns.db.options.onlineOnly
+        if shown and #words > 0 then
+            local name = ns.fold(member.name)
+            for _, word in ipairs(words) do shown = shown and name:find(word, 1, true) ~= nil end
+        end
+        if shown then members[#members + 1] = member end
+    end
+    table.sort(members, ns.memberOrder)
+    online:SetItems(members, keepPosition)
+    online.empty:SetShown(#words > 0 and #members == 0)
+end
+
 function ns.buildChat(window)
     local chat = CreateFrame("Frame", nil, window)
     chat:SetPoint("TOPLEFT", window, "TOPLEFT", 12, -106)
@@ -333,6 +354,31 @@ function ns.buildChat(window)
     side:SetPoint("TOPLEFT", chat, "TOPLEFT", 726, 0)
     side:SetSize(290, 470)
     ui.box(side, 0.10, 0.10, 0.13, 1)
+
+    finder = CreateFrame("EditBox", nil, side)
+    finder:SetPoint("TOPLEFT", side, "TOPLEFT", 0, 38)
+    finder:SetSize(290, 28)
+    finder:SetFontObject("GameFontHighlightSmall")
+    finder:SetTextInsets(10, 10, 0, 0)
+    finder:SetAutoFocus(false)
+    finder:SetMaxLetters(40)
+    ui.box(finder, 0.03, 0.03, 0.04, 1)
+    ui.outline(finder, 0.32, 0.32, 0.38, 1)
+    finder.hint = ui.label(finder, "GameFontDisableSmall")
+    finder.hint:SetPoint("LEFT", finder, "LEFT", 10, 0)
+    finder.hint:SetText(L["Buscar jogador"])
+    finder:SetScript("OnTextChanged", function(self)
+        self.hint:SetShown(self:GetText() == "")
+        drawMembers(false)
+    end)
+    finder:SetScript("OnEscapePressed", function(self)
+        self:SetText("")
+        self:ClearFocus()
+    end)
+    finder:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
+    chat:SetScript("OnHide", function() finder:SetText("") end)
+    ns.chatFinder = finder
+
     online = ui.scrollList(side, 26, 17, function(row)
         row.name = ui.label(row, "GameFontHighlight", 144)
         row.name:SetPoint("LEFT", row, "LEFT", 10, 0)
@@ -364,18 +410,17 @@ function ns.buildChat(window)
     end)
     online:SetPoint("TOPLEFT", side, "TOPLEFT", 14, -14)
     online:SetSize(262, 442)
+    online.empty = ui.label(side, "GameFontDisableSmall", 262, "CENTER")
+    online.empty:SetPoint("TOP", online, "TOP", 0, -14)
+    online.empty:SetText(L["Ninguém com esse nome na guild."])
+    online.empty:Hide()
+    ns.chatMembers = online
 end
 
 function ns.drawChatTab(tab)
     if ns.chatVisible() then
         unread = 0
-        local members = {}
-        for _, guid in ipairs(ns.order) do
-            local member = ns.roster[guid]
-            if member.online or not ns.db.options.onlineOnly then members[#members + 1] = member end
-        end
-        table.sort(members, ns.memberOrder)
-        online:SetItems(members, true)
+        drawMembers(true)
     end
     tab.text:SetText(unread > 0 and ("Chat (%d)"):format(unread) or "Chat")
 end

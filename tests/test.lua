@@ -147,6 +147,10 @@ x.input:SetText("  [Fulano   Composto]- ") render(M,B,arg[3].."/convite.html") x
 B.fire("CHAT_MSG_SYSTEM","Outra coisa") ok(x.note.text:find"Enviando","ignora outras mensagens") B.fire("CHAT_MSG_SYSTEM",'"Fulano-Composto" não encontrado.') ok(x.note.text:find"não encontrado","mostra a resposta do jogo")
 B.guildInvite=nil x.input:SetText("jalo sombra") x.input.scripts.OnEnterPressed(x.input) ok(not B.guildInvite and x.note.text:find"já está na guild","já é membro") x.send:Click() ok(not B.guildInvite,"vazio não envia") v:Hide() ok(not x:IsShown(),"fecha junto")
 local Y=M.client(G(1),roster,{noInvite=true}) Y.ns.toggle() ok(not Y.ns.window.inviteButton:IsShown(),"sem permissão, sem botão") end
+-- busca por jogador no chat
+do local Z=M.client(G(1),roster,{}) Z.ns.toggle() M.run({Z},5) Z.ns.showTab("chat") local f,l=Z.ns.chatFinder,Z.ns.chatMembers local all=#l.items Z.ns.db.options.onlineOnly=true Z.ns.refreshUI() local on=#l.items ok(on<all and on>0,"só online")
+f:SetText("  vento VEREDA ") ok(#l.items==1 and l.items[1].name=="Vereda Vento","nome composto em qualquer ordem") f:SetText("bastiao") ok(#l.items==1 and l.items[1].name:find"Trovoada","sem acento") render(M,Z,arg[3].."/busca.html") f:SetText("membro119") ok(#l.items==1 and not l.items[1].online,"acha quem está offline") Z.ns.refreshUI() ok(#l.items==1,"atualizar mantém a busca")
+f:SetText("zzz") ok(#l.items==0 and l.empty:IsShown(),"ninguém") f.scripts.OnEscapePressed(f) ok(#l.items==on and not l.empty:IsShown() and f.hint:IsShown(),"Esc limpa") f:SetText("vento") Z.ns.showTab("members") ok(f:GetText()=="","trocar de aba limpa") end
 -- cargo, notas e remover
 do local ro={} for i,m in ipairs(roster) do ro[i]=setmetatable({},{__index=m}) end ro[1].ri=1 ro[3].onote="promover em janeiro" ro[3].note="alt do Melro"
 local X=M.client(G(1),ro,{rights={promote=true,demote=true,remove=true,note=true,onote=true,locked=6}}) M.run({X},10) X.ns.toggle() X.ns.selectMember(G(3)) local v=X.ns.window local d,m=v.detail,{v.detail.rankBox,v.detail.notes[1],v.detail.remove}
