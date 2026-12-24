@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.1
+
+- Clicking a name in the chat tab opens a card beside the window instead of jumping to the professions tab. The card has a "See professions" button.
+- Fixed a Lua error when you stopped dragging the window.
+
 ## 0.11.0
 
 - A member's entry can now change their rank, edit their public and officer notes, and remove them from the guild. Each button only shows if your rank allows it, and removing asks for confirmation.

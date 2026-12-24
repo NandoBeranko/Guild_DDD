@@ -191,19 +191,21 @@ end
 
 local function hideTooltip() GameTooltip:Hide() end
 
+local function levelText(member)
+    local race = member.race and C_CreatureInfo and ns.call(C_CreatureInfo.GetRaceInfo, member.race)
+    race = race and ns.plain(race.raceName)
+    if race and COMMUNITY_MEMBER_CHARACTER_INFO_FORMAT then
+        return COMMUNITY_MEMBER_CHARACTER_INFO_FORMAT:format(member.level, race, member.className or "")
+    end
+    return (L["Nível %d %s"]):format(member.level, member.className or "")
+end
+
 -- Nome, cargo, nível, raça, classe e zona, como na janela original.
 local function memberTooltip(owner, member, anchor)
     GameTooltip:SetOwner(owner, anchor or "ANCHOR_RIGHT")
     GameTooltip:SetText(member.name, classColor(member.class))
     if member.rank ~= "" then GameTooltip:AddLine(member.rank, GOLD[1], GOLD[2], GOLD[3]) end
-    local race = member.race and C_CreatureInfo and ns.call(C_CreatureInfo.GetRaceInfo, member.race)
-    race = race and ns.plain(race.raceName)
-    local class = member.className or ""
-    if race and COMMUNITY_MEMBER_CHARACTER_INFO_FORMAT then
-        GameTooltip:AddLine(COMMUNITY_MEMBER_CHARACTER_INFO_FORMAT:format(member.level, race, class), 1, 1, 1)
-    else
-        GameTooltip:AddLine((L["Nível %d %s"]):format(member.level, class), 1, 1, 1)
-    end
+    GameTooltip:AddLine(levelText(member), 1, 1, 1)
     local where = member.online and member.zone or ago(member.away)
     if where ~= "" then GameTooltip:AddLine(where, 1, 1, 1) end
     if member.note ~= "" then GameTooltip:AddLine(L["Nota: "] .. member.note, 0.7, 0.7, 0.7, true) end
@@ -222,7 +224,19 @@ end
 
 ---------------------------------------------------------------- dados das listas
 
-ns.whisper, ns.selectMember = whisper, selectMember
+ns.selectMember = selectMember
+
+-- A ficha aberta: no chat é a que fica ao lado da janela, nas outras abas é a coluna da direita.
+local function openEntry()
+    if state.tab == "chat" then return state.card and ns.roster[state.card], window.card end
+    return state.member and ns.roster[state.member], window.detail
+end
+
+-- Clique num nome do chat: abre a ficha ao lado, sem sair do chat. Clicar de novo fecha.
+function ns.openCard(guid, keep)
+    state.card = (keep or state.card ~= guid) and guid or nil
+    ns.refreshUI()
+end
 
 -- O popup da receita abre à direita da janela. Clicar de novo na mesma receita fecha.
 local function openRecipe(id, prof)
@@ -327,7 +341,7 @@ local function buildHeader()
         local point, _, relative, x, y = window:GetPoint(1)
         ns.db.options.position = { point, relative, x, y }
         window.dragging = nil
-        arrangeSide()
+        ns.shopMoved()
     end)
 
     window.title = label(header, "GameFontNormalLarge", 420)
@@ -533,6 +547,17 @@ local function buildRecipeList()
     window.empty:SetPoint("TOPLEFT", window, "TOPLEFT", 235, -270)
 end
 
+-- Os botões que as duas fichas têm.
+local function buildActions(entry)
+    entry.whisper = button(entry, L["Sussurrar"], 126, 24, function() whisper((openEntry())) end)
+    entry.invite = button(entry, L["Convidar pro grupo"], 126, 24, function() invite((openEntry())) end)
+    entry.manage = {
+        button(entry, L["Mudar cargo"], 82, 24, function(self) ns.openSecureMenu("rank", self) end),
+        button(entry, L["Editar notas"], 82, 24, function() ns.toggleNotes() end),
+        button(entry, L["Remover"], 82, 24, function(self) ns.openSecureMenu("remove", self) end),
+    }
+end
+
 local function buildDetail()
     local detail = CreateFrame("Frame", nil, window)
     detail:SetPoint("TOPLEFT", window, "TOPLEFT", 738, -68)
@@ -552,13 +577,7 @@ local function buildDetail()
     detail.line3 = label(detail, "GameFontDisableSmall", 262)
     detail.line3:SetPoint("TOPLEFT", detail, "TOPLEFT", 14, -84)
 
-    detail.whisper = button(detail, L["Sussurrar"], 126, 24, function() whisper(ns.roster[state.member]) end)
-    detail.invite = button(detail, L["Convidar pro grupo"], 126, 24, function() invite(ns.roster[state.member]) end)
-    detail.manage = {
-        button(detail, L["Mudar cargo"], 82, 24, function(self) ns.openSecureMenu("rank", self) end),
-        button(detail, L["Editar notas"], 82, 24, function() ns.toggleNotes() end),
-        button(detail, L["Remover"], 82, 24, function(self) ns.openSecureMenu("remove", self) end),
-    }
+    buildActions(detail)
 
     detail.profs = {}
     for slot = 1, 5 do
@@ -590,6 +609,31 @@ local function buildDetail()
     detail.note = label(detail, "GameFontDisableSmall", 258)
     detail.note:SetWordWrap(true)
     detail.note:SetJustifyV("TOP")
+end
+
+local CARD_WIDTH = 290
+
+-- Ficha que abre ao lado do chat, como a da janela original.
+local function buildCard()
+    local card = CreateFrame("Frame", nil, window)
+    card:Hide()
+    card:SetWidth(CARD_WIDTH)
+    card:SetPoint("TOPLEFT", window, "TOPRIGHT", POPUP_GAP, 0)
+    card:EnableMouse(true)
+    box(card, 0.06, 0.06, 0.08, 0.97)
+    outline(card, 0.35, 0.30, 0.12, 1)
+    card.name = label(card, "GameFontNormalLarge", 230)
+    card.name:SetPoint("TOPLEFT", card, "TOPLEFT", 14, -14)
+    card.line1 = label(card, "GameFontHighlightSmall", 262)
+    card.line1:SetPoint("TOPLEFT", card, "TOPLEFT", 14, -40)
+    card.close = button(card, "X", 22, 22, function() ns.openCard(nil) end)
+    card.close:SetPoint("TOPRIGHT", card, "TOPRIGHT", -8, -8)
+    card.rows = {}
+    for index = 1, 5 do card.rows[index] = label(card, "GameFontHighlightSmall", 262) end
+    buildActions(card)
+    card.professions = button(card, L["Ver profissões"], 262, 28, function() selectMember(state.card) end)
+    card.professions.bg:SetColorTexture(0.36, 0.29, 0.08, 1)
+    window.card = card
 end
 
 -- Painel das receitas da pessoa. Abre à direita da janela, na altura dela.
@@ -912,7 +956,7 @@ local function setSecureRow(index, text, macro, after)
 end
 
 function ns.openSecureMenu(kind, opener)
-    local member = state.member and ns.roster[state.member]
+    local member, entry = openEntry()
     if not member then return end
     if InCombatLockdown() then
         ns.print(L["O jogo não deixa fazer isso durante o combate."])
@@ -970,7 +1014,7 @@ function ns.openSecureMenu(kind, opener)
     menu:SetSize(230, top + 34)
     menu:ClearAllPoints()
     -- posição fixa na tela, sem prender na janela
-    menu:SetPoint("TOPRIGHT", UIParent, "BOTTOMLEFT", window:GetRight() - 26, opener:GetTop() - 28)
+    menu:SetPoint("TOPRIGHT", UIParent, "BOTTOMLEFT", entry:GetRight() - 14, opener:GetTop() - 28)
     menu:Show()
 end
 
@@ -1008,8 +1052,9 @@ function ns.openMemberMenu(member)
     local mine = member.guid == ns.me
     local function confirm(kind)
         return function()
-            selectMember(member.guid)
-            ns.openSecureMenu(kind, window.detail.line1)
+            if state.tab == "chat" then ns.openCard(member.guid, true) else selectMember(member.guid) end
+            local _, entry = openEntry()
+            ns.openSecureMenu(kind, entry.line1)
         end
     end
     MenuUtil.CreateContextMenu(window, function(_, root)
@@ -1103,7 +1148,7 @@ local function buildNotes()
 end
 
 function ns.toggleNotes()
-    local notes, member = window.notesBox, state.member and ns.roster[state.member]
+    local notes, member, entry = window.notesBox, openEntry()
     if notes:IsShown() or not member then notes:Hide() return end
     ns.closeSecureMenu()
     local can, y = permissions(member), 56
@@ -1121,7 +1166,7 @@ function ns.toggleNotes()
     end
     notes:SetSize(286, y + 24)
     notes:ClearAllPoints()
-    notes:SetPoint("TOPRIGHT", window.detail, "TOPRIGHT", -2, -window.detail.profsTop)
+    notes:SetPoint("TOPRIGHT", entry, "TOPRIGHT", -2, -entry.actionsEnd)
     notes:Show()
     for _, input in ipairs(notes.inputs) do
         if input:IsShown() then input:SetFocus() break end
@@ -1239,6 +1284,7 @@ local function build()
     buildMemberList()
     buildRecipeList()
     buildDetail()
+    buildCard()
     buildRecipePanel()
     buildRecipePopup()
     ns.buildChat(window)
@@ -1258,7 +1304,8 @@ local function build()
         ns.showTab(state.tab)
     end)
     window:SetScript("OnHide", function()
-        state.recipe, window.dragging = nil, nil
+        state.recipe, state.card, window.dragging = nil, nil, nil
+        window.card:Hide()
         window.recipePanel:Hide()
         window.inviteBox:Hide()
         window.notesBox:Hide()
@@ -1272,7 +1319,7 @@ end
 function ns.showTab(tab)
     if tab ~= state.tab then
         window.search:SetText("")
-        state.recipe = nil
+        state.recipe, state.card = nil, nil
     end
     state.tab = tab
     local chat = tab == "chat"
@@ -1301,6 +1348,62 @@ local function selection()
     return member, profs, selected, learned and #learned > 0 and learned or nil
 end
 
+-- Os botões que não valem para esta pessoa somem, e o resto sobe. Devolve onde eles terminam.
+local function placeActions(entry, member, y)
+    local other = member.guid ~= ns.me
+    entry.whisper:SetShown(other)
+    entry.invite:SetShown(other)
+    if other then
+        entry.whisper:ClearAllPoints()
+        entry.whisper:SetPoint("TOPLEFT", entry, "TOPLEFT", 14, -y)
+        entry.invite:ClearAllPoints()
+        entry.invite:SetPoint("TOPLEFT", entry, "TOPLEFT", 150, -y)
+        y = y + 30
+    end
+    local can, x = permissions(member), 14
+    local shown = { #can.ranks > 0, can.publicNote or can.officerNote, can.remove }
+    for index, b in ipairs(entry.manage) do
+        b:SetShown(shown[index] and true or false)
+        if shown[index] then
+            b:ClearAllPoints()
+            b:SetPoint("TOPLEFT", entry, "TOPLEFT", x, -y)
+            x = x + 90
+        end
+    end
+    if x > 14 then y = y + 30 end
+    entry.actionsEnd = y + 6
+    return entry.actionsEnd
+end
+
+local function drawCard(member)
+    local card = window.card
+    card.name:SetText(member.name)
+    card.name:SetTextColor(classColor(member.class))
+    card.line1:SetText(levelText(member))
+    local lines = {
+        { L["Zona"], member.zone },
+        { L["Cargo"], member.rank },
+        { L["Visto"], member.online and "Online" or ago(member.away) },
+        { L["Nota"], member.note },
+        { L["Nota de oficial"], member.officerNote },
+    }
+    local y = 66
+    for index, row in ipairs(card.rows) do
+        local text = lines[index][2]
+        row:SetShown(text ~= "")
+        if text ~= "" then
+            row:SetText("|cffffd100" .. lines[index][1] .. ":|r " .. text)
+            row:ClearAllPoints()
+            row:SetPoint("TOPLEFT", card, "TOPLEFT", 14, -y)
+            y = y + 18
+        end
+    end
+    y = placeActions(card, member, y + 8)
+    card.professions:ClearAllPoints()
+    card.professions:SetPoint("TOPLEFT", card, "TOPLEFT", 14, -y)
+    card:SetHeight(y + 40)
+end
+
 local function drawMember(detail, member, profs, selected, learned)
     detail.name:ClearAllPoints()
     detail.name:SetPoint("TOPLEFT", detail, "TOPLEFT", 14, -14)
@@ -1311,31 +1414,7 @@ local function drawMember(detail, member, profs, selected, learned)
     detail.line2:SetText(member.note ~= "" and (L["Nota: "] .. member.note) or L["Sem nota"])
     detail.line3:SetText(member.officerNote ~= "" and (L["Nota de oficial: "] .. member.officerNote) or "")
 
-    -- os botões que não valem para esta pessoa somem, e o resto sobe
-    local y = member.officerNote ~= "" and 104 or 88
-    local other = member.guid ~= ns.me
-    detail.whisper:SetShown(other)
-    detail.invite:SetShown(other)
-    if other then
-        detail.whisper:ClearAllPoints()
-        detail.whisper:SetPoint("TOPLEFT", detail, "TOPLEFT", 14, -y)
-        detail.invite:ClearAllPoints()
-        detail.invite:SetPoint("TOPLEFT", detail, "TOPLEFT", 150, -y)
-        y = y + 30
-    end
-    local can, x = permissions(member), 14
-    local shown = { #can.ranks > 0, can.publicNote or can.officerNote, can.remove }
-    for index, b in ipairs(detail.manage) do
-        b:SetShown(shown[index] and true or false)
-        if shown[index] then
-            b:ClearAllPoints()
-            b:SetPoint("TOPLEFT", detail, "TOPLEFT", x, -y)
-            x = x + 90
-        end
-    end
-    if x > 14 then y = y + 30 end
-    y = y + 6
-    detail.profsTop = y
+    local y = placeActions(detail, member, member.officerNote ~= "" and 104 or 88)
 
     for slot, b in ipairs(detail.profs) do
         local prof = profs[slot]
@@ -1433,11 +1512,13 @@ local function arrangeSide()
     end
     local panel, popup, scale = window.recipePanel, window.popup, window:GetScale()
     local shop = ns.shop and ns.shop:IsShown() and ns.shop.docked and ns.shop
-    local first = panel:IsShown() and PANEL_WIDTH + POPUP_GAP or 0
+    local side, width = panel, PANEL_WIDTH
+    if window.card:IsShown() then side, width = window.card, CARD_WIDTH end
+    local first = side:IsShown() and width + POPUP_GAP or 0
     local second = math.max(popup:IsShown() and POPUP_WIDTH + POPUP_GAP or 0, shop and shop:GetWidth() / scale + POPUP_GAP or 0)
     local screen = UIParent:GetWidth() / scale
     local covers = first > 0 and second > 0 and WIDTH + first + second > screen
-    local beside = first > 0 and panel or window
+    local beside = first > 0 and side or window
 
     popup:ClearAllPoints()
     if covers then popup:SetPoint("TOPRIGHT", window, "TOPRIGHT", -4, -62)
@@ -1445,7 +1526,7 @@ local function arrangeSide()
     if shop then
         shop:ClearAllPoints()
         if covers then shop:SetPoint("BOTTOMRIGHT", window, "BOTTOMRIGHT", -4, 4)
-        else shop:SetPoint("BOTTOMLEFT", beside, "BOTTOMRIGHT", POPUP_GAP, 0) end
+        else shop:SetPoint("BOTTOMLEFT", window, "BOTTOMRIGHT", first + POPUP_GAP, 0) end
     end
 
     local left, right, top = window:GetLeft(), window:GetRight(), window:GetTop()
@@ -1567,11 +1648,12 @@ function ns.refreshUI(resetScroll)
     local member, profs, selected, learned
     if state.tab ~= "chat" then member, profs, selected, learned = selection() end
     -- menu e notas abertos são de uma pessoa só: trocou de pessoa ou de aba, fecham
-    local guid = member and member.guid
+    local open = openEntry()
+    local guid = open and open.guid
     if secureMenu and secureMenu.guid ~= guid then ns.closeSecureMenu() end
     if window.notesBox.guid ~= guid then window.notesBox:Hide() end
     for _, column in ipairs(window.columns) do column:SetShown(state.tab == "members") end
-    window.footer:SetText((state.tab == "chat" and L["Clique num nome: ver profissões.   Clique direito: mais opções."]
+    window.footer:SetText((state.tab == "chat" and L["Clique num nome: ver a ficha.   Clique direito: mais opções."]
         or L["Clique direito num nome: mais opções.   Shift+clique numa receita: linkar no chat."])
         .. (ns.originalKey and (L["   Janela original da guild: %s."]):format(ns.originalKey) or ""))
     window.shopButton.text:SetText((L["Lista de compras (%d)"]):format(ns.shopCount()))
@@ -1579,10 +1661,13 @@ function ns.refreshUI(resetScroll)
     if state.tab == "chat" then
         window.empty:SetText("")
         window.recipePanel:Hide()
+        if open then drawCard(open) end
+        window.card:SetShown(open ~= nil)
         drawRecipe({})
         return
     end
 
+    window.card:Hide()
     local index = ns.recipeIndex()
     local counts, total
     if state.tab == "members" then

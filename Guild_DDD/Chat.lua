@@ -280,7 +280,7 @@ function ns.buildChat(window)
         if not guid then
             SetItemRef(link, text, mouse, DEFAULT_CHAT_FRAME)
         elseif ns.roster[guid] then
-            if mouse == "RightButton" then ns.openMemberMenu(ns.roster[guid]) else ns.selectMember(guid) end
+            if mouse == "RightButton" then ns.openMemberMenu(ns.roster[guid]) else ns.openCard(guid) end
         end
     end)
     messages:SetScript("OnHyperlinkEnter", function(self, link)
@@ -343,7 +343,7 @@ function ns.buildChat(window)
         row.where = ui.label(row, "GameFontDisableSmall", 94, "RIGHT")
         row.where:SetPoint("RIGHT", row, "RIGHT", -6, 0)
         row:SetScript("OnClick", function(self, mouse)
-            if mouse == "RightButton" then ns.openMemberMenu(self.item) else ns.selectMember(self.item.guid) end
+            if mouse == "RightButton" then ns.openMemberMenu(self.item) else ns.openCard(self.item.guid) end
         end)
     end, function(row, member)
         local r, g, b = ui.classColor(member.class)
