@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.0
+
+- A member's entry can now change their rank, edit their public and officer notes, and remove them from the guild. Each button only shows if your rank allows it, and removing asks for confirmation.
+- Right-clicking a name opens a menu with the original window's options: add friend, invite, whisper, ignore, report and copy name. Reports go through the original window, because the game refuses them from addons.
+- Members are sorted by level, then rank, then name, with online members first.
+- Officer notes are shown to those who can read them. They are never shared by the addon.
+
 ## 0.10.0
 
 - New "Invite to guild" button for members whose rank can invite. It takes two-word names and shows the game's answer.

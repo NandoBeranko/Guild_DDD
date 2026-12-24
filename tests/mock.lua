@@ -52,7 +52,7 @@ function W:SetWordWrap(w) self.wrap=w end
 function W:SetEnabled(v) self.disabled=not v end
 function W:GetScale() return self.scale or 1 end
 function W:GetLeft() return (rect(self)) end function W:GetRight() local x,_,w=rect(self) return x+w end
-function W:GetTop() local _,y=rect(self) local root=self while root.parent do root=root.parent end return root.h-y end
+function W:GetTop() assert(self.kind~="Button" or #self.points>0,"sem posição") local _,y=rect(self) local root=self while root.parent do root=root.parent end return root.h-y end
 function W:GetFrameLevel() return self._lv end
 function W:NumLines() return 1 end
 function W:AddLine(t) assert(type(t)=="string") self.tip=(self.tip or "").."\n"..t end
@@ -61,6 +61,8 @@ function W:GetStringHeight() return 14*math.max(1,math.ceil(#self:GetText()*6.5/
 function W:SetThumbTexture(t) self.thumb=t t.points={} t:SetPoint("TOP",self,"TOP",0,0) end
 for _,n in ipairs{"SetFrameStrata","SetToplevel","SetClampedToScreen","SetMovable","EnableMouse","SetScale","RegisterForDrag","StartMoving","StopMovingOrSizing","SetOrientation","SetValueStep","EnableMouseWheel","RegisterForClicks","SetFontObject","SetTextInsets","SetAutoFocus","SetMaxLetters","ClearFocus","SetFrameLevel","SetPassThroughButtons","SetJustifyV","SetOwner","SetRecipeResultItem","SetItemByID","SetSpellByID","SetFocus","HighlightText","SetFading","SetMaxLines","SetIndentedWordWrap","SetHyperlinksEnabled","SetMaxBytes","SetHyperlink","ScrollToBottom","ScrollByAmount"} do W[n]=function() end end
 function W:RegisterEvent(e) self.events=self.events or {} self.events[e]=true end
+function W:SetAttribute(k,v) assert(self.secure,"não é seguro") self.attr=self.attr or {} self.attr[k]=v end
+function W:IsMouseOver() return self.over end
 function W:HasFocus() return self.focus end
 function W:Insert(t) self:SetText(self:GetText()..t) end
 function W:AtBottom() return true end
@@ -78,7 +80,7 @@ function M.client(guid, roster, opts)
   E.print=function(t) E.out[#E.out+1]=t if opts.verbose then print(t) end end
   local frames,timers={}, {}
   E.UIParent=new("Frame") E.UIParent.root=true E.UIParent.w,E.UIParent.h=1920,1080
-  E.CreateFrame=function(k,n,p) local f=new(k,p) frames[#frames+1]=f if n then E[n]=f end return f end
+  E.CreateFrame=function(k,n,p,t) local f=new(k,p) frames[#frames+1]=f if t then assert(t=="SecureActionButtonTemplate") f.secure=true assert(p.parent==E.UIParent and p~=E.Guild_DDDWindow,"botão protegido dentro da janela") f.scripts.OnClick=function(b) if b.attr and b.attr.type=="macro" then E.macro=b.attr.macrotext end b.scripts.PostClick(b) end end if n then E[n]=f end return f end
   E.GameTooltip=new("Frame",E.UIParent)
   E.GetLocale=function() return opts.locale or "ptBR" end E.GetTime=function() return M.clock end E.time=function() return 1798000000+M.clock end
   E.C_Timer={After=function(s,fn) timers[#timers+1]={at=M.clock+s,fn=fn} end}
@@ -89,9 +91,17 @@ function M.client(guid, roster, opts)
   E.IsControlKeyDown=function() return true end E.IsShiftKeyDown=function() return false end E.IsModifiedClick=function() return false end
   E.GetBuildInfo=function() return "1.60.1","71619","",16001 end
   E.GetNumGuildMembers=function() return opts.noGuild and 0 or #roster end
-  E.GetGuildRosterInfo=function(i) local m=roster[i] return m.name.."-",m.rank or "Membro",m.ri or 3,m.level,m.class,m.zone,m.note or "","",m.online,0,m.class,0,0,false,false,0,m.guid end
+  E.GetGuildRosterInfo=function(i) local m=roster[i] return m.name.."-",m.rank or "Membro",m.ri or 3,m.level,m.class,m.zone,m.note or "",m.onote or "",m.online,0,m.class,0,0,false,false,0,m.guid end
   E.GetGuildRosterLastOnline=function(i) local h=roster[i].hours or 0 return 0,0,math.floor(h/24),h%24 end
   E.C_GuildInfo={CanSpeakInGuildChat=function() return true end,GuildRoster=function() end,GetMOTD=function() return opts.motd or '"https://discord.gg/exemplo"' end,QueryGuildMemberRecipes=function() end}
+  local R=opts.rights or {} E.CanGuildPromote=function() return R.promote end E.CanGuildDemote=function() return R.demote end E.CanGuildRemove=function() return R.remove end E.CanEditPublicNote=function() return R.note end
+  E.C_GuildInfo.CanViewOfficerNote=function() return R.onote end E.C_GuildInfo.CanEditOfficerNote=function() return R.onote end E.C_GuildInfo.IsGuildRankAssignmentAllowed=function(_,o) return o~=R.locked end E.C_GuildInfo.SetNote=function(g,t,p) E.notes=E.notes or {} E.notes[#E.notes+1]={g,t,p} end
+  E.GuildControlGetNumRanks=function() return 6 end E.GuildControlGetRankName=function(o) return ({"Mestre","Oficial","Veterano","Membro","Iniciante","Calouro"})[o] end E.strtrim=function(t) return (t:gsub("^%s+",""):gsub("%s+$","")) end
+  for k,v in pairs{ADD_FRIEND="Add Friend",SEND_BATTLETAG_REQUEST="Add BattleTag Friend",ADD_CHARACTER_FRIEND="Add WoW Friend",WHISPER="Whisper",PARTY_INVITE="Invite",SUGGEST_INVITE="Suggest Invite",REQUEST_INVITE="Request to Join Group",IGNORE="Ignore",IGNORE_REMOVE="Stop Ignoring",GUILD_LEAVE="Leave Guild",GUILD_PROMOTE="Promote to Guildmaster",CONFIRM_GUILD_LEAVE="Really leave %s?",CONFIRM_GUILD_PROMOTE="Really promote %s to Guildmaster?",REPORT_CLUB_MEMBER="Report Player",COPY_CHARACTER_NAME="Copy Character Name",UNIT_FRAME_DROPDOWN_SUBSECTION_TITLE_INTERACT="Interact",UNIT_FRAME_DROPDOWN_SUBSECTION_TITLE_OTHER="Other Options"} do E[k]=v end
+  local function desc() local d={items={}} function d:CreateTitle(t) assert(t) self.items[#self.items+1]="# "..t end function d:CreateDivider() end function d:CreateButton(t,f) assert(t) local b=desc() b.click=f b.on=true b.SetEnabled=function(_,v) assert(type(v)=="boolean") b.on=v end self.items[#self.items+1]=t self[t]=b return b end return d end
+  E.MenuUtil={CreateContextMenu=function(o,g) E.menu=desc() g(o,E.menu) end} E.BNFeaturesEnabledAndConnected=function() return true end E.BNGetInfo=function() return 1,"x#1" end E.IsGuildLeader=function() return R.leader end
+  E.did={} local function log(n) return function(...) E.did[#E.did+1]=n..":"..table.concat({...},",") end end E.C_FriendList={IsLegacyFriendSystemEnabled=function() return true end,GetFriendInfo=function() end,AddFriend=log"friend",AddOrDelIgnore=log"ignore",IsOnIgnoredList=function(n) return n==opts.ignored end}
+  E.sendTag=log"tag"
   E.CanGuildInvite=function() return not opts.noInvite end E.C_GuildInfo.Invite=function(n) E.guildInvite=n end E.C_PartyInfo={InviteUnit=function(n) E.invited=n end}
   E.ChatFrameUtil={SendTell=function(n) E.told=n end,InsertLink=function(l) E.linked=l end}
   E.GetBindingKey=function() return "J" end E.GetBindingAction=function(k) return k=="SHIFT-J" and "TOGGLEENCOUNTERJOURNAL" or "" end

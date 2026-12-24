@@ -14,7 +14,7 @@ local window
 local POPUP_WIDTH, POPUP_GAP = 300, 6
 local movedFrom -- lugar da janela antes de abrir espaço para o popup
 
-local state = { tab = "chat", recipeFilter = "known", closed = {}, prof = nil, sort = "rank", reverse = false, member = nil, memberProf = nil, recipe = nil }
+local state = { tab = "chat", recipeFilter = "known", closed = {}, prof = nil, sort = "default", reverse = false, member = nil, memberProf = nil, recipe = nil }
 
 ---------------------------------------------------------------- peças básicas
 
@@ -207,6 +207,7 @@ local function memberTooltip(owner, member, anchor)
     local where = member.online and member.zone or ago(member.away)
     if where ~= "" then GameTooltip:AddLine(where, 1, 1, 1) end
     if member.note ~= "" then GameTooltip:AddLine(L["Nota: "] .. member.note, 0.7, 0.7, 0.7, true) end
+    if member.officerNote ~= "" then GameTooltip:AddLine(L["Nota de oficial: "] .. member.officerNote, 0.7, 0.7, 0.7, true) end
     GameTooltip:Show()
 end
 ns.ui.memberTooltip, ns.ui.hideTooltip = memberTooltip, hideTooltip
@@ -250,7 +251,7 @@ local function skillIn(row, id)
 end
 
 local SORTERS = {
-    rank = function() return 0 end, -- empata tudo: sobra a ordem de ns.byRank
+    default = function() return 0 end, -- empata tudo: sobra a ordem de ns.memberOrder
     name = function(row) return ns.fold(row.member.name) end,
     level = function(row) return -row.member.level end,
     skill = function(row) return -skillIn(row, state.prof) end,
@@ -279,7 +280,7 @@ local function memberRows(search, onlineOnly)
             if state.reverse then return a.key > b.key end
             return a.key < b.key
         end
-        return ns.byRank(a.member, b.member)
+        return ns.memberOrder(a.member, b.member)
     end)
     return rows, counts, total
 end
@@ -318,6 +319,7 @@ local function buildHeader()
     header:SetScript("OnDragStart", function()
         movedFrom = nil
         window.dragging = true
+        ns.closeSecureMenu()
         window:StartMoving()
     end)
     header:SetScript("OnDragStop", function()
@@ -410,7 +412,7 @@ local function buildSidebar()
         b.prof = prof.id
         b:SetScript("OnClick", function()
             state.prof = prof.id
-            state.sort, state.reverse = prof.id and "skill" or "rank", false
+            state.sort, state.reverse = prof.id and "skill" or "default", false
             ns.refreshUI(true)
         end)
         window.filters[index] = b
@@ -464,7 +466,7 @@ local function buildMemberList()
             row.profs[slot] = { icon = icon, skill = skill }
         end
         row:SetScript("OnClick", function(self, mouse)
-            if mouse == "RightButton" then whisper(self.item.member)
+            if mouse == "RightButton" then ns.openMemberMenu(self.item.member)
             else selectMember(self.item.member.guid, state.prof) end
         end)
     end, function(row, item)
@@ -547,17 +549,21 @@ local function buildDetail()
     detail.line2 = label(detail, "GameFontDisableSmall", 262)
     detail.line1:SetPoint("TOPLEFT", detail, "TOPLEFT", 14, -52)
     detail.line2:SetPoint("TOPLEFT", detail, "TOPLEFT", 14, -68)
+    detail.line3 = label(detail, "GameFontDisableSmall", 262)
+    detail.line3:SetPoint("TOPLEFT", detail, "TOPLEFT", 14, -84)
 
     detail.whisper = button(detail, L["Sussurrar"], 126, 24, function() whisper(ns.roster[state.member]) end)
-    detail.whisper:SetPoint("TOPLEFT", detail, "TOPLEFT", 14, -88)
     detail.invite = button(detail, L["Convidar pro grupo"], 126, 24, function() invite(ns.roster[state.member]) end)
-    detail.invite:SetPoint("TOPLEFT", detail, "TOPLEFT", 150, -88)
+    detail.manage = {
+        button(detail, L["Mudar cargo"], 82, 24, function(self) ns.openSecureMenu("rank", self) end),
+        button(detail, L["Editar notas"], 82, 24, function() ns.toggleNotes() end),
+        button(detail, L["Remover"], 82, 24, function(self) ns.openSecureMenu("remove", self) end),
+    }
 
     detail.profs = {}
     for slot = 1, 5 do
         local b = CreateFrame("Button", nil, detail)
         b:SetSize(262, 34)
-        b:SetPoint("TOPLEFT", detail, "TOPLEFT", 14, -124 - (slot - 1) * 38)
         b.bg = box(b, 1, 1, 1, 0.05)
         local glow = fill(b, "HIGHLIGHT", 1, 1, 1, 0.07)
         glow:SetAllPoints(b)
@@ -775,7 +781,7 @@ local function buildRecipePopup()
         row.where = label(row, "GameFontDisableSmall", 76, "RIGHT")
         row.where:SetPoint("RIGHT", row, "RIGHT", -6, 0)
         row:SetScript("OnClick", function(self, mouse)
-            if mouse == "RightButton" then whisper(self.item.member)
+            if mouse == "RightButton" then ns.openMemberMenu(self.item.member)
             else selectMember(self.item.member.guid, self.item.prof) end
         end)
     end, function(row, item)
@@ -788,6 +794,338 @@ local function buildRecipePopup()
     end)
     makers:SetSize(272, 182)
     window.makers = makers
+end
+
+---------------------------------------------------------------- cargo, notas e remover
+
+-- O que eu posso fazer com esta pessoa, pelas mesmas regras da janela original.
+-- A ordem dos cargos começa em 1, o mestre da guild.
+local function permissions(member)
+    local mine = ns.me and ns.roster[ns.me]
+    local can = { publicNote = member.guid == ns.me or ns.plain(ns.call(CanEditPublicNote)) and true or false,
+        officerNote = ns.plain(ns.call(C_GuildInfo.CanEditOfficerNote)) and true or false, ranks = {} }
+    if not mine or member.guid == ns.me or member.rankIndex <= mine.rankIndex then return can end
+    can.remove = ns.plain(ns.call(CanGuildRemove)) and true or false
+    local current = member.rankIndex + 1
+    local first = ns.plain(ns.call(CanGuildPromote)) and mine.rankIndex + 2 or current
+    local last = ns.plain(ns.call(CanGuildDemote)) and ns.plain(ns.call(GuildControlGetNumRanks)) or current
+    if first < last then
+        for order = first, last do
+            local allowed = order == current or ns.plain(ns.call(C_GuildInfo.IsGuildRankAssignmentAllowed, member.guid, order)) ~= false
+            can.ranks[#can.ranks + 1] = { order = order, name = ns.plain(ns.call(GuildControlGetRankName, order)) or tostring(order), allowed = allowed }
+        end
+    end
+    return can
+end
+
+-- Pede a lista de novo e avisa se o jogo não aceitou a mudança.
+local function confirmLater(guid, done, failed)
+    C_Timer.After(1, ns.refreshFromServer)
+    C_Timer.After(12, function()
+        ns.rebuildRoster()
+        if not done(ns.roster[guid]) then ns.print(failed) end
+    end)
+end
+
+-- O jogo só aceita mudar cargo e remover por um clique em botão protegido, que roda os comandos
+-- /gpromote, /gdemote e /gremove. Esses botões ficam num menu separado, preso na tela: dentro da
+-- nossa janela, eles impediriam abrir e fechar ela em combate.
+local MENU_ROWS, MACRO_LIMIT = 10, 255
+local secureMenu
+
+local function rankMacro(name, from, to)
+    local command = (to < from and (SLASH_GUILD_PROMOTE1 or "/gpromote") or (SLASH_GUILD_DEMOTE1 or "/gdemote")) .. " " .. name
+    local steps = math.min(math.abs(to - from), math.floor((MACRO_LIMIT + 1) / (#command + 1)))
+    return (command .. "\n"):rep(steps):sub(1, -2)
+end
+
+function ns.closeSecureMenu()
+    if secureMenu and secureMenu:IsShown() and not InCombatLockdown() then secureMenu:Hide() end
+end
+
+local function buildSecureMenu()
+    local menu = CreateFrame("Frame", nil, UIParent)
+    menu:Hide()
+    menu:SetFrameStrata("DIALOG")
+    menu:EnableMouse(true)
+    box(menu, 0.08, 0.08, 0.11, 0.98)
+    outline(menu, 0.35, 0.30, 0.12, 1)
+    menu.title = label(menu, "GameFontNormalSmall", 206)
+    menu.title:SetWordWrap(true)
+    menu.title:SetPoint("TOPLEFT", menu, "TOPLEFT", 12, -12)
+    menu.rows = {}
+    for index = 1, MENU_ROWS do
+        local row = CreateFrame("Button", nil, menu, "SecureActionButtonTemplate")
+        row:SetSize(206, 24)
+        row:RegisterForClicks("LeftButtonUp")
+        row.bg = box(row, 1, 1, 1, 0.05)
+        local glow = fill(row, "HIGHLIGHT", 1, 1, 1, 0.10)
+        glow:SetAllPoints(row)
+        row.text = label(row, "GameFontHighlightSmall", 190)
+        row.text:SetPoint("LEFT", row, "LEFT", 8, 0)
+        row:SetScript("PostClick", function(self)
+            local after = self.after
+            ns.closeSecureMenu()
+            if after then after() end
+        end)
+        menu.rows[index] = row
+    end
+    menu.cancel = button(menu, L["Cancelar"], 206, 24, ns.closeSecureMenu)
+    menu:SetScript("OnEvent", function()
+        if menu:IsShown() and not menu:IsMouseOver() and not menu.opener:IsMouseOver() then ns.closeSecureMenu() end
+    end)
+    menu:RegisterEvent("GLOBAL_MOUSE_DOWN")
+    secureMenu, ns.secureMenu = menu, menu
+end
+
+-- Ações que pedem um segundo clique: pergunta, texto do botão, comando e o que fazer depois.
+local CONFIRM = {
+    remove = function(member)
+        return (L["Remover %s da guild?"]):format(member.name), L["Sim, remover da guild"],
+            (SLASH_GUILD_UNINVITE1 or "/gremove") .. " " .. member.target,
+            function()
+                confirmLater(member.guid, function(now) return now == nil end, (L["%s continua na guild. O jogo não aceitou a remoção."]):format(member.name))
+            end
+    end,
+    leader = function(member)
+        return CONFIRM_GUILD_PROMOTE:format(member.name), GUILD_PROMOTE, (SLASH_GUILD_LEADER1 or "/gleader") .. " " .. member.target
+    end,
+    leave = function()
+        return CONFIRM_GUILD_LEAVE:format(ns.guildName or "Guild"), GUILD_LEAVE, SLASH_GUILD_LEAVE1 or "/gquit"
+    end,
+    -- denúncia feita por addon é recusada, então o clique abre a janela original
+    report = function(member)
+        return (L["O jogo só aceita denúncia pela janela original. Abra ela e clique com o botão direito em %s."]):format(member.name),
+            L["Abrir a janela original"], "/click GuildMicroButton RightButton", function() window:Hide() end
+    end,
+}
+
+local function setSecureRow(index, text, macro, after)
+    local row = secureMenu.rows[index]
+    row:SetAttribute("type", macro and "macro" or nil)
+    row:SetAttribute("macrotext", macro)
+    row.after = after
+    row.text:SetText(text)
+    row:SetEnabled(macro ~= nil)
+    row:Show()
+    return row
+end
+
+function ns.openSecureMenu(kind, opener)
+    local member = state.member and ns.roster[state.member]
+    if not member then return end
+    if InCombatLockdown() then
+        ns.print(L["O jogo não deixa fazer isso durante o combate."])
+        return
+    end
+    if not secureMenu then buildSecureMenu() end
+    local menu = secureMenu
+    if menu:IsShown() and menu.kind == kind then menu:Hide() return end
+    local can, guid, name = permissions(member), member.guid, member.name
+    menu.kind, menu.guid, menu.opener = kind, guid, opener
+    window.notesBox:Hide()
+    for _, row in ipairs(menu.rows) do
+        row:SetAttribute("type", nil)
+        row:SetAttribute("macrotext", nil)
+        row.after = nil
+        row:Hide()
+    end
+
+    local count = 0
+    if kind == "rank" then
+        menu.title:SetText((L["Cargo de %s"]):format(name))
+        local current = member.rankIndex + 1
+        for _, rank in ipairs(can.ranks) do
+            if count == MENU_ROWS then break end
+            count = count + 1
+            local isCurrent = rank.order == current
+            local macro = not isCurrent and rank.allowed and rankMacro(member.target, current, rank.order) or nil
+            local row = setSecureRow(count, isCurrent and rank.name .. L[" (atual)"] or rank.name, macro, function()
+                confirmLater(guid, function(now) return not now or now.rankIndex + 1 == rank.order end,
+                    (L["O cargo de %s não chegou em %s. Confira na ficha e tente de novo."]):format(name, rank.name))
+            end)
+            row.bg:SetColorTexture(1, isCurrent and 0.82 or 1, isCurrent and 0 or 1, isCurrent and 0.18 or 0.05)
+            local shade = (isCurrent or rank.allowed) and 1 or 0.5
+            row.text:SetTextColor(shade, shade, shade)
+        end
+    else
+        local title, text, macro, after = CONFIRM[kind](member)
+        menu.title:SetText(title)
+        count = 1
+        local row = setSecureRow(1, text, macro, after)
+        row.bg:SetColorTexture(0.75, 0.15, 0.15, 0.55)
+        row.text:SetTextColor(1, 1, 1)
+    end
+    if count == 0 then return end
+
+    local top = 20 + menu.title:GetStringHeight()
+    for index = 1, count do
+        menu.rows[index]:ClearAllPoints()
+        menu.rows[index]:SetPoint("TOPLEFT", menu, "TOPLEFT", 12, -top - (index - 1) * 26)
+    end
+    top = top + count * 26
+    menu.cancel:ClearAllPoints()
+    menu.cancel:SetPoint("TOPLEFT", menu, "TOPLEFT", 12, -top)
+    menu:SetScale(window:GetScale())
+    menu:SetSize(230, top + 34)
+    menu:ClearAllPoints()
+    -- posição fixa na tela, sem prender na janela
+    menu:SetPoint("TOPRIGHT", UIParent, "BOTTOMLEFT", window:GetRight() - 26, opener:GetTop() - 28)
+    menu:Show()
+end
+
+-- Menu do botão direito, com as opções da janela original e os textos do próprio jogo.
+-- O menu pronto do jogo não serve: aberto por um addon, copiar o nome e denunciar são recusados.
+local function addFriendMenu(root, member)
+    local tag = BNFeaturesEnabledAndConnected and ns.call(BNFeaturesEnabledAndConnected) and select(2, BNGetInfo()) and member.memberId
+    local character = ns.call(C_FriendList.IsLegacyFriendSystemEnabled)
+    if not tag and not character then return end
+    local menu = root:CreateButton(ADD_FRIEND)
+    if tag then
+        local account = C_BattleNet and ns.call(C_BattleNet.GetAccountInfoByGUID, member.guid)
+        menu:CreateButton(SEND_BATTLETAG_REQUEST, function() C_Club.SendBattleTagFriendRequest(member.clubId, member.memberId) end)
+            :SetEnabled(not (account and ns.plain(account.isFriend)))
+    end
+    if character then
+        menu:CreateButton(ADD_CHARACTER_FRIEND, function() C_FriendList.AddFriend(member.target) end)
+            :SetEnabled(not ns.call(C_FriendList.GetFriendInfo, member.target))
+    end
+end
+
+local function addInvite(root, member)
+    local kind = GetDisplayedInviteType and ns.plain(ns.call(GetDisplayedInviteType, member.guid))
+    if kind == "REQUEST_INVITE" then
+        root:CreateButton(REQUEST_INVITE, function() C_PartyInfo.RequestInviteFromUnit(member.target) end)
+    else
+        root:CreateButton(kind == "SUGGEST_INVITE" and SUGGEST_INVITE or PARTY_INVITE, function() invite(member) end)
+    end
+end
+
+function ns.openMemberMenu(member)
+    if not member then return end
+    hideTooltip()
+    ns.closeSecureMenu()
+    local mine = member.guid == ns.me
+    local function confirm(kind)
+        return function()
+            selectMember(member.guid)
+            ns.openSecureMenu(kind, window.detail.line1)
+        end
+    end
+    MenuUtil.CreateContextMenu(window, function(_, root)
+        root:CreateTitle(member.name)
+        if mine then
+            root:CreateButton(GUILD_LEAVE, confirm("leave"))
+            return
+        end
+        addFriendMenu(root, member)
+        root:CreateDivider()
+        root:CreateTitle(UNIT_FRAME_DROPDOWN_SUBSECTION_TITLE_INTERACT)
+        if member.online then
+            addInvite(root, member)
+            root:CreateButton(WHISPER, function() whisper(member) end)
+        end
+        root:CreateButton(ns.call(C_FriendList.IsOnIgnoredList, member.target) and IGNORE_REMOVE or IGNORE,
+            function() C_FriendList.AddOrDelIgnore(member.target) end)
+        if ns.call(IsGuildLeader) then root:CreateButton(GUILD_PROMOTE, confirm("leader")) end
+        root:CreateDivider()
+        root:CreateTitle(UNIT_FRAME_DROPDOWN_SUBSECTION_TITLE_OTHER)
+        root:CreateButton(REPORT_CLUB_MEMBER, confirm("report"))
+        root:CreateButton(COPY_CHARACTER_NAME, function() window.copyName.input.open(member.name) window.copyName:Show() end)
+    end)
+end
+
+local function buildCopyName()
+    local frame = CreateFrame("Frame", nil, window)
+    frame:Hide()
+    frame:SetSize(420, 60)
+    frame:SetPoint("CENTER", window, "CENTER", 0, 0)
+    frame:SetFrameLevel(window:GetFrameLevel() + 60)
+    frame:EnableMouse(true)
+    box(frame, 0.08, 0.08, 0.11, 0.98)
+    outline(frame, 0.35, 0.30, 0.12, 1)
+    frame.input = ns.ui.copyBox(frame, 262)
+    frame.input:SetPoint("RIGHT", frame, "RIGHT", -12, 0)
+    frame.input:SetScript("OnHide", function() frame:Hide() end)
+    window.copyName = frame
+end
+
+local NOTE_LETTERS = 31
+
+local function saveNotes()
+    local notes = window.notesBox
+    local member = ns.roster[notes.guid]
+    if not member then notes:Hide() return end
+    for _, input in ipairs(notes.inputs) do
+        local text = strtrim(input:GetText())
+        if input:IsShown() and text ~= member[input.field] then
+            local field = input.field
+            ns.call(C_GuildInfo.SetNote, member.guid, text, field == "note")
+            confirmLater(member.guid, function(now) return not now or now[field] == text end,
+                (L["A nota de %s não mudou. O jogo não aceitou."]):format(member.name))
+        end
+    end
+    notes:Hide()
+end
+
+local function buildNotes()
+    local notes = CreateFrame("Frame", nil, window)
+    notes:Hide()
+    notes:SetFrameLevel(window:GetFrameLevel() + 50)
+    notes:EnableMouse(true)
+    box(notes, 0.08, 0.08, 0.11, 0.98)
+    outline(notes, 0.35, 0.30, 0.12, 1)
+    notes.title = label(notes, "GameFontNormalSmall", 230)
+    notes.title:SetPoint("TOPLEFT", notes, "TOPLEFT", 12, -14)
+    notes.close = button(notes, "X", 22, 22, function() notes:Hide() end)
+    notes.close:SetPoint("TOPRIGHT", notes, "TOPRIGHT", -8, -8)
+    notes.inputs = {}
+    for index, field in ipairs({ "note", "officerNote" }) do
+        local input = CreateFrame("EditBox", nil, notes)
+        input.field = field
+        input:SetSize(262, 26)
+        input:SetFontObject("GameFontHighlight")
+        input:SetTextInsets(8, 8, 0, 0)
+        input:SetAutoFocus(false)
+        input:SetMaxLetters(NOTE_LETTERS)
+        box(input, 0.03, 0.03, 0.04, 1)
+        outline(input, 0.32, 0.32, 0.38, 1)
+        input.title = label(input, "GameFontDisableSmall")
+        input.title:SetPoint("BOTTOMLEFT", input, "TOPLEFT", 0, 4)
+        input.title:SetText(index == 1 and L["Nota pública"] or L["Nota de oficial"])
+        input:SetScript("OnEnterPressed", saveNotes)
+        input:SetScript("OnEscapePressed", function() notes:Hide() end)
+        notes.inputs[index] = input
+    end
+    notes.save = button(notes, L["Salvar"], 262, 26, saveNotes)
+    notes.save:SetPoint("BOTTOM", notes, "BOTTOM", 0, 12)
+    window.notesBox = notes
+end
+
+function ns.toggleNotes()
+    local notes, member = window.notesBox, state.member and ns.roster[state.member]
+    if notes:IsShown() or not member then notes:Hide() return end
+    ns.closeSecureMenu()
+    local can, y = permissions(member), 56
+    notes.guid = member.guid
+    notes.title:SetText((L["Notas de %s"]):format(member.name))
+    for _, input in ipairs(notes.inputs) do
+        local shown = input.field == "note" and can.publicNote or input.field == "officerNote" and can.officerNote
+        input:SetShown(shown)
+        if shown then
+            input:ClearAllPoints()
+            input:SetPoint("TOPLEFT", notes, "TOPLEFT", 12, -y)
+            input:SetText(member[input.field])
+            y = y + 50
+        end
+    end
+    notes:SetSize(286, y + 24)
+    notes:ClearAllPoints()
+    notes:SetPoint("TOPRIGHT", window.detail, "TOPRIGHT", -2, -window.detail.profsTop)
+    notes:Show()
+    for _, input in ipairs(notes.inputs) do
+        if input:IsShown() then input:SetFocus() break end
+    end
 end
 
 -- Convite para a guild. No Forever o nome pode ter duas palavras, e o jogo recebe ele inteiro, com o espaço.
@@ -907,6 +1245,8 @@ local function build()
     window.shopButton = button(window, "", 150, 26, function() ns.toggleShop() end)
     window.shopButton:SetPoint("BOTTOMRIGHT", window, "BOTTOMRIGHT", -12, 9)
     buildInvite()
+    buildNotes()
+    buildCopyName()
     window.footer = label(window, "GameFontDisableSmall", 680)
     window.footer:SetPoint("BOTTOMLEFT", window, "BOTTOMLEFT", 16, 14)
 
@@ -921,6 +1261,9 @@ local function build()
         state.recipe, window.dragging = nil, nil
         window.recipePanel:Hide()
         window.inviteBox:Hide()
+        window.notesBox:Hide()
+        window.copyName:Hide()
+        ns.closeSecureMenu()
         ns.guildWindowClosed()
         drawRecipe({})
     end)
@@ -966,14 +1309,41 @@ local function drawMember(detail, member, profs, selected, learned)
     detail.name:SetTextColor(classColor(member.class))
     detail.line1:SetText((L["Nível %d · %s · %s"]):format(member.level, member.rank, member.online and member.zone or ago(member.away)))
     detail.line2:SetText(member.note ~= "" and (L["Nota: "] .. member.note) or L["Sem nota"])
-    detail.whisper:SetShown(member.guid ~= ns.me)
-    detail.invite:SetShown(member.guid ~= ns.me)
+    detail.line3:SetText(member.officerNote ~= "" and (L["Nota de oficial: "] .. member.officerNote) or "")
+
+    -- os botões que não valem para esta pessoa somem, e o resto sobe
+    local y = member.officerNote ~= "" and 104 or 88
+    local other = member.guid ~= ns.me
+    detail.whisper:SetShown(other)
+    detail.invite:SetShown(other)
+    if other then
+        detail.whisper:ClearAllPoints()
+        detail.whisper:SetPoint("TOPLEFT", detail, "TOPLEFT", 14, -y)
+        detail.invite:ClearAllPoints()
+        detail.invite:SetPoint("TOPLEFT", detail, "TOPLEFT", 150, -y)
+        y = y + 30
+    end
+    local can, x = permissions(member), 14
+    local shown = { #can.ranks > 0, can.publicNote or can.officerNote, can.remove }
+    for index, b in ipairs(detail.manage) do
+        b:SetShown(shown[index] and true or false)
+        if shown[index] then
+            b:ClearAllPoints()
+            b:SetPoint("TOPLEFT", detail, "TOPLEFT", x, -y)
+            x = x + 90
+        end
+    end
+    if x > 14 then y = y + 30 end
+    y = y + 6
+    detail.profsTop = y
 
     for slot, b in ipairs(detail.profs) do
         local prof = profs[slot]
         b:SetShown(prof ~= nil)
         if prof then
             b.prof = prof
+            b:ClearAllPoints()
+            b:SetPoint("TOPLEFT", detail, "TOPLEFT", 14, -y - (slot - 1) * 38)
             b.icon:SetTexture(profIcon(prof.id))
             b.name:SetText(ns.profById[prof.id].name)
             b.skill:SetText(prof.skill > 0 and (prof.max > 0 and (prof.skill .. " / " .. prof.max) or prof.skill) or L["sem nível"])
@@ -982,7 +1352,7 @@ local function drawMember(detail, member, profs, selected, learned)
         end
     end
 
-    local top = -124 - math.min(#profs, 5) * 38 - 8
+    local top = -y - math.min(#profs, 5) * 38 - 8
     detail.section:ClearAllPoints()
     detail.section:SetPoint("TOPLEFT", detail, "TOPLEFT", 14, top)
     detail.note:ClearAllPoints()
@@ -1119,7 +1489,7 @@ function drawRecipe(index)
     end
     local makers = {}
     for _, guid in ipairs(entry.makers) do makers[#makers + 1] = { member = ns.roster[guid], prof = entry.prof } end
-    table.sort(makers, function(a, b) return ns.byRank(a.member, b.member) end)
+    table.sort(makers, function(a, b) return ns.memberOrder(a.member, b.member) end)
     local top = -92 - math.min(#reagents, #popup.reagents) * 23
     for _, part in ipairs({ popup.minus, popup.timesText, popup.plus, popup.add }) do part:SetShown(#reagents > 0) end
     if #reagents > 0 then
@@ -1152,6 +1522,8 @@ local function drawDetail(member, profs, selected, learned)
     detail.name:SetText("")
     detail.line1:SetText("")
     detail.line2:SetText("")
+    detail.line3:SetText("")
+    for _, b in ipairs(detail.manage) do b:Hide() end
     if member then drawMember(detail, member, profs, selected, learned)
     else
         detail.hint:SetText(state.tab == "recipes" and L["Clique numa receita para ver o que é preciso e quem faz."]
@@ -1194,9 +1566,13 @@ function ns.refreshUI(resetScroll)
 
     local member, profs, selected, learned
     if state.tab ~= "chat" then member, profs, selected, learned = selection() end
+    -- menu e notas abertos são de uma pessoa só: trocou de pessoa ou de aba, fecham
+    local guid = member and member.guid
+    if secureMenu and secureMenu.guid ~= guid then ns.closeSecureMenu() end
+    if window.notesBox.guid ~= guid then window.notesBox:Hide() end
     for _, column in ipairs(window.columns) do column:SetShown(state.tab == "members") end
-    window.footer:SetText((state.tab == "chat" and L["Clique num nome: ver profissões.   Clique direito: sussurrar."]
-        or L["Clique direito num nome: sussurrar.   Shift+clique numa receita: linkar no chat."])
+    window.footer:SetText((state.tab == "chat" and L["Clique num nome: ver profissões.   Clique direito: mais opções."]
+        or L["Clique direito num nome: mais opções.   Shift+clique numa receita: linkar no chat."])
         .. (ns.originalKey and (L["   Janela original da guild: %s."]):format(ns.originalKey) or ""))
     window.shopButton.text:SetText((L["Lista de compras (%d)"]):format(ns.shopCount()))
     ns.drawChatTab(window.tabs[1])

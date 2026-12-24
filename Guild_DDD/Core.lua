@@ -2,7 +2,7 @@
 local ADDON, ns = ...
 local L = ns.L
 
-ns.VERSION = "0.10.0"
+ns.VERSION = "0.11.0"
 ns.roster = {}      -- guid -> membro
 ns.order = {}       -- lista de guids
 ns.nameToGuid = {}
@@ -241,8 +241,9 @@ function ns.rebuildRoster()
         return
     end
     local roster, order, names, online = {}, {}, {}, 0
+    local seesOfficerNote = plain(call(C_GuildInfo.CanViewOfficerNote))
     for index = 1, (GetNumGuildMembers() or 0) do
-        local name, rank, rankIndex, level, className, zone, note, _, isOnline, _, classFile, _, _, _, _, _, guid = GetGuildRosterInfo(index)
+        local name, rank, rankIndex, level, className, zone, note, officerNote, isOnline, _, classFile, _, _, _, _, _, guid = GetGuildRosterInfo(index)
         name, guid = plain(name), plain(guid)
         if name and guid and not roster[guid] then
             isOnline = plain(isOnline) and true or false
@@ -251,6 +252,7 @@ function ns.rebuildRoster()
                 rank = plain(rank) or "", rankIndex = plain(rankIndex) or 99,
                 level = plain(level) or 0, class = plain(classFile), className = plain(className),
                 zone = plain(zone) or "", note = plain(note) or "",
+                officerNote = seesOfficerNote and plain(officerNote) or "",
                 online = isOnline, away = not isOnline and lastSeen(index) or 0,
             }
             roster[guid].noteProfs = parseNote(roster[guid].note)
@@ -267,6 +269,7 @@ function ns.rebuildRoster()
             local info = call(C_Club.GetMemberInfo, clubId, memberId)
             local member = info and plain(info.guid) and roster[info.guid]
             if member then
+                member.clubId, member.memberId = clubId, memberId
                 member.role = plain(info.role)
                 member.race = plain(info.race)
                 for slot = 1, 2 do
@@ -285,9 +288,10 @@ function ns.rebuildRoster()
     ns.changed()
 end
 
--- Ordem das listas de membros: online primeiro, depois o cargo mais alto, depois o nome.
-function ns.byRank(a, b)
+-- Ordem das listas de membros: online primeiro, depois o nível maior, o cargo mais alto e o nome.
+function ns.memberOrder(a, b)
     if a.online ~= b.online then return a.online end
+    if a.level ~= b.level then return a.level > b.level end
     if a.rankIndex ~= b.rankIndex then return a.rankIndex < b.rankIndex end
     local nameA, nameB = ns.fold(a.name), ns.fold(b.name)
     if nameA ~= nameB then return nameA < nameB end
@@ -782,6 +786,7 @@ function handlers.GUILD_MOTD() ns.debounce("motd", 0.3, ns.changed) end
 function handlers.CHAT_MSG_GUILD(...) ns.onGuildChat(...) end
 function handlers.CLUB_MESSAGE_HISTORY_RECEIVED(clubId, streamId) ns.onChatHistory(clubId, streamId) end
 function handlers.CHAT_MSG_ADDON(...) ns.onMessage(...) end
+function handlers.PLAYER_REGEN_DISABLED() ns.closeSecureMenu() end
 function handlers.PLAYER_REGEN_ENABLED() if ns.shortcutPending then ns.setupShortcut() end end
 function handlers.UPDATE_BINDINGS() ns.debounce("bindings", 0.5, ns.setupShortcut) end
 

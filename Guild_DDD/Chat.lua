@@ -166,21 +166,10 @@ function ns.drawMotd(inGuild)
     messages:SetHeight(MESSAGES_HEIGHT - height - 12)
 end
 
-local function buildMotd(window, area)
-    motd = CreateFrame("Button", nil, area)
-    motd:SetPoint("BOTTOMLEFT", area, "BOTTOMLEFT", 1, 1)
-    motd:SetSize(712, 30)
-    motd:Hide()
-    ui.box(motd, 0.10, 0.10, 0.13, 1)
-    motd.text = ui.label(motd, "GameFontNormal", 690)
-    motd.text:SetWordWrap(true)
-    motd.text:SetPoint("LEFT", motd, "LEFT", 11, 0)
-    window.motd = motd
-
-    -- Addon não pode mexer na área de transferência: o clique abre uma caixa com o link já selecionado.
-    local copy = CreateFrame("EditBox", nil, area)
-    copy:SetSize(560, 28)
-    copy:SetPoint("BOTTOMRIGHT", area, "BOTTOMRIGHT", -2, 2)
+-- Addon não pode mexer na área de transferência: abre uma caixa com o texto já selecionado.
+local function copyBox(parent, width)
+    local copy = CreateFrame("EditBox", nil, parent)
+    copy:SetSize(width, 28)
     copy:SetFontObject("GameFontHighlightSmall")
     copy:SetTextInsets(10, 10, 0, 0)
     copy:SetAutoFocus(false)
@@ -190,7 +179,7 @@ local function buildMotd(window, area)
     copy.hint:SetPoint("RIGHT", copy, "LEFT", -8, 0)
     copy:Hide()
     copy:SetScript("OnTextChanged", function(self, typed)
-        -- digitou por cima sem querer: volta o link
+        -- digitou por cima sem querer: volta o texto
         if typed then
             self:SetText(self.value)
             self:HighlightText()
@@ -205,18 +194,38 @@ local function buildMotd(window, area)
     copy:SetScript("OnEscapePressed", function(self) self:Hide() end)
     copy:SetScript("OnEnterPressed", function(self) self:Hide() end)
     copy:SetScript("OnEditFocusLost", function(self) self:Hide() end)
+    function copy.open(value)
+        copy.value = value
+        copy.hint:SetText(L["Aperte Ctrl+C"])
+        copy:SetText(value)
+        copy:Show()
+        copy:SetFocus()
+        copy:HighlightText()
+    end
+    return copy
+end
+ui.copyBox = copyBox
+
+local function buildMotd(window, area)
+    motd = CreateFrame("Button", nil, area)
+    motd:SetPoint("BOTTOMLEFT", area, "BOTTOMLEFT", 1, 1)
+    motd:SetSize(712, 30)
+    motd:Hide()
+    ui.box(motd, 0.10, 0.10, 0.13, 1)
+    motd.text = ui.label(motd, "GameFontNormal", 690)
+    motd.text:SetWordWrap(true)
+    motd.text:SetPoint("LEFT", motd, "LEFT", 11, 0)
+    window.motd = motd
+
+    local copy = copyBox(area, 560)
+    copy:SetPoint("BOTTOMRIGHT", area, "BOTTOMRIGHT", -2, 2)
     copy:SetScript("OnHide", function() motd:SetShown(motd.raw ~= "") end)
     window.copy = copy
 
     motd:SetScript("OnClick", function(self)
         if not self.url then return end
-        copy.value = self.url
-        copy.hint:SetText(L["Aperte Ctrl+C"])
         self:Hide()
-        copy:SetText(self.url)
-        copy:Show()
-        copy:SetFocus()
-        copy:HighlightText()
+        copy.open(self.url)
     end)
     motd:SetScript("OnEnter", function(self)
         if not self.url then return end
@@ -271,7 +280,7 @@ function ns.buildChat(window)
         if not guid then
             SetItemRef(link, text, mouse, DEFAULT_CHAT_FRAME)
         elseif ns.roster[guid] then
-            if mouse == "RightButton" then ns.whisper(ns.roster[guid]) else ns.selectMember(guid) end
+            if mouse == "RightButton" then ns.openMemberMenu(ns.roster[guid]) else ns.selectMember(guid) end
         end
     end)
     messages:SetScript("OnHyperlinkEnter", function(self, link)
@@ -334,7 +343,7 @@ function ns.buildChat(window)
         row.where = ui.label(row, "GameFontDisableSmall", 94, "RIGHT")
         row.where:SetPoint("RIGHT", row, "RIGHT", -6, 0)
         row:SetScript("OnClick", function(self, mouse)
-            if mouse == "RightButton" then ns.whisper(self.item) else ns.selectMember(self.item.guid) end
+            if mouse == "RightButton" then ns.openMemberMenu(self.item) else ns.selectMember(self.item.guid) end
         end)
     end, function(row, member)
         local r, g, b = ui.classColor(member.class)
@@ -365,7 +374,7 @@ function ns.drawChatTab(tab)
             local member = ns.roster[guid]
             if member.online or not ns.db.options.onlineOnly then members[#members + 1] = member end
         end
-        table.sort(members, ns.byRank)
+        table.sort(members, ns.memberOrder)
         online:SetItems(members, true)
     end
     tab.text:SetText(unread > 0 and ("Chat (%d)"):format(unread) or "Chat")
