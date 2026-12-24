@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.1
+
+- Fixed box and button borders that lost a side at some UI scales.
+
 ## 0.13.0
 
 - The chat tab has a player search above the member list. It finds offline members too, ignores accents, and accepts names with two words.

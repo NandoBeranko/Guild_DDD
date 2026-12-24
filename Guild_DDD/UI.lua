@@ -30,18 +30,36 @@ local function box(parent, r, g, b, a)
     return texture
 end
 
+-- Uma linha de 1 unidade pode ter menos de 1 pixel na tela, conforme a escala da interface, e aí some
+-- dependendo de onde cai. A espessura é sempre um número inteiro de pixels, no mínimo 1; o 1% a mais
+-- garante que o arredondamento da posição nunca chegue a zero.
+local lines = {}
+
+local function fitLine(line)
+    local _, screen = GetPhysicalScreenSize()
+    local scale = line.frame:GetEffectiveScale()
+    if not screen or screen <= 0 or not scale or scale <= 0 then return end
+    local pixel = 768 / screen / scale
+    local size = math.max(1, math.floor(1 / pixel + 0.5)) * pixel * 1.01
+    if line.flat then line.texture:SetHeight(size) else line.texture:SetWidth(size) end
+end
+
+function ns.fitLines()
+    for _, line in ipairs(lines) do fitLine(line) end
+end
+
 local function outline(frame, r, g, b, a)
     for _, side in ipairs({ "TOP", "BOTTOM", "LEFT", "RIGHT" }) do
         local line = fill(frame, "BORDER", r, g, b, a)
         if side == "TOP" or side == "BOTTOM" then
             line:SetPoint(side .. "LEFT", frame, side .. "LEFT", 0, 0)
             line:SetPoint(side .. "RIGHT", frame, side .. "RIGHT", 0, 0)
-            line:SetHeight(1)
         else
             line:SetPoint("TOP" .. side, frame, "TOP" .. side, 0, 0)
             line:SetPoint("BOTTOM" .. side, frame, "BOTTOM" .. side, 0, 0)
-            line:SetWidth(1)
         end
+        lines[#lines + 1] = { texture = line, frame = frame, flat = side == "TOP" or side == "BOTTOM" }
+        fitLine(lines[#lines])
     end
 end
 
@@ -1177,6 +1195,7 @@ function ns.openSecureMenu(kind, opener, goal)
     menu.cancel:ClearAllPoints()
     menu.cancel:SetPoint("TOPLEFT", menu, "TOPLEFT", inset, -top)
     menu:SetScale(window:GetScale())
+    ns.fitLines()
     menu:SetSize(width, list and top + inset or top + 34)
     menu:ClearAllPoints()
     -- posição fixa na tela, sem prender na janela
@@ -1384,6 +1403,7 @@ local function build()
     window.footer:SetPoint("BOTTOMLEFT", window, "BOTTOMLEFT", 16, 14)
 
     window:SetScript("OnShow", function()
+        ns.fitLines()
         ns.refreshFromServer()
         ns.askEveryone()
         ns.rebuildRoster()
