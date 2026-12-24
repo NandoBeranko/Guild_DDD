@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.3
+
+- The "Change rank" button is gone. If your rank allows it, the member's rank is now a dropdown that shows the current rank and opens the list, as in the original window.
+- The "Edit notes" button is gone too. Notes you can edit are text boxes on the member's card: click, type and press Enter.
+
 ## 0.11.2
 
 - The buttons on a member's card and entry are aligned in a grid of equal buttons, whatever your rank allows.

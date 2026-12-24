@@ -15,7 +15,7 @@ return function(M,E,path,smf,extra)
    if not f.wrap or f.points[1][1]=="CENTER" then else tr="" end
    o[#o+1]=("<div style='position:absolute;left:%.1fpx;top:%.1fpx;%s%scolor:%s;font-size:%dpx;line-height:14px;text-align:%s;%s'>%s</div>"):format(x-wx+10,y-wy+10,f.w and ("width:"..f.w.."px;") or "",tr,c,ft[1]+1,f.justify or "left",f.wrap and "" or "white-space:nowrap;overflow:hidden;text-overflow:ellipsis;",(esc(f.text):gsub("|c%x%x(%x%x%x%x%x%x)","<span style='color:#%1'>"):gsub("|r","</span>")))
   end
-  if f.kind=="EditBox" and f.text and f.text~="" then end
+  if f.kind=="EditBox" and f.text and f.text~="" then local x,y,w,h=M.rect(f) o[#o+1]=("<div style='position:absolute;z-index:1;left:%.1fpx;top:%.1fpx;color:#fff;font-size:11px;line-height:%.1fpx'>%s</div>"):format(x-wx+18,y-wy+10,h,esc(f.text)) end
   local order={} for i,k in ipairs(f.kids) do order[i]={k,(k.kind=="Texture" and ({BACKGROUND=0,BORDER=1,ARTWORK=2})[k.layer] or k.kind=="FontString" and 3 or 4)*1000+i} end
   table.sort(order,function(a,b) return a[2]<b[2] end) for _,k in ipairs(order) do walk(k[1]) end
   if f==smf then local x,y,w=M.rect(f) local t={} for _,l in ipairs(f.lines) do t[#t+1]=esc(l):gsub("|c%x%x(%x%x%x%x%x%x)","<span style='color:#%1'>"):gsub("|r","</span>"):gsub("|H.-|h",""):gsub("|h","") end o[#o+1]=("<div style='position:absolute;left:%dpx;top:%dpx;width:%dpx;color:#40ff40;font-size:14px;line-height:18px'>%s</div>"):format(x-wx+10,y-wy+10,w,table.concat(t,"<br>")) end

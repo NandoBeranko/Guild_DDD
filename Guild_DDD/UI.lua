@@ -547,15 +547,101 @@ local function buildRecipeList()
     window.empty:SetPoint("TOPLEFT", window, "TOPLEFT", 235, -270)
 end
 
--- Os botões que as duas fichas têm.
+local ENTRY_WIDTH, BUTTON_GAP, RANK_BOX = 262, 6, 196
+
+-- Caixa de seleção do cargo, como na janela original: mostra o atual e abre a lista ao clicar.
+local function rankSelect(entry)
+    local b = button(entry, "", RANK_BOX, 24, function(self) ns.openSecureMenu("rank", self) end)
+    b.bg:SetColorTexture(0.03, 0.03, 0.04, 1)
+    b.text:ClearAllPoints()
+    b.text:SetPoint("LEFT", b, "LEFT", 10, 0)
+    b.text:SetWidth(RANK_BOX - 36)
+    b.text:SetJustifyH("LEFT")
+    -- seta para baixo
+    for line = 0, 4 do
+        local part = fill(b, "ARTWORK", GOLD[1], GOLD[2], GOLD[3], 1)
+        part:SetSize(9 - line * 2, 1)
+        part:SetPoint("TOP", b, "TOPRIGHT", -14, -10 - line)
+    end
+    b.title = label(b, "GameFontNormalSmall")
+    b.title:SetPoint("LEFT", b, "LEFT", RANK_BOX - ENTRY_WIDTH, 0)
+    b.title:SetText(L["Cargo"] .. ":")
+    return b
+end
+
+-- Notas que estão indo para o servidor: a caixa já mostra o texto novo enquanto ele não responde.
+local sentNotes = {}
+
+local function noteText(member, field) return sentNotes[member.guid .. field] or member[field] end
+
+local function saveNote(input)
+    local guid, field, text = input.guid, input.field, strtrim(input:GetText())
+    local member = ns.roster[guid]
+    if member and text ~= noteText(member, field) then
+        local key = guid .. field
+        sentNotes[key] = text
+        ns.call(C_GuildInfo.SetNote, guid, text, field == "note")
+        ns.confirmLater(guid, function(now)
+            if sentNotes[key] ~= text then return true end -- já mandou outra por cima
+            sentNotes[key] = nil
+            ns.refreshUI()
+            return not now or now[field] == text
+        end, (L["A nota de %s não mudou. O jogo não aceitou."]):format(member.name))
+    end
+    input:ClearFocus()
+end
+
+-- Nota da pessoa: quem pode mexer vê uma caixa e digita direto nela, os outros veem só o texto.
+local function noteField(entry, field)
+    local public = field == "note"
+    local input = CreateFrame("EditBox", nil, entry)
+    input.field = field
+    input:SetSize(ENTRY_WIDTH, 26)
+    input:SetFontObject("GameFontHighlightSmall")
+    input:SetTextInsets(8, 8, 0, 0)
+    input:SetAutoFocus(false)
+    input:SetMaxLetters(31)
+    box(input, 0.03, 0.03, 0.04, 1)
+    outline(input, 0.32, 0.32, 0.38, 1)
+    input.title = label(input, "GameFontNormalSmall")
+    input.title:SetPoint("BOTTOMLEFT", input, "TOPLEFT", 0, 4)
+    input.title:SetText((public and L["Nota"] or L["Nota de oficial"]) .. ":")
+    input.help = label(input, "GameFontDisableSmall", 160, "RIGHT")
+    input.help:SetPoint("BOTTOMRIGHT", input, "TOPRIGHT", 0, 4)
+    input.help:SetText(L["Enter salva, Esc cancela"])
+    input.help:Hide()
+    input.hint = label(input, "GameFontDisableSmall", ENTRY_WIDTH - 16)
+    input.hint:SetPoint("LEFT", input, "LEFT", 8, 0)
+    input.hint:SetText(public and GUILD_NOTE_EDITLABEL or GUILD_OFFICERNOTE_EDITLABEL)
+    input.readOnly = label(entry, "GameFontHighlightSmall", ENTRY_WIDTH)
+    function input.update()
+        input.hint:SetShown(not input.editing and input:GetText() == "")
+        input.help:SetShown(input.editing and true or false)
+    end
+    input:SetScript("OnTextChanged", input.update)
+    input:SetScript("OnEnterPressed", saveNote)
+    input:SetScript("OnEscapePressed", function() input:ClearFocus() end)
+    input:SetScript("OnEditFocusGained", function()
+        input.editing = true
+        input.update()
+    end)
+    -- saiu sem apertar Enter: volta a nota que vale
+    input:SetScript("OnEditFocusLost", function()
+        input.editing = nil
+        local member = ns.roster[input.guid]
+        input:SetText(member and noteText(member, field) or "")
+        input.update()
+    end)
+    return input
+end
+
+-- O que as duas fichas têm em comum.
 local function buildActions(entry)
     entry.whisper = button(entry, L["Sussurrar"], 128, 24, function() whisper((openEntry())) end)
     entry.invite = button(entry, L["Convidar pro grupo"], 128, 24, function() invite((openEntry())) end)
-    entry.manage = {
-        button(entry, L["Mudar cargo"], 128, 24, function(self) ns.openSecureMenu("rank", self) end),
-        button(entry, L["Editar notas"], 128, 24, function() ns.toggleNotes() end),
-        button(entry, L["Remover"], 128, 24, function(self) ns.openSecureMenu("remove", self) end),
-    }
+    entry.rankBox = rankSelect(entry)
+    entry.notes = { noteField(entry, "note"), noteField(entry, "officerNote") }
+    entry.remove = button(entry, L["Remover"], 128, 24, function(self) ns.openSecureMenu("remove", self) end)
 end
 
 local function buildDetail()
@@ -571,12 +657,7 @@ local function buildDetail()
 
     detail.name = label(detail, "GameFontNormalLarge")
     detail.line1 = label(detail, "GameFontHighlightSmall", 262)
-    detail.line2 = label(detail, "GameFontDisableSmall", 262)
-    detail.line1:SetPoint("TOPLEFT", detail, "TOPLEFT", 14, -52)
-    detail.line2:SetPoint("TOPLEFT", detail, "TOPLEFT", 14, -68)
-    detail.line3 = label(detail, "GameFontDisableSmall", 262)
-    detail.line3:SetPoint("TOPLEFT", detail, "TOPLEFT", 14, -84)
-
+    detail.line1:SetPoint("TOPLEFT", detail, "TOPLEFT", 14, -40)
     buildActions(detail)
 
     detail.profs = {}
@@ -629,7 +710,7 @@ local function buildCard()
     card.close = button(card, "X", 22, 22, function() ns.openCard(nil) end)
     card.close:SetPoint("TOPRIGHT", card, "TOPRIGHT", -8, -8)
     card.rows = {}
-    for index = 1, 5 do card.rows[index] = label(card, "GameFontHighlightSmall", 262) end
+    for index = 1, 3 do card.rows[index] = label(card, "GameFontHighlightSmall", 262) end
     buildActions(card)
     card.professions = button(card, L["Ver profissões"], 128, 24, function() selectMember(state.card) end)
     card.professions.bg:SetColorTexture(0.36, 0.29, 0.08, 1)
@@ -863,7 +944,7 @@ local function permissions(member)
 end
 
 -- Pede a lista de novo e avisa se o jogo não aceitou a mudança.
-local function confirmLater(guid, done, failed)
+function ns.confirmLater(guid, done, failed)
     C_Timer.After(1, ns.refreshFromServer)
     C_Timer.After(12, function()
         ns.rebuildRoster()
@@ -928,7 +1009,7 @@ local CONFIRM = {
         return (L["Remover %s da guild?"]):format(member.name), L["Sim, remover da guild"],
             (SLASH_GUILD_UNINVITE1 or "/gremove") .. " " .. member.target,
             function()
-                confirmLater(member.guid, function(now) return now == nil end, (L["%s continua na guild. O jogo não aceitou a remoção."]):format(member.name))
+                ns.confirmLater(member.guid, function(now) return now == nil end, (L["%s continua na guild. O jogo não aceitou a remoção."]):format(member.name))
             end
     end,
     leader = function(member)
@@ -967,7 +1048,6 @@ function ns.openSecureMenu(kind, opener)
     if menu:IsShown() and menu.kind == kind then menu:Hide() return end
     local can, guid, name = permissions(member), member.guid, member.name
     menu.kind, menu.guid, menu.opener = kind, guid, opener
-    window.notesBox:Hide()
     for _, row in ipairs(menu.rows) do
         row:SetAttribute("type", nil)
         row:SetAttribute("macrotext", nil)
@@ -977,20 +1057,19 @@ function ns.openSecureMenu(kind, opener)
 
     local count = 0
     if kind == "rank" then
-        menu.title:SetText((L["Cargo de %s"]):format(name))
         local current = member.rankIndex + 1
         for _, rank in ipairs(can.ranks) do
             if count == MENU_ROWS then break end
             count = count + 1
             local isCurrent = rank.order == current
             local macro = not isCurrent and rank.allowed and rankMacro(member.target, current, rank.order) or nil
-            local row = setSecureRow(count, isCurrent and rank.name .. L[" (atual)"] or rank.name, macro, function()
-                confirmLater(guid, function(now) return not now or now.rankIndex + 1 == rank.order end,
+            local row = setSecureRow(count, rank.name, macro, function()
+                ns.confirmLater(guid, function(now) return not now or now.rankIndex + 1 == rank.order end,
                     (L["O cargo de %s não chegou em %s. Confira na ficha e tente de novo."]):format(name, rank.name))
             end)
             row.bg:SetColorTexture(1, isCurrent and 0.82 or 1, isCurrent and 0 or 1, isCurrent and 0.18 or 0.05)
-            local shade = (isCurrent or rank.allowed) and 1 or 0.5
-            row.text:SetTextColor(shade, shade, shade)
+            local shade = rank.allowed and 1 or 0.5
+            row.text:SetTextColor(shade, isCurrent and GOLD[2] or shade, isCurrent and GOLD[3] or shade)
         end
     else
         local title, text, macro, after = CONFIRM[kind](member)
@@ -1002,19 +1081,26 @@ function ns.openSecureMenu(kind, opener)
     end
     if count == 0 then return end
 
-    local top = 20 + menu.title:GetStringHeight()
+    -- a lista de cargos fica colada na caixa e com a largura dela; as perguntas têm título e "Cancelar"
+    local list = kind == "rank"
+    local width, inset = list and RANK_BOX or 230, list and 2 or 12
+    local top = list and inset or 20 + menu.title:GetStringHeight()
     for index = 1, count do
-        menu.rows[index]:ClearAllPoints()
-        menu.rows[index]:SetPoint("TOPLEFT", menu, "TOPLEFT", 12, -top - (index - 1) * 26)
+        local row = menu.rows[index]
+        row:SetWidth(width - inset * 2)
+        row:ClearAllPoints()
+        row:SetPoint("TOPLEFT", menu, "TOPLEFT", inset, -top)
+        top = top + (list and 24 or 26)
     end
-    top = top + count * 26
+    menu.title:SetShown(not list)
+    menu.cancel:SetShown(not list)
     menu.cancel:ClearAllPoints()
-    menu.cancel:SetPoint("TOPLEFT", menu, "TOPLEFT", 12, -top)
+    menu.cancel:SetPoint("TOPLEFT", menu, "TOPLEFT", inset, -top)
     menu:SetScale(window:GetScale())
-    menu:SetSize(230, top + 34)
+    menu:SetSize(width, list and top + inset or top + 34)
     menu:ClearAllPoints()
     -- posição fixa na tela, sem prender na janela
-    menu:SetPoint("TOPRIGHT", UIParent, "BOTTOMLEFT", entry:GetRight() - 14, opener:GetTop() - 28)
+    menu:SetPoint("TOPRIGHT", UIParent, "BOTTOMLEFT", entry:GetRight() - 14, opener:GetTop() - (list and 23 or 28))
     menu:Show()
 end
 
@@ -1093,84 +1179,6 @@ local function buildCopyName()
     frame.input:SetPoint("RIGHT", frame, "RIGHT", -12, 0)
     frame.input:SetScript("OnHide", function() frame:Hide() end)
     window.copyName = frame
-end
-
-local NOTE_LETTERS = 31
-
-local function saveNotes()
-    local notes = window.notesBox
-    local member = ns.roster[notes.guid]
-    if not member then notes:Hide() return end
-    for _, input in ipairs(notes.inputs) do
-        local text = strtrim(input:GetText())
-        if input:IsShown() and text ~= member[input.field] then
-            local field = input.field
-            ns.call(C_GuildInfo.SetNote, member.guid, text, field == "note")
-            confirmLater(member.guid, function(now) return not now or now[field] == text end,
-                (L["A nota de %s não mudou. O jogo não aceitou."]):format(member.name))
-        end
-    end
-    notes:Hide()
-end
-
-local function buildNotes()
-    local notes = CreateFrame("Frame", nil, window)
-    notes:Hide()
-    notes:SetFrameLevel(window:GetFrameLevel() + 50)
-    notes:EnableMouse(true)
-    box(notes, 0.08, 0.08, 0.11, 0.98)
-    outline(notes, 0.35, 0.30, 0.12, 1)
-    notes.title = label(notes, "GameFontNormalSmall", 230)
-    notes.title:SetPoint("TOPLEFT", notes, "TOPLEFT", 12, -14)
-    notes.close = button(notes, "X", 22, 22, function() notes:Hide() end)
-    notes.close:SetPoint("TOPRIGHT", notes, "TOPRIGHT", -8, -8)
-    notes.inputs = {}
-    for index, field in ipairs({ "note", "officerNote" }) do
-        local input = CreateFrame("EditBox", nil, notes)
-        input.field = field
-        input:SetSize(262, 26)
-        input:SetFontObject("GameFontHighlight")
-        input:SetTextInsets(8, 8, 0, 0)
-        input:SetAutoFocus(false)
-        input:SetMaxLetters(NOTE_LETTERS)
-        box(input, 0.03, 0.03, 0.04, 1)
-        outline(input, 0.32, 0.32, 0.38, 1)
-        input.title = label(input, "GameFontDisableSmall")
-        input.title:SetPoint("BOTTOMLEFT", input, "TOPLEFT", 0, 4)
-        input.title:SetText(index == 1 and L["Nota pública"] or L["Nota de oficial"])
-        input:SetScript("OnEnterPressed", saveNotes)
-        input:SetScript("OnEscapePressed", function() notes:Hide() end)
-        notes.inputs[index] = input
-    end
-    notes.save = button(notes, L["Salvar"], 262, 26, saveNotes)
-    notes.save:SetPoint("BOTTOM", notes, "BOTTOM", 0, 12)
-    window.notesBox = notes
-end
-
-function ns.toggleNotes()
-    local notes, member, entry = window.notesBox, openEntry()
-    if notes:IsShown() or not member then notes:Hide() return end
-    ns.closeSecureMenu()
-    local can, y = permissions(member), 56
-    notes.guid = member.guid
-    notes.title:SetText((L["Notas de %s"]):format(member.name))
-    for _, input in ipairs(notes.inputs) do
-        local shown = input.field == "note" and can.publicNote or input.field == "officerNote" and can.officerNote
-        input:SetShown(shown)
-        if shown then
-            input:ClearAllPoints()
-            input:SetPoint("TOPLEFT", notes, "TOPLEFT", 12, -y)
-            input:SetText(member[input.field])
-            y = y + 50
-        end
-    end
-    notes:SetSize(286, y + 24)
-    notes:ClearAllPoints()
-    notes:SetPoint("TOPRIGHT", entry, "TOPRIGHT", -2, -entry.actionsEnd)
-    notes:Show()
-    for _, input in ipairs(notes.inputs) do
-        if input:IsShown() then input:SetFocus() break end
-    end
 end
 
 -- Convite para a guild. No Forever o nome pode ter duas palavras, e o jogo recebe ele inteiro, com o espaço.
@@ -1291,7 +1299,6 @@ local function build()
     window.shopButton = button(window, "", 150, 26, function() ns.toggleShop() end)
     window.shopButton:SetPoint("BOTTOMRIGHT", window, "BOTTOMRIGHT", -12, 9)
     buildInvite()
-    buildNotes()
     buildCopyName()
     window.footer = label(window, "GameFontDisableSmall", 680)
     window.footer:SetPoint("BOTTOMLEFT", window, "BOTTOMLEFT", 16, 14)
@@ -1308,7 +1315,6 @@ local function build()
         window.card:Hide()
         window.recipePanel:Hide()
         window.inviteBox:Hide()
-        window.notesBox:Hide()
         window.copyName:Hide()
         ns.closeSecureMenu()
         ns.guildWindowClosed()
@@ -1350,10 +1356,8 @@ end
 
 -- Grade de duas colunas com os botões que valem para esta pessoa. Se sobrar um sozinho na última
 -- linha, ele ocupa a largura toda. Devolve onde a grade termina.
-local ENTRY_WIDTH, BUTTON_GAP = 262, 6
-
-local function placeActions(entry, member, y)
-    local other, can = member.guid ~= ns.me, permissions(member)
+local function placeActions(entry, member, can, y)
+    local other = member.guid ~= ns.me
     local shown = {}
     local function add(b, visible)
         if not b then return end
@@ -1362,9 +1366,7 @@ local function placeActions(entry, member, y)
     end
     add(entry.whisper, other)
     add(entry.invite, other)
-    add(entry.manage[1], #can.ranks > 0)
-    add(entry.manage[2], can.publicNote or can.officerNote)
-    add(entry.manage[3], can.remove)
+    add(entry.remove, can.remove)
     add(entry.professions, true)
 
     local half = (ENTRY_WIDTH - BUTTON_GAP) / 2
@@ -1375,8 +1377,43 @@ local function placeActions(entry, member, y)
         b:SetPoint("TOPLEFT", entry, "TOPLEFT", 14 + (right and half + BUTTON_GAP or 0), -y)
         if right or index == #shown then y = y + 24 + BUTTON_GAP end
     end
-    entry.actionsEnd = y + 6
-    return entry.actionsEnd
+    return y + 6
+end
+
+-- Quem pode mudar o cargo vê a caixa de seleção. Devolve onde ela termina, ou nil se não aparece.
+local function placeRank(entry, member, can, y)
+    local shown = #can.ranks > 0
+    entry.rankBox:SetShown(shown)
+    if not shown then return nil end
+    entry.rankBox.text:SetText(member.rank)
+    entry.rankBox:ClearAllPoints()
+    entry.rankBox:SetPoint("TOPLEFT", entry, "TOPLEFT", 14 + ENTRY_WIDTH - RANK_BOX, -y)
+    return y + 24
+end
+
+local function placeNotes(entry, member, can, y)
+    for _, input in ipairs(entry.notes) do
+        local text = noteText(member, input.field)
+        local editable = input.field == "note" and can.publicNote or input.field == "officerNote" and can.officerNote
+        -- a lista da guild chega o tempo todo: não mexe na caixa em que a pessoa está digitando
+        if input.guid ~= member.guid or not editable then input:ClearFocus() end
+        input.guid = member.guid
+        input:SetShown(editable and true or false)
+        input.readOnly:SetShown(not editable and text ~= "")
+        if editable then
+            if not input.editing then input:SetText(text) end
+            input.update()
+            input:ClearAllPoints()
+            input:SetPoint("TOPLEFT", entry, "TOPLEFT", 14, -y - 16)
+            y = y + 48
+        elseif text ~= "" then
+            input.readOnly:SetText("|cffffd100" .. input.title:GetText() .. "|r " .. text)
+            input.readOnly:ClearAllPoints()
+            input.readOnly:SetPoint("TOPLEFT", entry, "TOPLEFT", 14, -y)
+            y = y + 18
+        end
+    end
+    return y
 end
 
 local function drawCard(member)
@@ -1388,12 +1425,14 @@ local function drawCard(member)
         { L["Zona"], member.zone },
         { L["Cargo"], member.rank },
         { L["Visto"], member.online and "Online" or ago(member.away) },
-        { L["Nota"], member.note },
-        { L["Nota de oficial"], member.officerNote },
     }
-    local y = 66
+    local can, y = permissions(member), 66
     for index, row in ipairs(card.rows) do
         local text = lines[index][2]
+        if index == 2 then
+            local after = placeRank(card, member, can, y - 2)
+            if after then text, y = "", after + 6 end
+        end
         row:SetShown(text ~= "")
         if text ~= "" then
             row:SetText("|cffffd100" .. lines[index][1] .. ":|r " .. text)
@@ -1402,7 +1441,8 @@ local function drawCard(member)
             y = y + 18
         end
     end
-    card:SetHeight(placeActions(card, member, y + 8) + 2)
+    y = placeNotes(card, member, can, y + 2)
+    card:SetHeight(placeActions(card, member, can, y + 6) + 2)
 end
 
 local function drawMember(detail, member, profs, selected, learned)
@@ -1411,11 +1451,13 @@ local function drawMember(detail, member, profs, selected, learned)
     detail.name:SetWidth(262)
     detail.name:SetText(member.name)
     detail.name:SetTextColor(classColor(member.class))
-    detail.line1:SetText((L["Nível %d · %s · %s"]):format(member.level, member.rank, member.online and member.zone or ago(member.away)))
-    detail.line2:SetText(member.note ~= "" and (L["Nota: "] .. member.note) or L["Sem nota"])
-    detail.line3:SetText(member.officerNote ~= "" and (L["Nota de oficial: "] .. member.officerNote) or "")
+    local can, where = permissions(member), member.online and member.zone or ago(member.away)
+    detail.line1:SetText(#can.ranks > 0 and (L["Nível %d · %s"]):format(member.level, where)
+        or (L["Nível %d · %s · %s"]):format(member.level, member.rank, where))
 
-    local y = placeActions(detail, member, member.officerNote ~= "" and 104 or 88)
+    local afterRank = placeRank(detail, member, can, 60)
+    local y = placeNotes(detail, member, can, afterRank and afterRank + 6 or 62)
+    y = placeActions(detail, member, can, y + 6)
 
     for slot, b in ipairs(detail.profs) do
         local prof = profs[slot]
@@ -1599,13 +1641,10 @@ end
 
 local function drawDetail(member, profs, selected, learned)
     local detail = window.detail
-    for _, part in ipairs({ detail.whisper, detail.invite, detail.section, detail.note, detail.hint }) do part:Hide() end
+    for _, part in ipairs({ detail.whisper, detail.invite, detail.rankBox, detail.remove, detail.notes[1], detail.notes[2], detail.notes[1].readOnly, detail.notes[2].readOnly, detail.section, detail.note, detail.hint }) do part:Hide() end
     for _, row in ipairs(detail.profs) do row:Hide() end
     detail.name:SetText("")
     detail.line1:SetText("")
-    detail.line2:SetText("")
-    detail.line3:SetText("")
-    for _, b in ipairs(detail.manage) do b:Hide() end
     if member then drawMember(detail, member, profs, selected, learned)
     else
         detail.hint:SetText(state.tab == "recipes" and L["Clique numa receita para ver o que é preciso e quem faz."]
@@ -1648,11 +1687,10 @@ function ns.refreshUI(resetScroll)
 
     local member, profs, selected, learned
     if state.tab ~= "chat" then member, profs, selected, learned = selection() end
-    -- menu e notas abertos são de uma pessoa só: trocou de pessoa ou de aba, fecham
+    -- o menu aberto é de uma pessoa só: trocou de pessoa ou de aba, fecha
     local open = openEntry()
     local guid = open and open.guid
     if secureMenu and secureMenu.guid ~= guid then ns.closeSecureMenu() end
-    if window.notesBox.guid ~= guid then window.notesBox:Hide() end
     for _, column in ipairs(window.columns) do column:SetShown(state.tab == "members") end
     window.footer:SetText((state.tab == "chat" and L["Clique num nome: ver a ficha.   Clique direito: mais opções."]
         or L["Clique direito num nome: mais opções.   Shift+clique numa receita: linkar no chat."])
