@@ -2,7 +2,7 @@
 local ADDON, ns = ...
 local L = ns.L
 
-ns.VERSION = "0.11.5"
+ns.VERSION = "0.11.6"
 ns.roster = {}      -- guid -> membro
 ns.order = {}       -- lista de guids
 ns.nameToGuid = {}
@@ -781,7 +781,11 @@ end
 function handlers.ITEM_DATA_LOAD_RESULT()
     if (ns.window and ns.window:IsShown()) or (ns.shop and ns.shop:IsShown()) then ns.debounce("items", 0.5, ns.changed) end
 end
-function handlers.CHAT_MSG_SYSTEM(...) ns.onSystemMessage(...) end
+function handlers.CHAT_MSG_SYSTEM(text, ...)
+    ns.onSystemMessage(text, ...)
+    text = plain(text)
+    if type(text) == "string" then ns.rankMessage(text) end
+end
 function handlers.GUILD_MOTD() ns.debounce("motd", 0.3, ns.changed) end
 function handlers.CHAT_MSG_GUILD(...) ns.onGuildChat(...) end
 function handlers.CLUB_MESSAGE_HISTORY_RECEIVED(clubId, streamId) ns.onChatHistory(clubId, streamId) end

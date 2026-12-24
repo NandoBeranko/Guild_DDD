@@ -971,57 +971,44 @@ local function rankMacro(name, up)
     return (up and (SLASH_GUILD_PROMOTE1 or "/gpromote") or (SLASH_GUILD_DEMOTE1 or "/gdemote")) .. " " .. name
 end
 
--- Troca pedida que o servidor ainda não confirmou: a caixa espera, para não mandar de novo.
-local RANK_WAIT = 12
+-- Troca pedida que a lista da guild ainda não mostra. O comando conta a partir do cargo que o jogo
+-- conhece, então clicar de novo antes disso repetiria a mesma troca: tudo espera a lista mudar.
+local RANK_WAIT, RANK_LIMIT = 20, 60
 local rankTry = {}
 
 local function waitingRank(member)
     local try = rankTry[member.guid]
-    if try and try.from == member.rankIndex and GetTime() - try.at < RANK_WAIT then return try.name end
-    rankTry[member.guid] = nil
+    return try and try.from == member.rankIndex and try or nil
 end
 
-local function originalOpen() return CommunitiesFrame and CommunitiesFrame:IsShown() and true or false end
-
--- Pular vários cargos de uma vez só a janela original consegue. Este aviso fica embaixo dela dizendo
--- o que fazer, e some quando o cargo muda ou a janela fecha.
-local guide
-
-local function showGuide(member, rank)
-    local guid, text = member.guid, (L["Clique em %s na lista e escolha o cargo %s. Por aqui a troca vai direto, com uma mensagem só."]):format(member.name, rank.name)
-    window:Hide()
-    if not guide then
-        guide = CreateFrame("Frame", nil, UIParent)
-        guide:Hide()
-        guide:SetFrameStrata("DIALOG")
-        guide:SetSize(420, 52)
-        box(guide, 0.08, 0.08, 0.11, 0.98)
-        outline(guide, GOLD[1], GOLD[2], GOLD[3], 0.7)
-        guide.text = label(guide, "GameFontHighlight", 392, "CENTER")
-        guide.text:SetWordWrap(true)
-        guide.text:SetPoint("CENTER", guide, "CENTER", 0, 0)
-        ns.guide = guide
-    end
-    local token = {}
-    guide.token = token
+local function trackRank(member, rank)
+    local guid, name = member.guid, member.name
+    local try = { from = member.rankIndex, name = rank.name, order = rank.order, member = name, at = GetTime() }
+    rankTry[guid] = try
     local function check()
-        if guide.token ~= token then return end
-        local now = ns.roster[guid]
-        if not originalOpen() or not now or now.rankIndex + 1 == rank.order then
-            guide:Hide()
+        if rankTry[guid] ~= try then return end
+        ns.rebuildRoster()
+        local now, waited = ns.roster[guid], GetTime() - try.at
+        if not now or now.rankIndex ~= try.from then
+            rankTry[guid] = nil
+        elseif waited >= (try.seen and RANK_LIMIT or RANK_WAIT) then
+            rankTry[guid] = nil
+            if not try.seen then ns.print((L["%s ficou como %s, e não %s. O jogo não aplicou a troca."]):format(name, now.rank, rank.name)) end
+        else
+            if C_GuildInfo and C_GuildInfo.GuildRoster then ns.call(C_GuildInfo.GuildRoster) end
+            C_Timer.After(1.5, check)
             return
         end
-        C_Timer.After(0.5, check)
+        ns.refreshUI()
     end
-    C_Timer.After(0.2, function()
-        if guide.token ~= token then return end
-        if not originalOpen() then ns.print(text) return end
-        guide.text:SetText(text)
-        guide:ClearAllPoints()
-        guide:SetPoint("TOP", CommunitiesFrame, "BOTTOM", 0, -8)
-        guide:Show()
-        check()
-    end)
+    C_Timer.After(0.5, check)
+end
+
+-- A mensagem do jogo diz que a troca valeu, mesmo que a lista demore a chegar.
+function ns.rankMessage(text)
+    for _, try in pairs(rankTry) do
+        if text:find(try.member, 1, true) and text:find(try.name, 1, true) then try.seen = true end
+    end
 end
 
 function ns.closeSecureMenu()
@@ -1061,7 +1048,7 @@ local function buildSecureMenu()
     end
     menu.cancel = button(menu, L["Cancelar"], 206, 24, ns.closeSecureMenu)
     menu:SetScript("OnEvent", function()
-        if menu:IsShown() and not menu:IsMouseOver() and not menu.opener:IsMouseOver() then ns.closeSecureMenu() end
+        if menu:IsShown() and menu.kind ~= "step" and not menu:IsMouseOver() and not menu.opener:IsMouseOver() then ns.closeSecureMenu() end
     end)
     menu:RegisterEvent("GLOBAL_MOUSE_DOWN")
     secureMenu, ns.secureMenu = menu, menu
@@ -1089,11 +1076,11 @@ local CONFIRM = {
     end,
 }
 
--- Sem comando a linha não clica; com `false` ela clica e só faz o `after`.
+-- Sem comando a linha não clica.
 local function setSecureRow(index, text, macro, after, side)
     local row = secureMenu.rows[index]
     row:SetAttribute("type", macro and "macro" or nil)
-    row:SetAttribute("macrotext", macro or nil)
+    row:SetAttribute("macrotext", macro)
     row.after = after
     row.text:SetText(text)
     row.text:SetWidth(side and 104 or 176)
@@ -1103,7 +1090,12 @@ local function setSecureRow(index, text, macro, after, side)
     return row
 end
 
-function ns.openSecureMenu(kind, opener)
+-- `goal` é o cargo escolhido na lista; "step" é o quadro que leva até ele, um cargo por clique.
+local function stepState(member)
+    return member.rankIndex .. (waitingRank(member) and "+" or "")
+end
+
+function ns.openSecureMenu(kind, opener, goal)
     local member, entry = openEntry()
     if not member then return end
     if InCombatLockdown() then
@@ -1112,9 +1104,10 @@ function ns.openSecureMenu(kind, opener)
     end
     if not secureMenu then buildSecureMenu() end
     local menu = secureMenu
-    if menu:IsShown() and menu.kind == kind then menu:Hide() return end
+    if menu:IsShown() and menu.kind == kind and kind ~= "step" then menu:Hide() return end
     local can, guid, name = permissions(member), member.guid, member.name
-    menu.kind, menu.guid, menu.opener = kind, guid, opener
+    menu.kind, menu.guid, menu.opener, menu.goal, menu.state = kind, guid, opener, goal, stepState(member)
+    menu.cancel.text:SetText(kind == "step" and L["Parar aqui"] or L["Cancelar"])
     for _, row in ipairs(menu.rows) do
         row:SetAttribute("type", nil)
         row:SetAttribute("macrotext", nil)
@@ -1122,36 +1115,53 @@ function ns.openSecureMenu(kind, opener)
         row:Hide()
     end
 
-    local count = 0
+    local count, current = 0, member.rankIndex + 1
+    -- o cargo vizinho na direção de `target`, se o caminho inteiro até lá é permitido
+    local function nextRank(target)
+        local way, byOrder = target > current and 1 or -1, {}
+        for _, rank in ipairs(can.ranks) do byOrder[rank.order] = rank end
+        for order = current + way, target, way do
+            if not (byOrder[order] and byOrder[order].allowed) then return nil end
+        end
+        return byOrder[current + way]
+    end
+    local function stepTo(rank, target)
+        return rankMacro(member.target, rank.order < current), function()
+            trackRank(member, rank)
+            ns.refreshUI()
+            if target.order ~= rank.order then ns.openSecureMenu("step", opener, target) end
+        end
+    end
+
     if kind == "rank" then
-        local current = member.rankIndex + 1
         for _, rank in ipairs(can.ranks) do
             if count == MENU_ROWS then break end
             count = count + 1
             local isCurrent = rank.order == current
-            local near = math.abs(rank.order - current) == 1
-            local macro, after, side
-            if isCurrent or not rank.allowed then
-                macro = nil
-            elseif near then
-                macro = rankMacro(member.target, rank.order < current)
-                after = function()
-                    rankTry[guid] = { from = member.rankIndex, name = rank.name, at = GetTime() }
-                    ns.refreshUI()
-                    ns.confirmLater(guid, function(now) return not now or now.rankIndex + 1 == rank.order end,
-                        function(now) return (L["%s ficou como %s, e não %s. O jogo não aplicou a troca."]):format(name, now.rank, rank.name) end, "rank")
-                end
-            else
-                -- se a original já está aberta, o clique no botão do jogo fecharia ela
-                macro = not originalOpen() and OPEN_ORIGINAL
-                after = function() showGuide(member, rank) end
-                side = L["janela original"]
-            end
-            local row = setSecureRow(count, rank.name, macro, after, side)
+            local step = not isCurrent and nextRank(rank.order)
+            local macro, after
+            if step then macro, after = stepTo(step, rank) end
+            local clicks = math.abs(rank.order - current)
+            local row = setSecureRow(count, rank.name, macro, after, step and clicks > 1 and (L["%d cliques"]):format(clicks) or nil)
             row.bg:SetColorTexture(1, isCurrent and 0.82 or 1, isCurrent and 0 or 1, isCurrent and 0.18 or 0.05)
-            local shade = rank.allowed and 1 or 0.5
+            local shade = (isCurrent or step) and 1 or 0.5
             row.text:SetTextColor(shade, isCurrent and GOLD[2] or shade, isCurrent and GOLD[3] or shade)
         end
+    elseif kind == "step" then
+        local waiting, step = waitingRank(member), nextRank(goal.order)
+        local left = math.abs(goal.order - (waiting and waiting.order or current))
+        if left == 0 or not (waiting or step) then menu:Hide() return end
+        menu.title:SetText((left == 1 and L["%s até %s: falta 1 clique."] or L["%s até %s: faltam %d cliques."]):format(name, goal.name, left))
+        count = 1
+        local row
+        if waiting then
+            row = setSecureRow(1, (L["Mudando para %s..."]):format(waiting.name))
+        else
+            row = setSecureRow(1, (step.order < current and L["Subir para %s"] or L["Descer para %s"]):format(step.name), stepTo(step, goal))
+        end
+        row.bg:SetColorTexture(0.36, 0.29, 0.08, waiting and 0.4 or 1)
+        local shade = waiting and 0.6 or 1
+        row.text:SetTextColor(shade, shade, shade)
     else
         local title, text, macro, after = CONFIRM[kind](member)
         menu.title:SetText(title)
@@ -1467,7 +1477,7 @@ local function placeRank(entry, member, can, y)
     entry.rankBox:SetShown(shown)
     if not shown then return nil end
     local waiting = waitingRank(member)
-    entry.rankBox.text:SetText(waiting and waiting .. "..." or member.rank)
+    entry.rankBox.text:SetText(waiting and waiting.name .. "..." or member.rank)
     entry.rankBox:SetEnabled(not waiting)
     entry.rankBox:ClearAllPoints()
     entry.rankBox:SetPoint("TOPLEFT", entry, "TOPLEFT", 14 + ENTRY_WIDTH - RANK_BOX, -y)
@@ -1774,6 +1784,11 @@ function ns.refreshUI(resetScroll)
     local open = openEntry()
     local guid = open and open.guid
     if secureMenu and secureMenu.guid ~= guid then ns.closeSecureMenu() end
+    -- só refaz quando algo mudou, para não atrapalhar um clique no meio
+    if secureMenu and secureMenu:IsShown() and secureMenu.kind == "step" and not InCombatLockdown()
+        and secureMenu.state ~= stepState(open) then
+        ns.openSecureMenu("step", secureMenu.opener, secureMenu.goal)
+    end
     for _, column in ipairs(window.columns) do column:SetShown(state.tab == "members") end
     window.footer:SetText((state.tab == "chat" and L["Clique num nome: ver a ficha.   Clique direito: mais opções."]
         or L["Clique direito num nome: mais opções.   Shift+clique numa receita: linkar no chat."])

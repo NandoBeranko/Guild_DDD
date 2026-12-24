@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.6
+
+- Picking a rank several steps away no longer opens the original guild window. A small box shows the next rank and how many clicks are left.
+- The next click waits until the guild list shows the new rank, so a promotion is never sent twice.
+
 ## 0.11.5
 
 - Changing a rank no longer repeats the promotion message in chat. Each click sends one change, to the next rank up or down.
