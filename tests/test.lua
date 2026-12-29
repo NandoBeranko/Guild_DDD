@@ -230,22 +230,39 @@ local quiet=M.sent for _=1,10 do K.fire("SPELLS_CHANGED") M.run(two,20) end ok(M
 known[A.ns.catalogOf(164).list[1]]=true K.fire("NEW_RECIPE_LEARNED",1) M.run(two,60) ok(#P.ns.record(G(1)).profs[164].r==#ids+1,"receita nova chega sozinha")
 K.open{id=164,skill=200,ids={smith[1],smith[2]}} M.run(two,60) local all2=#K.ns.char.profs[164].r ok(all2>=#ids+1 and all2<=#ids+3,"janela só acrescenta") quiet=M.sent for _=1,5 do K.fire("TRADE_SKILL_LIST_UPDATE") M.run(two,10) end ok(M.sent==quiet,"janela aberta não repete aviso")
 K.SlashCmdList.GUILDFOLK("status") local line for _,l in ipairs(K.out) do if l:find("recipes: ",1,true) or l:find("receitas: ",1,true) then line=l end end ok(line and line:find(tostring(all2),1,true),"status conta as receitas") print(line)
--- aba dos bosses
+-- aba Raid: resumo da luta
 do local g=w.guide w:Show() w.tabs[4]:Click() local list,page,o=g.list,g.page,A.ns.db.options
-ok(g:IsShown() and not w.chat:IsShown() and not w.side:IsShown() and not w.detail:IsShown() and not w.search:IsShown() and not w.onlineButton:IsShown(),"só a aba dos bosses")
-ok(#list.items==26,"3 raids e 23 bosses: "..#list.items) ok(g.name.text=="Bandalar" and page.parts[2].title.text=="Tank" and page.parts[3].title.text=="Cura","abre no primeiro") render(M,A,arg[3].."/bosses.html")
+ok(w.tabs[4].text.text=="Raid","nome da aba")
+ok(g:IsShown() and not w.chat:IsShown() and not w.side:IsShown() and not w.detail:IsShown() and not w.search:IsShown() and not w.onlineButton:IsShown(),"só a aba Raid")
+ok(#list.items==26,"3 raids e 23 bosses: "..#list.items) ok(g.name.text=="Bandalar" and page.parts[2].title.text=="Tank" and page.parts[3].title.text=="Cura" and page:IsShown() and not g.drops:IsShown(),"abre no resumo do primeiro") render(M,A,arg[3].."/raid.html")
+ok(g.info.text=="Hyjal Summit · 20 jogadores" and not g.lang,"sem data de revisão e sem botão de idioma")
 local urls,count={},0 for _,raid in ipairs(A.ns.RAIDS) do for _,b in ipairs(raid.bosses) do count=count+1 ok(not urls[b.url] and b.url:find"^[%l%-]+/[%l]*/?$","link "..b.url) urls[b.url]=true
  for _,k in ipairs{"tank","heal","dps","alt"} do ok(type(b.pt[k])==type(b.en[k]) and (not b.pt[k] or #b.pt[k]==#b.en[k]),b.key.." igual nos dois idiomas: "..k) end ok(b.pt.sum and b.en.sum and b.pt.tank and b.pt.heal and b.pt.dps,b.key.." completo")
- for _,lang in ipairs{"pt","en"} do o.guide.boss,o.guide.lang=b.key,lang A.ns.drawGuide() ok(page.last>=0 and page.body.h>100,"desenha "..b.key) end end end ok(count==23,"23 bosses")
-o.guide.boss,o.guide.lang="bandalar",nil A.ns.drawGuide()
+ o.guide.boss=b.key A.ns.drawGuide() ok(page.last>=0 and page.body.h>100,"desenha "..b.key) end end ok(count==23,"23 bosses")
+o.guide.boss="bandalar" A.ns.drawGuide()
 list.rows[1]:Click() ok(#list.items==13 and o.guide.closed["raid:hyjal"] and g.name.text=="Bandalar","raid minimizada, luta continua aberta") list.rows[1]:Click() ok(#list.items==26,"raid aberta")
 local h=page.body.h page.parts[2]:Click() ok(page.body.h<h and not page.parts[2].lines[1]:IsShown() and page.parts[2].sign.text=="+","parte minimizada") list.rows[3]:Click() ok(g.name.text=="Ancient of Decay" and page.parts[2].sign.text=="+","vale para todos os bosses") page.parts[2]:Click()
-g.lang:Click() ok(page.parts[3].title.text=="Healing" and o.guide.lang=="en" and g.lang.text.text=="Português","troca o idioma do guia") g.lang:Click() ok(page.parts[3].title.text=="Cura","volta")
-g.video:Click() ok(page.copy:IsShown() and page.copy:GetText()=="https://wowfguides.com/hyjal-summit/ancientofdecay/" and not g.video:IsShown(),"link do vídeo") page.copy:Hide() ok(g.video:IsShown() and g.lang:IsShown(),"botões voltam")
-o.guide.boss="council" A.ns.drawGuide() ok(page.last>0 and page.bar:IsShown(),"texto longo rola") page.scripts.OnMouseWheel(page,-1) ok(page.scroll==math.min(40,page.last),"roda do mouse") render(M,A,arg[3].."/bosses2.html")
-for i,row in ipairs(list.items) do if row.boss and row.boss.key=="council" then list.offset=0 list:Draw() list.rows[i]:Click() break end end ok(o.guide.boss==false and g.hint:IsShown() and not page:IsShown() and not g.video:IsShown(),"clicar no boss aberto minimiza") w:Hide() w:Show() ok(g.hint:IsShown(),"continua minimizado")
+g.video:Click() ok(page.copy:IsShown() and page.copy:GetText()=="https://wowfguides.com/hyjal-summit/ancientofdecay/" and not g.video:IsShown(),"link do vídeo") page.copy:Hide() ok(g.video:IsShown(),"botão volta")
+o.guide.boss="council" A.ns.drawGuide() ok(page.last>0 and page.bar:IsShown(),"texto longo rola") page.scripts.OnMouseWheel(page,-1) ok(page.scroll==math.min(40,page.last),"roda do mouse")
+-- loot
+local d=g.drops local function F(key) for _,b in ipairs(d.buttons) do if b.filter.key==key then return b end end end
+g.video:Click() g.views[2]:Click() ok(o.guide.view=="loot" and d:IsShown() and not page:IsShown() and not page.bar:IsShown() and not page.copy:IsShown() and not g.video:IsShown(),"abre o loot")
+local bosses=0 for key,rows in pairs(A.ns.bossLoot) do bosses=bosses+1 o.guide.boss=key A.ns.drawGuide() local seen={} for _,r in ipairs(rows) do ok(not seen[r[1]],"repetido "..r[1]) seen[r[1]]=true end
+ local n=key=="onyxia" and #rows-1 or #rows ok(#d.list.items==n and n>=10,"loot de "..key) for _,item in ipairs(d.list.items) do ok(next(item.kinds),"sem filtro: "..item.english) end end ok(bosses==23,"loot dos 23")
+for _,raid in ipairs(A.ns.RAIDS) do for _,b in ipairs(raid.bosses) do ok(A.ns.bossLoot[b.key],"sem loot: "..b.key) end end
+o.guide.boss="onyxia" A.ns.drawGuide() local heads=0 for _,i in ipairs(d.list.items) do if i.english=="Head of Onyxia" then heads=heads+1 ok(i.id==18422,"cabeça da Horda") end end ok(heads==1,"uma cabeça só")
+o.guide.boss="bandalar" A.ns.drawGuide() ok(g.info.text=="Hyjal Summit · 20 jogadores · 19 itens" and d.clear.bg.color[1]==0.36,"sem filtro mostra tudo")
+F"plate":Click() ok(#d.list.items==3 and o.guide.loot.plate and d.clear.bg.color[1]==0.17,"placas: "..#d.list.items) F"twohand":Click() ok(#d.list.items==4,"placas e duas mãos se somam: "..#d.list.items) ok(list.rows[2].count.text==4 and list.rows[2].count:IsShown(),"conta por boss na lista")
+list.rows[3]:Click() ok(g.name.text=="Ancient of Decay" and #d.list.items>0 and F"plate".bg.color[1]==0.36,"o filtro vale para o próximo boss") F"plate":Click() F"twohand":Click() ok(#d.list.items==20 and not next(o.guide.loot),"clicar de novo tira")
+F"gun":Click() ok(#d.list.items==0 and d.empty:IsShown() and list.rows[3].alpha==0.45,"ninguém dropa arma de fogo") d.clear:Click() ok(#d.list.items==20 and not d.empty:IsShown() and list.rows[3].alpha==1,"tudo limpa")
+local total={} for _,rows in pairs(A.ns.bossLoot) do end for _,key in ipairs{"cloth","leather","mail","plate","accessory","onehand","twohand","staff","offhand","bow","crossbow","wand","thrown","relic","other"} do F(key):Click() local n=0 for boss in pairs(A.ns.bossLoot) do n=n+A.ns.lootCount(boss) end total[#total+1]=key..n ok(n>0,"filtro vazio: "..key) F(key):Click() end print(table.concat(total," "))
+local row=d.list.rows[1] row.scripts.OnEnter(row) row.scripts.OnLeave(row) row:Click()
+for _,b in ipairs(d.buttons) do local x,_,bw=M.rect(b) local px,_,pw=M.rect(d) ok(x+bw<=px+pw,"botão cabe: "..b.filter.key) end
+for i,r in ipairs(list.items) do if r.boss and r.boss.key=="decay" then list.rows[i]:Click() break end end ok(o.guide.boss==false and g.hint:IsShown() and not d:IsShown() and not g.views[1]:IsShown(),"clicar no boss aberto minimiza")
+g.views[1]:Click() o.guide.boss=false w:Hide() w:Show() ok(g.hint:IsShown() and not page:IsShown() and not g.video:IsShown(),"continua minimizado")
 w.tabs[1]:Click() ok(not g:IsShown() and w.chat:IsShown() and w.onlineButton:IsShown(),"volta ao chat") w.tabs[2]:Click() ok(w.list:IsShown() and w.side:IsShown() and w.search:IsShown(),"volta às profissões")
-local F=M.client(G(1),roster,{locale="enUS",recipeNames=names}) F.ns.toggle() F.ns.showTab("bosses") ok(F.ns.window.guide.page.parts[3].title.text=="Healing" and F.ns.window.guide.video.text.text=="Copy video link","jogo em inglês") F.ns.window.guide.lang:Click() ok(F.ns.window.guide.page.parts[3].title.text=="Cura","português no cliente em inglês") end
+local E=M.client(G(1),roster,{locale="enUS",recipeNames=names}) E.ns.db.options.guide={boss="bandalar",lang="pt"} E.ns.toggle() E.ns.showTab("bosses") local eg=E.ns.window.guide ok(eg.page.parts[3].title.text=="Healing" and eg.video.text.text=="Copy video link" and eg.views[1].text.text=="Fight Summary" and eg.info.text=="Hyjal Summit · 20 players","jogo em inglês, mesmo com português salvo do botão antigo") ok(E.ns.db.options.guide.lang==nil,"escolha antiga apagada")
+eg.views[2]:Click() ok(eg.drops.buttons[4].text.text=="Plate (3)" and eg.drops.clear.text.text=="All","filtros em inglês") end
 -- onde conseguir cada receita
 do local rn={[3492]="Hardened Iron Shortsword",[3494]="Solid Iron Maul",[3506]="Green Iron Leggings",[9811]="Barbaric Iron Shoulders",[9995]="Blue Glittering Axe",[3503]="Golden Scale Coif",[2660]="Rough Sharpening Stone",[1252252]="Barbed Chain Cuirass"}
 local nm={} for id in ("2660 2661 2662 2663 2664"):gmatch"%d+" do nm[tonumber(id)]=rn[tonumber(id)] or "Copper "..id end for id,x in pairs(rn) do nm[id]=x end

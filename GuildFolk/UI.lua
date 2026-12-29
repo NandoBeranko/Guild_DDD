@@ -189,14 +189,16 @@ local function invite(member)
     if member and C_PartyInfo and C_PartyInfo.InviteUnit then C_PartyInfo.InviteUnit(member.target) end
 end
 
-local function linkRecipe(id)
-    local link = ns.recipeLink(id)
+local function insertLink(link)
     if ChatFrameUtil and ChatFrameUtil.InsertLink and ChatFrameUtil.InsertLink(link) then return end
     -- nenhum chat aberto para receber o link: usa o da nossa janela
     ns.showTab("chat")
     ns.chatInput:Insert(ns.chatInput:GetText():find("%S$") and " " .. link or link)
     ns.chatInput:SetFocus()
 end
+ns.ui.insertLink = insertLink
+
+local function linkRecipe(id) insertLink(ns.recipeLink(id)) end
 
 local function recipeTooltip(owner, id)
     GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
@@ -377,7 +379,7 @@ end
 
 local function buildToolbar()
     window.tabs = {}
-    for index, tab in ipairs({ { "chat", "Chat" }, { "members", L["Profissões"] }, { "recipes", L["Quem faz?"] }, { "bosses", "Bosses" } }) do
+    for index, tab in ipairs({ { "chat", "Chat" }, { "members", L["Profissões"] }, { "recipes", L["Quem faz?"] }, { "bosses", "Raid" } }) do
         local b = button(window, tab[2], 98, 28, function()
             ns.showTab(tab[1])
         end)
@@ -2072,7 +2074,7 @@ function ns.refreshUI(resetScroll)
         ns.openSecureMenu("rank", secureMenu.opener, secureMenu.goal)
     end
     for _, column in ipairs(window.columns) do column:SetShown(state.tab == "members") end
-    window.footer:SetText((state.tab == "bosses" and L["Clique num título ou no boss aberto para minimizar."]
+    window.footer:SetText((state.tab == "bosses" and ns.guideHint()
         or state.tab == "chat" and L["Clique num nome: ver a ficha.   Clique direito: mais opções."]
         or L["Clique direito num nome: mais opções.   Shift+clique numa receita: linkar no chat."])
         .. (ns.originalKey and (L["   Janela original da guild: %s."]):format(ns.originalKey) or ""))

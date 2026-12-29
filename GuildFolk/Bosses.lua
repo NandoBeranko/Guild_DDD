@@ -1,10 +1,10 @@
 -- GuildFolk: resumo das lutas de raid, por função.
 -- Texto escrito para o GuildFolk, comparando guias públicos. O vídeo de cada luta fica no site do WoWF Guides:
--- aqui entra só o link. Evitar números que mudam a cada hotfix e, ao mexer num texto, mudar a data em REVIEWED.
+-- aqui entra só o link. Evitar números que mudam a cada hotfix e, ao mexer num texto, mudar a data aqui embaixo.
+-- Última revisão: 2026-12-29, com os hotfixes da Blizzard até 18/12 e as builds até 23/12.
 -- sum: a ideia da luta. alt: onde os guias discordam, sempre com as duas opções e quem recomenda.
 local _, ns = ...
 
-ns.BOSS_REVIEWED = "2026-12-24"
 ns.BOSS_SITE = "https://wowfguides.com/"
 
 ns.RAIDS = {
@@ -120,13 +120,13 @@ ns.RAIDS = {
         } },
         { key = "anara", name = "Anara Chillwind", url = "hyjal-summit/anara/", pt = {
             sum = "Luta de movimento, com fase da lua e fase sombria. Combine para onde a raid anda e onde se dissipa.",
-            tank = { "Troque a cada Lunar Fire ou Umbral Fire. Quem está com a marca corre para longe da raid." },
+            tank = { "Troque a cada Lunar Fire ou Umbral Fire. Quem está com a marca corre para longe da raid.", "Segure ela na área dela: se sair, a luta reinicia." },
             heal = { "Lunar Mark e Umbral Mark: espere a pessoa chegar no lugar combinado e só então dissipe.", "Deixe a raid cheia antes do Starfall e do Lunar Cascade." },
             dps = { "Starfall: saia do lugar quando a conjuração terminar. O grupo anda junto, no sentido horário.",
                 "Singularity: fique longe do centro, porque ser puxado mata. Dá para se esconder embaixo da rampa.", "Pare de bater durante o Bulwark se você usa mana." },
         }, en = {
             sum = "A movement fight, with a moon phase and a shadow phase. Agree on where the raid moves and where you dispel.",
-            tank = { "Swap on every Lunar Fire or Umbral Fire. Whoever has the mark runs away from the raid." },
+            tank = { "Swap on every Lunar Fire or Umbral Fire. Whoever has the mark runs away from the raid.", "Keep her in her own area: if she leaves it, the fight resets." },
             heal = { "Lunar Mark and Umbral Mark: wait until the player reaches the agreed spot, and only then dispel.", "Top the raid before Starfall and Lunar Cascade." },
             dps = { "Starfall: leave your spot when the cast ends. The group moves together, clockwise.",
                 "Singularity: stay far from the center, since being pulled in kills you. You can hide under the ramp.", "Stop hitting her during Bulwark if you use mana." },
@@ -134,14 +134,14 @@ ns.RAIDS = {
         { key = "minderel", name = "Elder Minderel", url = "hyjal-summit/minderel/", pt = {
             sum = "Cure o Ala'ro até encher enquanto a raid cuida dos adds. Aí o escudo do boss cai e a luta de verdade começa.",
             tank = { "Fase 1: uma Huntress de cada lado, longe uma da outra.", "Fase 2: um no boss e outro nos adds, trocando a cada Faerie Fire." },
-            heal = { "Fase 1: encha o Ala'ro. Fase 2: dano do Moonfire na raid, e muita coisa para dissipar.", "A luta é longa: cuide da mana." },
+            heal = { "Curar o Ala'ro já começa a luta: espere todo mundo estar no lugar.", "Fase 1: encha o Ala'ro. Fase 2: dano do Moonfire na raid, e muita coisa para dissipar.", "A luta é longa: cuide da mana." },
             dps = { "Druid of the Claw mata quem alcançar: lentidão, atordoar e puxar para longe.", "Lunar Rage: afaste-se da Huntress quando ela chegar em 50%.",
                 "Cyclone sai para onde o boss olha, vai e volta. Fique fora da frente.", "Quem puder, ajude a tirar o Prismatic Affliction (veneno, doença e maldição)." },
             alt = { "Primeiro alvo da fase 1: Huntresses (Warcraft Tavern), ou Druid of the Claw e depois Talon (Method)." },
         }, en = {
             sum = "Heal Ala'ro to full while the raid handles the adds. Then the boss loses his shield and the real fight starts.",
             tank = { "Phase 1: one Huntress on each side, far from each other.", "Phase 2: one on the boss and one on the adds, swapping on every Faerie Fire." },
-            heal = { "Phase 1: fill up Ala'ro. Phase 2: Moonfire damage on the raid, and a lot to dispel.", "The fight is long: watch your mana." },
+            heal = { "Healing Ala'ro starts the fight: wait until everyone is in place.", "Phase 1: fill up Ala'ro. Phase 2: Moonfire damage on the raid, and a lot to dispel.", "The fight is long: watch your mana." },
             dps = { "Druid of the Claw kills whoever it reaches: slow, stun and kite it away.", "Lunar Rage: get away from the Huntress when she reaches 50%.",
                 "Cyclone goes where the boss is facing, out and back. Stay out of his front.", "If you can, help remove Prismatic Affliction (poison, disease and curse)." },
             alt = { "First target in phase 1: the Huntresses (Warcraft Tavern), or Druid of the Claw and then Talon (Method)." },
@@ -165,7 +165,7 @@ ns.RAIDS = {
             sum = "Quatro bosses com a mesma vida. Separe as auras e nunca deixe a Tranquility da Mave terminar.",
             tank = { "Segure o Baelin fora da visão dos outros, atrás de um pilar: o Empowering Roar fortalece quem ele enxerga.",
                 "Um Warlock com bastante vida pode segurar a Lady Starsong de longe.", "Quem está no Sendariel pega também os Treants." },
-            heal = { "Dissipe Mass Insect Swarm.", "Moonfire deixa uma poça ao ser dissipado: a pessoa sai de cima.", "Perto do Sendariel a cura rende menos." },
+            heal = { "Dissipe Mass Insect Swarm.", "Moonfire deixa uma poça ao ser dissipado: a pessoa sai de cima.", "Perto do Sendariel a cura rende menos.", "Os ataques da Lady Starsong acertam até atrás do pilar: conte com esse dano." },
             dps = { "Interrompa toda Tranquility. É a prioridade da luta.", "Não bata em quem estiver com Barkskin.", "Mate os Treants em área e saia do Hurricane.", "Hunter: Tranquilizing Shot no Tiger's Fury do Baelin." },
             alt = { "Foco: Sendariel, com os adds em área (Warcraft Tavern e Method), ou Baelin, com alguém levando os Treants para passear (opção da Warcraft Tavern).",
                 "Tanks: um por boss, ou Mave e Sendariel juntos para bater nos dois (as duas opções na Method). O WoWF Guides divide a raid em norte e sul." },
@@ -173,7 +173,7 @@ ns.RAIDS = {
             sum = "Four bosses on one health pool. Keep their auras apart and never let Mave finish Tranquility.",
             tank = { "Hold Baelin out of sight of the others, behind a pillar: Empowering Roar buffs whoever he can see.",
                 "A Warlock with high health can hold Lady Starsong from range.", "Whoever has Sendariel also picks up the Treants." },
-            heal = { "Dispel Mass Insect Swarm.", "Moonfire leaves a pool when dispelled: the player steps out.", "Healing is weaker near Sendariel." },
+            heal = { "Dispel Mass Insect Swarm.", "Moonfire leaves a pool when dispelled: the player steps out.", "Healing is weaker near Sendariel.", "Lady Starsong's spells hit even behind a pillar: plan for that damage." },
             dps = { "Interrupt every Tranquility. It is the priority of the fight.", "Do not hit anyone with Barkskin.", "Kill the Treants with area damage and leave Hurricane.", "Hunter: Tranquilizing Shot on Baelin's Tiger's Fury." },
             alt = { "Focus: Sendariel, with the adds in area (Warcraft Tavern and Method), or Baelin, with someone kiting the Treants (Warcraft Tavern's alternative).",
                 "Tanks: one per boss, or Mave and Sendariel together to cleave both (both options in Method). WoWF Guides splits the raid north and south." },
@@ -182,18 +182,16 @@ ns.RAIDS = {
             sum = "Solte quem ficar preso nas raízes antes da conjuração terminar, senão a pessoa morre. A luta acaba em 10%.",
             tank = { "Ele não sai do lugar, só vira. Aponte para um lado e a raid fica no outro.", "Troque com 1 ou 2 marcas do Breath of Decay." },
             heal = { "Rootbound Agony bate na raid a luta toda.", "Durante o Unstable Dream a mana volta muito rápido: cure à vontade." },
-            dps = { "Crushing Brambles: quebre as raízes na hora. Preso, bata na sua também.", "Dois ranged ficam bem longe para receber o Emerald Lightning, a mais de 12 jardas do resto.",
+            dps = { "Crushing Brambles: quebre as raízes na hora, porque atordoar não funciona mais. Preso, bata na sua também.", "Dois ranged ficam bem longe para receber o Emerald Lightning, a mais de 12 jardas do resto.",
                 "Depois do sonho ele fica atordoado e toma o dobro de dano: use tudo." },
-            alt = { "Resto da raid: todo mundo junto do mesmo lado (WoWF Guides, Warcraft Tavern), ou melee em grupinhos e ranged espalhado (MMONerds).",
-                "Parar as raízes com atordoamento: Method e Warcraft Tavern contam com isso, mas a MMONerds e a LepreStore dizem que não funciona mais. Garanta matando." },
+            alt = { "Resto da raid: todo mundo junto do mesmo lado (WoWF Guides, Warcraft Tavern), ou melee em grupinhos e ranged espalhado (MMONerds)." },
         }, en = {
             sum = "Free anyone rooted before the cast ends, or that player dies. The fight ends at 10%.",
             tank = { "He never moves, he only turns. Point him to one side and the raid stays on the other.", "Swap at 1 or 2 stacks of Breath of Decay." },
             heal = { "Rootbound Agony hits the raid all fight.", "During Unstable Dream mana comes back very fast: heal freely." },
-            dps = { "Crushing Brambles: break the roots right away. If you are rooted, hit your own too.", "Two ranged stand far out to take Emerald Lightning, more than 12 yards from the rest.",
+            dps = { "Crushing Brambles: break the roots right away, since stuns no longer work on them. If you are rooted, hit your own too.", "Two ranged stand far out to take Emerald Lightning, more than 12 yards from the rest.",
                 "After the dream he is stunned and takes double damage: use everything." },
-            alt = { "Rest of the raid: everyone together on the same side (WoWF Guides, Warcraft Tavern), or melee in small groups and ranged spread (MMONerds).",
-                "Stopping the brambles with a stun: Method and Warcraft Tavern count on it, but MMONerds and LepreStore say it no longer works. Play safe and kill them." },
+            alt = { "Rest of the raid: everyone together on the same side (WoWF Guides, Warcraft Tavern), or melee in small groups and ranged spread (MMONerds)." },
         } },
         { key = "wildking", name = "The Wild King", url = "hyjal-summit/wildking/", pt = {
             sum = "Ele muda de forma a cada 30 segundos. Aos 45% junta tudo numa forma só, e aí é corrida contra a mana dos healers.",

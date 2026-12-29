@@ -116,7 +116,7 @@ function M.client(guid, roster, opts)
   local names=opts.recipeNames or {}
   E.C_Spell={GetSpellName=function(i) return names[i] end,GetSpellTexture=function(i) return i end,RequestLoadSpellData=function() end}
   if opts.known then E.C_SpellBook={IsSpellKnown=function(i) return opts.known[i] or false end} end
-  E.C_Item={GetItemNameByID=function(i) return ({[2840]="Copper Bar",[2835]="Rough Stone",[2589]="Linen Cloth",[12162]="Plans: Hardened Iron Shortsword",[7992]="Plans: Blue Glittering Axe"})[i] end,RequestLoadItemDataByID=function() end,GetItemInfoInstant=function(i) return i,"","",i%2==0 and "INVTYPE_CHEST" or "",i,4,2 end,GetItemSubClassInfo=function() return "Malha" end,GetItemIconByID=function(i) return i end,GetItemCount=function(i) return i==2840 and 12 or 0 end}
+  E.C_Item={GetItemNameByID=function(i) return opts.itemNames and opts.itemNames[i] or ({[2840]="Copper Bar",[2835]="Rough Stone",[2589]="Linen Cloth",[12162]="Plans: Hardened Iron Shortsword",[7992]="Plans: Blue Glittering Axe"})[i] end,RequestLoadItemDataByID=function() end,GetItemInfoInstant=function(i) return i,"","",i%2==0 and "INVTYPE_CHEST" or "",i,4,2 end,GetItemSubClassInfo=function(c,s) return opts.kinds and opts.kinds[c] and opts.kinds[c][s] or "Malha" end,GetItemIconByID=function(i) return i end,GetItemCount=function(i) return i==2840 and 12 or 0 end}
   E.GetProfessions=function() local o=opts.profs or {} return o[1] and 1,o[2] and 2,nil,o[4] and 4,o[5] and 5 end
   E.GetProfessionInfo=function(i) local p=opts.profs[i] return "x",1,p[2],p[3],1,0,p[1] end
   local open
@@ -163,7 +163,7 @@ function M.client(guid, roster, opts)
   E.lessons={} E.IsTradeskillTrainer=function() return true end E.GetNumTrainerServices=function() return #E.lessons end E.GetTrainerServiceInfo=function(i) return E.lessons[i][1],"available" end E.GetTrainerServiceCost=function(i) return E.lessons[i][2] end
   E.guid=guid E.frames=frames E.timers=timers
   local ns={} E.ns=ns
-  for _,f in ipairs{"Locale.lua","Catalog.lua","Sources.lua","Core.lua","Where.lua","Sync.lua","UI.lua","Chat.lua","Shop.lua","Rank.lua","Bosses.lua","Guide.lua"} do local c=assert(loadfile(arg.dir.."/"..f)) setfenv(c,E) c("GuildFolk",ns) end
+  for _,f in ipairs{"Locale.lua","Catalog.lua","Sources.lua","Core.lua","Where.lua","Sync.lua","UI.lua","Chat.lua","Shop.lua","Rank.lua","Bosses.lua","Loot.lua","Drops.lua","Guide.lua"} do local c=assert(loadfile(arg.dir.."/"..f)) setfenv(c,E) c("GuildFolk",ns) end
   function E.fire(ev,...) for _,f in ipairs(frames) do if f.events and f.events[ev] then f.scripts.OnEvent(f,ev,...) end end end
   function E.open(t) open=t E.fire("TRADE_SKILL_SHOW") end
   for k,v in pairs(opts.saved or {}) do E[k]=v end

@@ -7,6 +7,11 @@
 - Guildmates who still have Guild_DDD keep sharing recipes with you, and are told about this version.
 - /gfolk and /guildfolk open the window. /ddd still works.
 - WowUp now shows only the version number.
+- The Bosses tab is now called Raid, and each boss has two parts: Fight Summary and Loot.
+- Loot lists what each of the 23 raid bosses drops, with filters for cloth, leather, mail, plate, accessories and relics, and for one-hand, two-hand, staff, off-hand, bow, gun, crossbow, wand and thrown weapons. Filters add up, stay on from boss to boss, and the boss list shows how many matching items each one has.
+- Hover an item to see it, Shift+click to link it in chat, Ctrl+click to try it on.
+- Fight notes checked against Blizzard's hotfixes: Nythus' brambles can no longer be stunned, healing Ala'ro starts the Elder Minderel fight, Lady Starsong's spells ignore line of sight, and Anara resets if she leaves her area.
+- The notes now follow the game language, Portuguese or English. The language button and the review date are gone.
 
 ## 0.15.0
 

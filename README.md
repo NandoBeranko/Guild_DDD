@@ -6,7 +6,7 @@ Janela de guild com profissões e receitas para WoW Forever.
 - Profissões de todo mundo, e as receitas que cada um sabe ou não sabe (para quem usa o addon).
 - Busca de quem faz cada receita, com os materiais.
 - Onde conseguir cada receita que falta: vendedor, treinador, missão ou drop, com o lugar no mapa.
-- Resumo das lutas de raid por função, em português e inglês, com o link do vídeo.
+- Aba Raid: resumo de cada luta por função, com o link do vídeo, e o loot de cada boss, com filtros por tipo de armadura e de arma.
 - Lista de compras, com checagem de preços e compra na casa de leilões.
 
 Os textos seguem o idioma do jogo: português ou inglês.
@@ -38,3 +38,5 @@ Os resumos dos bosses são texto próprio, comparando guias públicos: WoWF Guid
 Lista de receitas do LibProfessionDB, de Pimptasty (licença MIT, em `GuildFolk/LibProfessionDB-LICENSE.txt`). Títulos das receitas do Toolbox (licença MIT, em `GuildFolk/Toolbox-LICENSE.txt`).
 
 Origem das receitas do [AllTheThings](https://github.com/ATTWoWAddon/AllTheThings) (licença MIT, em `GuildFolk/AllTheThings-LICENSE.txt`), tirada com `tools/gerar_origens.py`, que usa o leitor do [forever-tradeskilling](https://github.com/9larsons/forever-tradeskilling) (MIT).
+
+Loot dos bosses também do AllTheThings, tirado com `tools/gerar_loot.py`. O que faltava da Sonya e do Umbrinoth foi conferido nas listas públicas de Method, ConquestCapped, MaxDPS, BiSPlanner e wowfdb.

@@ -22,4 +22,6 @@ Chat.lua
 Shop.lua
 Rank.lua
 Bosses.lua
+Loot.lua
+Drops.lua
 Guide.lua
