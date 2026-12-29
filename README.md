@@ -9,6 +9,7 @@ Janela de guild com profissões e receitas para WoW Forever.
 - Busca de quem faz cada receita, com os materiais.
 - Onde conseguir cada receita que falta: vendedor, treinador, missão ou drop, com o lugar no mapa.
 - Aba Raid: resumo de cada luta por função, com o link do vídeo, e o loot de cada boss, com filtros por tipo de armadura e de arma.
+- Aba Masmorras: as 35 masmorras e alas em cartões, com nível, bosses e loot, os mesmos filtros e busca por masmorra, boss ou item.
 - Lista de compras, com checagem de preços e compra na casa de leilões.
 
 Os textos seguem o idioma do jogo: português ou inglês.

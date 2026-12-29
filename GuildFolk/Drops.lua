@@ -1,5 +1,5 @@
--- GuildFolk: o loot de cada boss na aba Raid, com filtros por tipo de armadura e de arma.
--- Os filtros se somam (Placas e Duas mãos mostra os dois) e valem para todos os bosses. A base é Loot.lua.
+-- GuildFolk: o loot de cada boss nas abas Raid e Masmorras, com filtros por tipo de armadura e de arma.
+-- Os filtros se somam (Placas e Duas mãos mostra os dois) e valem para todos os bosses. As bases são Loot.lua e Dungeons.lua.
 local _, ns = ...
 local L = ns.L
 local ui = ns.ui
@@ -63,7 +63,7 @@ local function group(item)
 end
 
 local loot = {}
-for boss, rows in pairs(ns.bossLoot) do
+local function addLoot(boss, rows)
     local items = {}
     for _, row in ipairs(rows) do
         local item = { id = row[1], english = row[2], class = row[3], subclass = row[4], slot = row[5], quality = row[6], kinds = {} }
@@ -80,6 +80,10 @@ for boss, rows in pairs(ns.bossLoot) do
     end)
     loot[boss] = items
 end
+for boss, rows in pairs(ns.bossLoot) do addLoot(boss, rows) end
+for _, dungeon in ipairs(ns.DUNGEONS) do
+    for _, boss in ipairs(dungeon.bosses) do addLoot(boss.key, boss.loot) end
+end
 
 local CARD_WIDTH, GAP = 358, 6
 local TEXT_LEFT, TEXT_WIDTH = 56, 294
@@ -88,9 +92,10 @@ local drops, list
 local details = {} -- item -> linhas do tooltip já lidas
 local waiting = {} -- número do tooltip no jogo -> item, para reler quando o jogo completar os dados
 local asked = {} -- itens que o jogo ainda não carregou e já foram pedidos
+local focus -- item que veio da busca: a lista rola até ele e o cartão fica marcado
 
 local function chosen()
-    local options = ns.db.options.guide
+    local options = ns.guideOptions()
     options.loot = type(options.loot) == "table" and options.loot or {}
     return options.loot
 end
@@ -126,6 +131,39 @@ local function nameOf(item)
     return item.english
 end
 
+-- Itens do boss com esse texto no nome, em inglês ou no idioma do jogo.
+function ns.lootMatching(boss, text)
+    local found = {}
+    for _, item in ipairs(loot[boss]) do
+        if mine(item) then
+            local name = plain(call(C_Item.GetItemNameByID, item.id))
+            if ns.fold(item.english):find(text, 1, true) or name and ns.fold(name):find(text, 1, true) then
+                found[#found + 1] = item
+            end
+        end
+    end
+    return found
+end
+
+-- Fora do inglês, a busca só acha o nome no idioma do jogo depois que ele carrega o item: pede aos poucos, uma vez só.
+local pending
+function ns.loadDropNames()
+    if pending or (GetLocale() or ""):find("^en") then return end
+    pending = {}
+    for _, items in pairs(loot) do
+        for _, item in ipairs(items) do pending[#pending + 1] = item end
+    end
+    local function step()
+        for _ = 1, 50 do
+            local item = table.remove(pending)
+            if not item then return end
+            nameOf(item)
+        end
+        C_Timer.After(0.2, step)
+    end
+    step()
+end
+
 local function kindOf(item)
     if item.slot == 0 or item.class ~= CLASS_ARMOR and item.class ~= CLASS_WEAPON then return "" end
     local slot = plain(_G[SLOTS[item.slot] or ""]) or ""
@@ -141,6 +179,14 @@ local function color(quality)
     if quality == 3 then return 0, 0.44, 0.87 end
     if quality == 2 then return 0.12, 1, 0 end
     return 0.64, 0.21, 0.93
+end
+
+local function iconOf(item) return plain(call(C_Item.GetItemIconByID, item.id)) or "Interface\\Icons\\INV_Misc_QuestionMark" end
+
+local function showItem(owner, item)
+    GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
+    GameTooltip:SetItemByID(item.id)
+    GameTooltip:Show()
 end
 
 local function clickItem(item)
@@ -202,7 +248,7 @@ end
 
 local function newCard()
     local card = CreateFrame("Button", nil, list.body)
-    ui.box(card, 1, 1, 1, 0.045)
+    card.bg = ui.box(card, 1, 1, 1, 0.045)
     local glow = ui.fill(card, "HIGHLIGHT", 1, 1, 1, 0.05)
     glow:SetAllPoints(card)
     card.icon = card:CreateTexture(nil, "ARTWORK")
@@ -212,11 +258,7 @@ local function newCard()
     card.name:SetWordWrap(true)
     card.name:SetPoint("TOPLEFT", card, "TOPLEFT", TEXT_LEFT, -9)
     card.lines = {}
-    card:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:SetItemByID(self.item.id)
-        GameTooltip:Show()
-    end)
+    card:SetScript("OnEnter", function(self) showItem(self, self.item) end)
     card:SetScript("OnLeave", ui.hideTooltip)
     card:SetScript("OnClick", function(self) clickItem(self.item) end)
     return card
@@ -225,7 +267,8 @@ end
 -- Preenche o cartão e devolve a altura que ele precisa.
 local function fillCard(card, item)
     card.item = item
-    card.icon:SetTexture(plain(call(C_Item.GetItemIconByID, item.id)) or "Interface\\Icons\\INV_Misc_QuestionMark")
+    card.icon:SetTexture(iconOf(item))
+    if item.id == focus then card.bg:SetColorTexture(1, 0.82, 0, 0.16) else card.bg:SetColorTexture(1, 1, 1, 0.045) end
     card.name:SetText(nameOf(item))
     card.name:SetTextColor(color(item.quality))
     local y = 9 + math.ceil(card.name:GetStringHeight()) + 4
@@ -252,7 +295,7 @@ end
 -- Dois cartões por linha, com a mesma altura.
 local function drawCards(items)
     list.items = items
-    local y = 0
+    local y, target = 0, nil
     for first = 1, math.max(#items, #list.cards), 2 do
         local height = 0
         for index = first, first + 1 do
@@ -269,14 +312,34 @@ local function drawCards(items)
             card:SetSize(CARD_WIDTH, height)
             card:ClearAllPoints()
             card:SetPoint("TOPLEFT", list.body, "TOPLEFT", (index - first) * (CARD_WIDTH + GAP), -y)
+            if items[index].id == focus then target = y end
         end
         if height > 0 then y = y + height + GAP end
     end
     list:SetContentHeight(y - GAP)
+    if target and not list.found then
+        list.found = true
+        list.bar:SetValue(math.min(target, list.last))
+    end
+end
+
+-- Vindo da busca: marca o item e, se os filtros o esconderiam, tira os filtros.
+function ns.focusDrop(item)
+    focus, list.found = item and item.id, nil
+    list:SetVerticalScroll(0)
+    if item and not matches(item) then ns.guideOptions().loot = {} end
+end
+
+-- As duas abas usam o mesmo quadro.
+function ns.placeDrops(parent)
+    if drops:GetParent() == parent then return end
+    drops:SetParent(parent)
+    drops:ClearAllPoints()
+    drops:SetPoint("TOPLEFT", parent, "TOPLEFT", 16, -94)
 end
 
 -- Os filtros e os cartões dos itens, dentro do quadro da luta.
-function ns.buildDrops(parent, redraw)
+function ns.buildDrops(parent)
     drops = CreateFrame("Frame", nil, parent)
     drops:SetPoint("TOPLEFT", parent, "TOPLEFT", 16, -94)
     drops:SetSize(736, 366)
@@ -292,7 +355,7 @@ function ns.buildDrops(parent, redraw)
     end
     local function changed()
         list:SetVerticalScroll(0)
-        redraw()
+        ns.refreshUI()
     end
     drops.clear = add({ row = 1, name = L["Tudo"], width = 56 }, function()
         for key in pairs(chosen()) do chosen()[key] = nil end
@@ -342,3 +405,5 @@ function ns.drawDrops(boss)
     drops.empty:SetShown(#shown == 0)
     return #shown
 end
+
+ns.dropName, ns.dropColor, ns.dropIcon, ns.dropTooltip, ns.dropClick = nameOf, color, iconOf, showItem, clickItem

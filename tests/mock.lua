@@ -37,6 +37,8 @@ function W:Hide() local was=self.shown self.shown=false if was and self.scripts.
 function W:SetShown(v) if v then self:Show() else self:Hide() end end
 function W:IsShown() return self.shown end
 function W:GetParent() return self.parent end
+function W:SetParent(p) for i,k in ipairs(self.parent.kids) do if k==self then table.remove(self.parent.kids,i) break end end self.parent=p p.kids[#p.kids+1]=self end
+function W:SetTexCoord(l,r,t,b) assert(l>=0 and r<=1 and l<r and t>=0 and b<=1 and t<b) end
 function W:CreateTexture(_,layer) local t=new("Texture",self) t.layer=layer return t end
 function W:CreateFontString(_,layer,font) local t=new("FontString",self) t.font=font t.layer=layer return t end
 function W:SetColorTexture(r,g,b,a) self.color={r,g,b,a or 1} end
@@ -163,7 +165,7 @@ function M.client(guid, roster, opts)
   E.lessons={} E.IsTradeskillTrainer=function() return true end E.GetNumTrainerServices=function() return #E.lessons end E.GetTrainerServiceInfo=function(i) return E.lessons[i][1],"available" end E.GetTrainerServiceCost=function(i) return E.lessons[i][2] end
   E.guid=guid E.frames=frames E.timers=timers
   local ns={} E.ns=ns
-  for _,f in ipairs{"Locale.lua","Catalog.lua","Sources.lua","Core.lua","Where.lua","Sync.lua","UI.lua","Chat.lua","Shop.lua","Rank.lua","Bosses.lua","Loot.lua","Drops.lua","Guide.lua"} do local c=assert(loadfile(arg.dir.."/"..f)) setfenv(c,E) c("GuildFolk",ns) end
+  for _,f in ipairs{"Locale.lua","Catalog.lua","Sources.lua","Core.lua","Where.lua","Sync.lua","UI.lua","Chat.lua","Shop.lua","Rank.lua","Bosses.lua","Loot.lua","Dungeons.lua","Drops.lua","Guide.lua","Journal.lua"} do local c=assert(loadfile(arg.dir.."/"..f)) setfenv(c,E) c("GuildFolk",ns) end
   function E.fire(ev,...) for _,f in ipairs(frames) do if f.events and f.events[ev] then f.scripts.OnEvent(f,ev,...) end end end
   function E.open(t) open=t E.fire("TRADE_SKILL_SHOW") end
   for k,v in pairs(opts.saved or {}) do E[k]=v end

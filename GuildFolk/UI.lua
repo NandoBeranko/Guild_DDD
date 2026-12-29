@@ -416,20 +416,25 @@ local function buildHeader()
     close:SetPoint("TOPRIGHT", header, "TOPRIGHT", -14, -15)
 end
 
+local SEARCH_WIDTH = 160
+
 local function buildToolbar()
     window.tabs = {}
-    for index, tab in ipairs({ { "chat", "Chat" }, { "members", L["Profissões"] }, { "recipes", L["Quem faz?"] }, { "bosses", "Raid" } }) do
-        local b = button(window, tab[2], 98, 28, function()
+    local left = 12
+    for index, tab in ipairs({ { "chat", "Chat", 78 }, { "members", L["Profissões"], 98 }, { "recipes", L["Quem faz?"], 94 },
+        { "bosses", "Raid", 62 }, { "dungeons", L["Masmorras"], 98 } }) do
+        local b = button(window, tab[2], tab[3], 28, function()
             ns.showTab(tab[1])
         end)
-        b:SetPoint("TOPLEFT", window, "TOPLEFT", 12 + (index - 1) * 103, -68)
+        b:SetPoint("TOPLEFT", window, "TOPLEFT", left, -68)
+        left = left + tab[3] + 5
         b.key = tab[1]
         window.tabs[index] = b
     end
 
     local search = CreateFrame("EditBox", nil, window)
-    search:SetSize(196, 28)
-    search:SetPoint("TOPLEFT", window, "TOPLEFT", 424, -68)
+    search:SetSize(SEARCH_WIDTH, 28)
+    search:SetPoint("TOPLEFT", window, "TOPLEFT", left + 3, -68)
     search:SetFontObject("GameFontHighlightSmall")
     search:SetTextInsets(10, 10, 0, 0)
     search:SetAutoFocus(false)
@@ -438,6 +443,7 @@ local function buildToolbar()
     outline(search, 0.32, 0.32, 0.38, 1)
     search.hint = label(search, "GameFontDisableSmall")
     search.hint:SetPoint("LEFT", search, "LEFT", 10, 0)
+    search.hint:SetPoint("RIGHT", search, "RIGHT", -6, 0)
     search:SetScript("OnTextChanged", function(self)
         self.hint:SetShown(self:GetText() == "")
         ns.refreshUI(true)
@@ -449,11 +455,11 @@ local function buildToolbar()
     search:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
     window.search = search
 
-    window.onlineButton = button(window, L["Só online"], 90, 28, function()
+    window.onlineButton = button(window, L["Só online"], 84, 28, function()
         ns.db.options.onlineOnly = not ns.db.options.onlineOnly
         ns.refreshUI(true)
     end)
-    window.onlineButton:SetPoint("TOPLEFT", window, "TOPLEFT", 628, -68)
+    window.onlineButton:SetPoint("TOPLEFT", window, "TOPLEFT", 634, -68)
 end
 
 local function buildSidebar()
@@ -1652,6 +1658,7 @@ local function build()
     buildRecipePopup()
     ns.buildChat(window)
     ns.buildGuide(window)
+    ns.buildDungeons(window)
     window.shopButton = button(window, "", 150, 26, function() ns.toggleShop() end)
     window.shopButton:SetPoint("BOTTOMRIGHT", window, "BOTTOMRIGHT", -12, 9)
     buildInvite()
@@ -1691,10 +1698,12 @@ function ns.showTab(tab)
     window.recipes:SetShown(tab == "recipes")
     window.side:SetShown(people)
     window.detail:SetShown(people)
-    window.search:SetShown(people)
+    window.search:SetShown(people or tab == "dungeons")
+    window.search:SetWidth(tab == "dungeons" and 320 or SEARCH_WIDTH)
     window.chat:SetShown(chat)
     window.guide:SetShown(tab == "bosses")
-    window.onlineButton:SetShown(tab ~= "bosses")
+    window.dungeons:SetShown(tab == "dungeons")
+    window.onlineButton:SetShown(tab ~= "bosses" and tab ~= "dungeons")
     ns.refreshUI(true)
 end
 
@@ -2098,7 +2107,8 @@ function ns.refreshUI(resetScroll)
         tab.bg:SetColorTexture(active and 0.36 or 0.17, active and 0.29 or 0.17, active and 0.08 or 0.21, 1)
     end
     window.onlineButton.bg:SetColorTexture(onlineOnly and 0.14 or 0.17, onlineOnly and 0.36 or 0.17, onlineOnly and 0.18 or 0.21, 1)
-    window.search.hint:SetText(state.tab == "members" and L["Nome, nota, zona ou profissão"] or L["Nome da receita"])
+    window.search.hint:SetText(state.tab == "members" and L["Nome, nota, zona ou profissão"]
+        or state.tab == "dungeons" and L["Masmorra, boss ou item"] or L["Nome da receita"])
 
     local member, profs, selected, learned
     if state.tab == "members" or state.tab == "recipes" then member, profs, selected, learned = selection() end
@@ -2114,6 +2124,7 @@ function ns.refreshUI(resetScroll)
     end
     for _, column in ipairs(window.columns) do column:SetShown(state.tab == "members") end
     window.footer:SetText((state.tab == "bosses" and ns.guideHint()
+        or state.tab == "dungeons" and ns.dungeonHint()
         or state.tab == "chat" and L["Clique num nome: ver a ficha.   Clique direito: mais opções."]
         or L["Clique direito num nome: mais opções.   Shift+clique numa receita: linkar no chat."])
         .. (ns.originalKey and (L["   Janela original da guild: %s."]):format(ns.originalKey) or ""))
@@ -2134,6 +2145,13 @@ function ns.refreshUI(resetScroll)
         window.recipePanel:Hide()
         drawRecipe({})
         ns.drawGuide()
+        return
+    end
+    if state.tab == "dungeons" then
+        window.empty:SetText("")
+        window.recipePanel:Hide()
+        drawRecipe({})
+        ns.drawDungeons(resetScroll)
         return
     end
     local index = ns.recipeIndex()

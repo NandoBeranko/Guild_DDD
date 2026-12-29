@@ -11,7 +11,7 @@ return function(M,E,path,smf,extra)
   if f.kind=="Texture" and f.layer~="HIGHLIGHT" then local x,y,w,h=M.rect(f)
    local st=("position:absolute;left:%.1fpx;top:%.1fpx;width:%.1fpx;height:%.1fpx;opacity:%s;"):format(x-wx+10,y-wy+10,w,h,f.alpha or 1)
    if f.color then local c=f.color o[#o+1]=("<div style='%sbackground:rgba(%d,%d,%d,%s)'></div>"):format(st,c[1]*255,c[2]*255,c[3]*255,c[4])
-   elseif f.tex then local n=tostring(f.tex):gsub("%D","") o[#o+1]=("<div style='%sbackground:hsl(%d,45%%,42%%);border:1px solid #000;box-sizing:border-box'></div>"):format(st,(tonumber(n) or 0)*47%360) end
+   elseif f.tex then local n=tostring(f.tex):gsub("%D","") o[#o+1]=("<div data-tex='%s' style='%sbackground:hsl(%d,45%%,42%%);border:1px solid #000;box-sizing:border-box'></div>"):format(esc(f.tex),st,(tonumber(n) or 0)*47%360) end
   elseif f.kind=="FontString" and f.text and f.text~="" then local ft=fonts[f.font] or error(f.font) local x,y,w,h=M.rect(f)
    local c=f.tcolor and ("rgb(%d,%d,%d)"):format(f.tcolor[1]*255,f.tcolor[2]*255,f.tcolor[3]*255) or ft[2]
    local tr="" if not f.w then local p=f.points[1][1] if p=="CENTER" then tr="transform:translateX(-50%);" x=x+0 end end

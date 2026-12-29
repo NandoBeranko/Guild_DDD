@@ -33,6 +33,7 @@ local function saved()
     options.guide.lang = nil -- até a 0.15.0 o idioma do guia era escolhido num botão; agora segue o do jogo
     return options.guide
 end
+ns.guideOptions = saved
 
 local LANG = ns.portuguese and "pt" or "en"
 
@@ -64,7 +65,7 @@ local function buildList()
             options.boss = options.boss ~= item.boss.key and item.boss.key or false
             page.copy:Hide()
             page:SetVerticalScroll(0)
-            drops.list:SetVerticalScroll(0)
+            ns.focusDrop(nil)
             draw()
         end)
     end, function(row, item)
@@ -124,8 +125,8 @@ local function buildPage()
         b:SetPoint("TOPLEFT", back, "TOPLEFT", 16 + (index - 1) * 146, -58)
         guide.views[index] = b
     end
-    drops = ns.buildDrops(back, function() draw() end)
-    guide.drops = drops
+    drops = ns.buildDrops(back)
+    guide.drops, guide.back = drops, back
 
     page = ui.scrollArea(back, WIDTH + 14, PAGE_HEIGHT)
     page:SetPoint("TOPLEFT", back, "TOPLEFT", 16, -94)
@@ -224,6 +225,7 @@ function draw()
     end
     page:SetShown(boss ~= nil and not loot)
     page.bar:SetShown(boss ~= nil and not loot)
+    ns.placeDrops(guide.back)
     drops:SetShown(boss ~= nil and loot)
     guide.video:SetShown(boss ~= nil and not loot and not page.copy:IsShown())
     if boss and loot then

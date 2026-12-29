@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.17.0
+
+- New Dungeons tab: 35 dungeons and wings as picture cards, in level order, with the loot of each boss and rare.
+- Search it by dungeon, boss or item name. Clicking an item opens the boss that drops it, with the item marked.
+- Loot now shows each item as a card with its icon and the tooltip data beside it: slot, armor or damage, stats and effects. This applies to raids and dungeons.
+- The armor and weapon filters are the same in both tabs, with more room for their text.
+- Loot data from AllTheThings (MIT).
+
 ## 0.16.0
 
 - The addon is now called GuildFolk (it was Guild_DDD), a name that fits any guild.
