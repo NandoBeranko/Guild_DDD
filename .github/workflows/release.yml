@@ -1,6 +1,6 @@
-# Publica uma release sempre que a versão em Guild_DDD.toc mudar.
+# Publica uma release sempre que a versão em GuildFolk.toc mudar.
 # O WowUp mostra o nome do arquivo como versão. Por isso a release tem o mesmo zip duas vezes:
-# "0.15.0", só o número, que o WowUp acha pelo release.json, e "Guild_DDD-0.15.0-forever.zip",
+# "0.15.0", só o número, que o WowUp acha pelo release.json, e "GuildFolk-0.15.0-forever.zip",
 # para baixar à mão e de reserva para o WowUp.
 name: Release
 
@@ -24,30 +24,30 @@ jobs:
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq lua5.1
           mkdir -p /tmp/out
-          lua5.1 tests/test.lua "$PWD/Guild_DDD" "$PWD/tests" /tmp/out
+          lua5.1 tests/test.lua "$PWD/GuildFolk" "$PWD/tests" /tmp/out
 
       - name: Publicar se a versão for nova
         id: github
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          version=$(sed -n 's/^## Version: *//p' Guild_DDD/Guild_DDD.toc | tr -d '\r')
+          version=$(sed -n 's/^## Version: *//p' GuildFolk/GuildFolk.toc | tr -d '\r')
           test -n "$version"
-          grep -q "ns.VERSION = \"$version\"" Guild_DDD/Core.lua
+          grep -q "ns.VERSION = \"$version\"" GuildFolk/Core.lua
           if gh release view "v$version" >/dev/null 2>&1; then
             echo "A versão $version já foi publicada."
             # rodar à mão manda para o CurseForge a versão que já está no GitHub
             if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
-              gh release download "v$version" --pattern "Guild_DDD-$version-forever.zip"
+              gh release download "v$version" --pattern "GuildFolk-$version-forever.zip"
               gh release view "v$version" --json body --jq .body > /tmp/notes.md
               echo "version=$version" >> "$GITHUB_OUTPUT"
             fi
             exit 0
           fi
-          zip -qr "Guild_DDD-$version-forever.zip" Guild_DDD
+          zip -qr "GuildFolk-$version-forever.zip" GuildFolk Guild_DDD # a segunda só traz os dados do nome antigo
           awk -v title="## $version" '$0 == title { on = 1; next } /^## / { on = 0 } on' CHANGELOG.md > /tmp/notes.md
-          gh release create "v$version" "Guild_DDD-$version-forever.zip" \
-            --target "$GITHUB_SHA" --title "Guild_DDD $version" --notes-file /tmp/notes.md
+          gh release create "v$version" "GuildFolk-$version-forever.zip" \
+            --target "$GITHUB_SHA" --title "GuildFolk $version" --notes-file /tmp/notes.md
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
       - name: Mostrar só o número no WowUp
@@ -58,27 +58,27 @@ jobs:
         run: |
           assets=$(gh release view "v$VERSION" --json assets --jq '.assets[].name')
           id=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/v$VERSION" --jq .id)
-          interface=$(sed -n 's/^## Interface: *//p' Guild_DDD/Guild_DDD.toc | tr -d '\r')
+          interface=$(sed -n 's/^## Interface: *//p' GuildFolk/GuildFolk.toc | tr -d '\r')
           jq -n --arg v "$VERSION" --argjson i "$interface" \
-            '{releases: [{name: "Guild_DDD", version: $v, filename: $v, nolib: false, metadata: [{flavor: "forever", interface: $i}]}]}' > release.json
+            '{releases: [{name: "GuildFolk", version: $v, filename: $v, nolib: false, metadata: [{flavor: "forever", interface: $i}]}]}' > release.json
           # sem .zip no nome, o tipo do arquivo precisa ir escrito; o release.json vai por último
           send() {
             if grep -qxF "$1" <<< "$assets"; then return; fi
             curl --fail-with-body -sS -o /dev/null -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: $2" \
               --data-binary "@$3" "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$id/assets?name=$1"
           }
-          send "$VERSION" application/zip "Guild_DDD-$VERSION-forever.zip"
+          send "$VERSION" application/zip "GuildFolk-$VERSION-forever.zip"
           send release.json application/json release.json
 
       # Precisa do segredo CF_API_TOKEN
-      # neste repositório e da linha "## X-Curse-Project-ID" no Guild_DDD.toc.
+      # neste repositório e da linha "## X-Curse-Project-ID" no GuildFolk.toc.
       - name: Enviar para o CurseForge
         if: steps.github.outputs.version
         env:
           CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
           VERSION: ${{ steps.github.outputs.version }}
         run: |
-          project=$(sed -n 's/^## X-Curse-Project-ID: *//p' Guild_DDD/Guild_DDD.toc | tr -d '\r')
+          project=$(sed -n 's/^## X-Curse-Project-ID: *//p' GuildFolk/GuildFolk.toc | tr -d '\r')
           if [ -z "$CF_API_TOKEN" ] || [ -z "$project" ]; then
             echo "CurseForge ainda não configurado."
             exit 0
@@ -88,7 +88,7 @@ jobs:
           game=$(curl -fsS -H "X-Api-Token: $CF_API_TOKEN" "$site/api/game/wow/versions" \
             | jq 'map(select(.gameVersionTypeID == 88568)) | max_by(.id) | .id // empty')
           test -n "$game"
-          jq -n --arg name "Guild_DDD $VERSION" --argjson game "$game" --rawfile notes /tmp/notes.md \
+          jq -n --arg name "GuildFolk $VERSION" --argjson game "$game" --rawfile notes /tmp/notes.md \
             '{displayName: $name, gameVersions: [$game], releaseType: "release", changelog: $notes, changelogType: "markdown"}' > /tmp/metadata.json
           curl --fail-with-body -sS -H "X-Api-Token: $CF_API_TOKEN" -F "metadata=</tmp/metadata.json" \
-            -F "file=@Guild_DDD-$VERSION-forever.zip" "$site/api/projects/$project/upload-file"
+            -F "file=@GuildFolk-$VERSION-forever.zip" "$site/api/projects/$project/upload-file"

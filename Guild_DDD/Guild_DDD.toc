@@ -1,24 +1,11 @@
 ## Interface: 16001
-## Title: |cffffd100Guild|r_DDD
-## Notes: Guild window with chat, everyone's professions and recipes, and a shopping list.
-## Notes-ptBR: Janela de guild com chat, profissões e receitas de todo mundo, e lista de compras.
+## Title: |cffffd100Guild|rFolk (Guild_DDD data)
+## Title-ptBR: |cffffd100Guild|rFolk (dados do Guild_DDD)
+## Notes: Guild_DDD is now GuildFolk. This only carries your old saved data over. Keep it enabled.
+## Notes-ptBR: O Guild_DDD agora é GuildFolk. Isto só leva os seus dados salvos para ele. Deixe ligado.
 ## Author: Fernando
-## Version: 0.15.0
 ## X-Curse-Project-ID: 1898640
-## IconTexture: Interface\Icons\INV_Misc_Book_09
 ## SavedVariables: Guild_DDDDB
 ## SavedVariablesPerCharacter: Guild_DDDChar
-## AddonCompartmentFunc: Guild_DDD_OnCompartmentClick
 
-Locale.lua
-Catalog.lua
-Sources.lua
-Core.lua
-Where.lua
-Sync.lua
-UI.lua
-Chat.lua
-Shop.lua
-Rank.lua
-Bosses.lua
-Guide.lua
+Data.lua

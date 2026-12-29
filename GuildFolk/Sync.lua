@@ -1,4 +1,4 @@
--- Guild_DDD: troca de dados entre quem usa o addon, pelo canal invisível da guild.
+-- GuildFolk: troca de dados entre quem usa o addon, pelo canal invisível da guild.
 --   Q1                               "quem está aí?"
 --   H1|id:skill:max:qtd:hash;...     resumo das minhas profissões
 --   R1|guid|id                       "me manda as receitas dessa profissão"
@@ -10,6 +10,7 @@
 local _, ns = ...
 local L = ns.L
 
+-- O nome antigo do addon (Guild_DDD) fica no canal de propósito: quem ainda não atualizou continua trocando receitas com a gente.
 local PREFIX = "Guild_DDD"
 local CHUNK = 200
 local MAX_PARTS = 40
@@ -141,7 +142,7 @@ local function notifyVersion()
     local version = ns.newVersion()
     if not version or notified == version then return end
     notified = version
-    ns.print((L["saiu a versão %s, a sua é a %s. Atualize pelo WowUp ou em github.com/NandoBeranko/Guild_DDD/releases"]):format(version, ns.VERSION))
+    ns.print((L["saiu a versão %s, a sua é a %s. Atualize pelo WowUp ou em github.com/NandoBeranko/GuildFolk/releases"]):format(version, ns.VERSION))
     ns.changed()
 end
 

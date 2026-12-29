@@ -1,4 +1,4 @@
--- Guild_DDD: a janela e o atalho da guild.
+-- GuildFolk: a janela e o atalho da guild.
 local _, ns = ...
 local L = ns.L
 
@@ -1025,7 +1025,7 @@ local function buildRecipePopup()
     popup.section = label(popup, "GameFontNormalSmall", 272)
     popup.note = label(popup, "GameFontDisableSmall", 268)
     popup.note:SetWordWrap(true)
-    popup.note:SetText(L["Ninguém ainda, entre quem usa o Guild_DDD."])
+    popup.note:SetText(L["Ninguém ainda, entre quem usa o GuildFolk."])
 
     -- materiais para a lista de compras
     popup.times = 1
@@ -1463,7 +1463,7 @@ local function placeInviteClick()
     if InCombatLockdown() then return end
     local send = window.inviteBox.send
     if not inviteClick then
-        inviteClick = CreateFrame("Button", "Guild_DDDInvite", UIParent, "SecureActionButtonTemplate")
+        inviteClick = CreateFrame("Button", "GuildFolkInvite", UIParent, "SecureActionButtonTemplate")
         inviteClick:SetFrameStrata("DIALOG")
         inviteClick:RegisterForClicks("LeftButtonUp")
         inviteClick:SetAttribute("useOnKeyDown", false)
@@ -1504,7 +1504,7 @@ local function inviteEnter(input)
         return
     end
     input:ClearFocus()
-    SetOverrideBindingClick(inviteClick, true, "ENTER", "Guild_DDDInvite")
+    SetOverrideBindingClick(inviteClick, true, "ENTER", "GuildFolkInvite")
     window.inviteBox.note:SetText(L["Aperte Enter de novo ou clique em Convidar."])
 end
 
@@ -1582,7 +1582,7 @@ end
 local drawRecipe
 
 local function build()
-    window = CreateFrame("Frame", "Guild_DDDWindow", UIParent)
+    window = CreateFrame("Frame", "GuildFolkWindow", UIParent)
     ns.window = window
     window:Hide()
     window:SetSize(WIDTH, HEIGHT)
@@ -1598,7 +1598,7 @@ local function build()
     window:SetScale(scale)
     box(window, 0.06, 0.06, 0.08, 0.97)
     outline(window, 0.35, 0.30, 0.12, 1)
-    tinsert(UISpecialFrames, "Guild_DDDWindow")
+    tinsert(UISpecialFrames, "GuildFolkWindow")
 
     buildHeader()
     buildToolbar()
@@ -1818,7 +1818,7 @@ local function drawMember(detail, member, profs, selected, learned)
     detail.section:Show()
     if not selected then
         detail.section:SetText(L["Profissões"])
-        detail.note:SetText(L["O jogo não informou nenhuma. Também aparece se a pessoa usar o Guild_DDD, ou se a nota dela na guild disser, por exemplo, \"Ferraria 150\"."])
+        detail.note:SetText(L["O jogo não informou nenhuma. Também aparece se a pessoa usar o GuildFolk, ou se a nota dela na guild disser, por exemplo, \"Ferraria 150\"."])
         detail.note:Show()
         return
     end
@@ -1836,9 +1836,9 @@ local function drawMember(detail, member, profs, selected, learned)
     if member.guid == ns.me then
         text = (L["Nenhuma receita sua de %s apareceu ainda. Se você já sabe alguma, abra a janela dessa profissão uma vez."]):format(prof.name)
     elseif selected.source == "addon" then
-        text = L["As receitas chegam sozinhas quando vocês dois estiverem online com o Guild_DDD atualizado."]
+        text = L["As receitas chegam sozinhas quando vocês dois estiverem online com o GuildFolk atualizado."]
     else
-        text = (SOURCE_TEXT[selected.source] or "") .. " " .. L["Para ver nível e receitas, a pessoa precisa ter o Guild_DDD."]
+        text = (SOURCE_TEXT[selected.source] or "") .. " " .. L["Para ver nível e receitas, a pessoa precisa ter o GuildFolk."]
     end
     detail.note:SetText(text)
     detail.note:Show()
@@ -2042,7 +2042,7 @@ function ns.refreshUI(resetScroll)
         local record = ns.record(guid)
         if record and record.addon then withAddon = withAddon + 1 end
     end
-    window.subtitle:SetText(inGuild and (L["%d online de %d · %d com o Guild_DDD"]):format(ns.online or 0, #ns.order, withAddon) or "")
+    window.subtitle:SetText(inGuild and (L["%d online de %d · %d com o GuildFolk"]):format(ns.online or 0, #ns.order, withAddon) or "")
     local newVersion = ns.newVersion()
     if newVersion then
         window.subtitle:SetText((window.subtitle:GetText() or "") .. "  |cffffd100" .. (L["Versão %s disponível"]):format(newVersion) .. "|r")
@@ -2107,7 +2107,7 @@ function ns.refreshUI(resetScroll)
         rows, counts, total = recipeRows(index, search, onlineOnly)
         window.recipes:SetItems(rows, not resetScroll)
         window.empty:SetText(#rows > 0 and "" or total > 0 and L["Nenhuma receita encontrada com esse filtro."]
-            or L["Nenhuma receita ainda. As suas aparecem sozinhas, e as dos colegas chegam conforme eles usam o Guild_DDD."])
+            or L["Nenhuma receita ainda. As suas aparecem sozinhas, e as dos colegas chegam conforme eles usam o GuildFolk."])
     end
     -- profissões que ninguém tem ficam fora do menu
     local y = 0
@@ -2142,13 +2142,13 @@ function ns.openMember(guid, prof)
     selectMember(guid, prof)
 end
 
-function Guild_DDD_OnCompartmentClick() ns.toggle() end
+function GuildFolk_OnCompartmentClick() ns.toggle() end
 
 ---------------------------------------------------------------- atalho da guild
 
 -- A tecla passa a clicar neste botão. A função original do jogo não é substituída,
 -- assim a janela da Blizzard continua funcionando normal quando você abrir por ela.
-local clicker = CreateFrame("Button", "Guild_DDDToggle", UIParent)
+local clicker = CreateFrame("Button", "GuildFolkToggle", UIParent)
 clicker:SetScript("OnClick", function() ns.toggle() end)
 local overlay, bindSignature
 
@@ -2164,7 +2164,7 @@ function ns.setupShortcut()
         ClearOverrideBindings(clicker)
         ns.originalKey = nil
         if enabled then
-            for _, key in ipairs(keys) do SetOverrideBindingClick(clicker, false, key, "Guild_DDDToggle") end
+            for _, key in ipairs(keys) do SetOverrideBindingClick(clicker, false, key, "GuildFolkToggle") end
             local base = keys[1]
             if base and not base:find("-", 1, true) then
                 for _, modifier in ipairs({ "SHIFT-", "CTRL-", "ALT-" }) do
@@ -2188,7 +2188,7 @@ function ns.setupShortcut()
         overlay:SetScript("OnClick", function() ns.toggle() end)
         overlay:SetScript("OnEnter", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-            GameTooltip:SetText("Guild_DDD")
+            GameTooltip:SetText("GuildFolk")
             GameTooltip:AddLine(L["Clique direito: janela original da guild"], 1, 1, 1)
             GameTooltip:Show()
         end)
@@ -2226,14 +2226,16 @@ end
 
 ---------------------------------------------------------------- comandos
 
-SLASH_GUILDDDD1 = "/ddd"
-SLASH_GUILDDDD2 = "/guildddd"
-SlashCmdList.GUILDDDD = function(message)
+SLASH_GUILDFOLK1 = "/gfolk"
+SLASH_GUILDFOLK2 = "/guildfolk"
+SLASH_GUILDFOLK3 = "/ddd" -- os dois do nome antigo continuam valendo
+SLASH_GUILDFOLK4 = "/guildddd"
+SlashCmdList.GUILDFOLK = function(message)
     message = ns.fold(message):match("^%s*(.-)%s*$")
     if message == "atalho" or message == "shortcut" then
         ns.db.options.shortcut = not ns.db.options.shortcut
         ns.setupShortcut()
-        ns.print(ns.db.options.shortcut and L["o atalho da guild agora abre o Guild_DDD."]
+        ns.print(ns.db.options.shortcut and L["o atalho da guild agora abre o GuildFolk."]
             or L["o atalho da guild voltou a abrir a janela do jogo."])
     elseif message == "status" then
         local native, noted, synced = 0, 0, 0
@@ -2275,6 +2277,6 @@ SlashCmdList.GUILDDDD = function(message)
     elseif message == "" then
         ns.toggle()
     else
-        ns.print(L["/ddd abre a janela. Também tem: /ddd lista, /ddd atalho, /ddd status, /ddd reset."])
+        ns.print(L["/gfolk abre a janela. Também tem: /gfolk lista, /gfolk atalho, /gfolk status, /gfolk reset."])
     end
 end

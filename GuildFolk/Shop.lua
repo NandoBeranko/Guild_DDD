@@ -1,4 +1,4 @@
--- Guild_DDD: a lista de compras, e a compra dela na casa de leilões.
+-- GuildFolk: a lista de compras, e a compra dela na casa de leilões.
 -- O jogo exige um clique para cada compra, então o botão compra um item por vez, na ordem da lista.
 local _, ns = ...
 local L = ns.L
@@ -483,7 +483,7 @@ local function smallButton(row, text, offset, onClick)
 end
 
 local function build()
-    panel = CreateFrame("Frame", "Guild_DDDShop", UIParent)
+    panel = CreateFrame("Frame", "GuildFolkShop", UIParent)
     ns.shop = panel
     panel:Hide()
     panel:SetSize(WIDTH, HEIGHT)

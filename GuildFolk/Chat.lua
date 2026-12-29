@@ -1,4 +1,4 @@
--- Guild_DDD: a aba de chat da guild.
+-- GuildFolk: a aba de chat da guild.
 -- O histórico de antes de você entrar vem do próprio jogo. Se ele não mandar, usa o que o addon guardou.
 local _, ns = ...
 local L = ns.L
@@ -28,7 +28,7 @@ local function lineOf(entry)
     local name = member and member.name or entry.name or "?"
     local r, g, b = ui.classColor(member and member.class)
     local time = date(entry.t > sessionStart - 43200 and "%H:%M" or L["%d/%m %H:%M"], entry.t)
-    return ("|cff808080%s|r |Hguildddd:%s|h|cff%02x%02x%02x%s|r|h: %s"):format(
+    return ("|cff808080%s|r |Hguildfolk:%s|h|cff%02x%02x%02x%s|r|h: %s"):format(
         time, entry.guid or "", r * 255, g * 255, b * 255, name, entry.text)
 end
 
@@ -297,7 +297,7 @@ function ns.buildChat(window)
         bottom:SetShown(not self:AtBottom())
     end)
     messages:SetScript("OnHyperlinkClick", function(self, link, text, mouse)
-        local guid = link:match("^guildddd:(.*)$")
+        local guid = link:match("^guildfolk:(.*)$")
         if not guid then
             SetItemRef(link, text, mouse, DEFAULT_CHAT_FRAME)
         elseif ns.roster[guid] then
@@ -305,7 +305,7 @@ function ns.buildChat(window)
         end
     end)
     messages:SetScript("OnHyperlinkEnter", function(self, link)
-        local member = ns.roster[link:match("^guildddd:(.*)$") or ""]
+        local member = ns.roster[link:match("^guildfolk:(.*)$") or ""]
         if member then
             ui.memberTooltip(self, member, "ANCHOR_CURSOR")
             return

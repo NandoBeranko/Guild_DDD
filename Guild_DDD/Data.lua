@@ -1,0 +1,1 @@
+-- Sem código: esta pasta existe só para o jogo carregar os dados salvos com o nome antigo. Quem usa é o GuildFolk (Core.lua).

@@ -1,8 +1,8 @@
--- Guild_DDD: dados. Junta o que o jogo informa com o que os addons dos colegas mandam.
+-- GuildFolk: dados. Junta o que o jogo informa com o que os addons dos colegas mandam.
 local ADDON, ns = ...
 local L = ns.L
 
-ns.VERSION = "0.15.0"
+ns.VERSION = "0.16.0"
 ns.roster = {}      -- guid -> membro
 ns.order = {}       -- lista de guids
 ns.nameToGuid = {}
@@ -137,7 +137,7 @@ function ns.changed()
 end
 
 function ns.print(text)
-    print("|cffffd100Guild_DDD:|r " .. text)
+    print("|cffffd100GuildFolk:|r " .. text)
 end
 
 ---------------------------------------------------------------- banco de dados
@@ -711,11 +711,21 @@ end
 local frame = CreateFrame("Frame")
 local handlers = {}
 
+-- O addon se chamava Guild_DDD, e o jogo guarda os dados pelo nome da pasta. A pasta Guild_DDD que vai no zip só
+-- carrega os dados antigos. Na primeira vez eles passam para cá; quando os novos já vieram do disco, a cópia antiga sai.
+local function adopt(saved, oldName)
+    if type(saved) == "table" then
+        _G[oldName] = nil
+        return saved
+    end
+    return type(_G[oldName]) == "table" and _G[oldName] or {}
+end
+
 function handlers.ADDON_LOADED(name)
     if name ~= ADDON then return end
-    Guild_DDDDB = type(Guild_DDDDB) == "table" and Guild_DDDDB or {}
-    Guild_DDDChar = type(Guild_DDDChar) == "table" and Guild_DDDChar or {}
-    ns.db, ns.char = Guild_DDDDB, Guild_DDDChar
+    GuildFolkDB = adopt(GuildFolkDB, "Guild_DDDDB")
+    GuildFolkChar = adopt(GuildFolkChar, "Guild_DDDChar")
+    ns.db, ns.char = GuildFolkDB, GuildFolkChar
     ns.db.guilds = ns.db.guilds or {}
     ns.db.options = ns.db.options or { shortcut = true, onlineOnly = false }
     ns.db.extraRecipes = ns.db.extraRecipes or {}

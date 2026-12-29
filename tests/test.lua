@@ -44,8 +44,8 @@ for _,m in ipairs{"","H1|999:1:1:1:a","H1|164:9999:1:1:a","D1|164|ff|1|99999|a",
 ok(not (A.ns.record(G(9)).profs[164] and A.ns.record(G(9)).profs[164].r),"hash errado rejeitado")
 A.fire("CHAT_MSG_ADDON","Guild_DDD","H1|164:1:1:0:0","GUILD","Estranho Fora-")
 -- atalho
-ok(A.binds.J=="Guild_DDDToggle" and A.binds["CTRL-J"]=="TOGGLEGUILDTAB","atalho")
-A.Guild_DDDToggle:Click() M.run(all,3)
+ok(A.binds.J=="GuildFolkToggle" and A.binds["CTRL-J"]=="TOGGLEGUILDTAB","atalho")
+A.GuildFolkToggle:Click() M.run(all,3)
 local w=A.ns.window ok(w:IsShown(),"abre") ok(w.version.text=="V."..A.ns.VERSION,"versão no topo") ok(w.chat:IsShown() and not w.list:IsShown(),"abre no chat")
 local smf for _,f in ipairs(A.frames) do if f.kind=="ScrollingMessageFrame" then smf=f end end
 ok(#smf.lines==3 and smf.lines[1]:find"Melro Bigorna","histórico do jogo, veio "..#(smf.lines or {}))
@@ -54,9 +54,9 @@ say(2,"|cffffd000|Htrade:"..G(2)..":3100:164|h[Ferraria]|h|r") say(3,"valeu 100%
 local ci=A.ns.chatInput ci:SetText("oi pessoal") ci.scripts.OnEnterPressed(ci) ok(A.sentChat[1]=="oi pessoal" and A.sentChat[2]=="GUILD" and ci:GetText()=="","envia") A.sentChat=nil ci:SetText("/w fulano oi") ci.scripts.OnEnterPressed(ci) ok(not A.sentChat,"comando não vaza") ci:SetText("")
 local render=require"render" render(M,A,arg[3].."/chat.html",smf)
 w.tabs[2]:Click() ok(w.list:IsShown() and not w.chat:IsShown(),"aba profissões") say(3,"tem alguém?") M.run(all,1) ok(w.tabs[1].text.text=="Chat (1)","não lidas") w.tabs[1]:Click() ok(w.tabs[1].text.text=="Chat","zerou")
-smf.scripts.OnHyperlinkClick(smf,"guildddd:"..G(2),"","LeftButton") local c=w.card ok(w.chat:IsShown() and not w.list:IsShown() and c:IsShown() and c.name.text=="Melro Bigorna" and c:GetLeft()>w:GetRight(),"nome no chat abre a ficha ao lado, sem sair do chat") ok(c.rows[2].text:find"Oficial" and c.rows[1].text:find"Stranglethorn" and not c.notes[1]:IsShown() and c.whisper:IsShown() and not c.rankBox:IsShown(),"dados da ficha") render(M,A,arg[3].."/ficha.html")
+smf.scripts.OnHyperlinkClick(smf,"guildfolk:"..G(2),"","LeftButton") local c=w.card ok(w.chat:IsShown() and not w.list:IsShown() and c:IsShown() and c.name.text=="Melro Bigorna" and c:GetLeft()>w:GetRight(),"nome no chat abre a ficha ao lado, sem sair do chat") ok(c.rows[2].text:find"Oficial" and c.rows[1].text:find"Stranglethorn" and not c.notes[1]:IsShown() and c.whisper:IsShown() and not c.rankBox:IsShown(),"dados da ficha") render(M,A,arg[3].."/ficha.html")
 local head for _,k in ipairs(w.kids) do if k.scripts and k.scripts.OnDragStart then head=k end end head.scripts.OnDragStart() w.points={{"CENTER",A.UIParent,"CENTER",0,20}} w.GetPoint=function() return "CENTER",A.UIParent,"CENTER",0,20 end head.scripts.OnDragStop() w.GetPoint=nil
-smf.scripts.OnHyperlinkClick(smf,"guildddd:"..G(2),"","LeftButton") ok(not c:IsShown(),"clicar de novo fecha") smf.scripts.OnHyperlinkClick(smf,"guildddd:"..G(2),"","LeftButton") c.close:Click() ok(not c:IsShown(),"X fecha") smf.scripts.OnHyperlinkClick(smf,"guildddd:"..G(2),"","LeftButton") smf.scripts.OnHyperlinkClick(smf,"guildddd:"..G(2),"","RightButton") ok(w.chat:IsShown() and A.menu.Whisper,"botão direito não sai do chat") c.professions:Click() ok(w.list:IsShown() and not c:IsShown() and w.detail.name.text=="Melro Bigorna","botão leva às profissões") w.tabs[2]:Click() ok(#w.list.items==154,"154 linhas") ok(w.list.items[1].member.online,"online primeiro")
+smf.scripts.OnHyperlinkClick(smf,"guildfolk:"..G(2),"","LeftButton") ok(not c:IsShown(),"clicar de novo fecha") smf.scripts.OnHyperlinkClick(smf,"guildfolk:"..G(2),"","LeftButton") c.close:Click() ok(not c:IsShown(),"X fecha") smf.scripts.OnHyperlinkClick(smf,"guildfolk:"..G(2),"","LeftButton") smf.scripts.OnHyperlinkClick(smf,"guildfolk:"..G(2),"","RightButton") ok(w.chat:IsShown() and A.menu.Whisper,"botão direito não sai do chat") c.professions:Click() ok(w.list:IsShown() and not c:IsShown() and w.detail.name.text=="Melro Bigorna","botão leva às profissões") w.tabs[2]:Click() ok(#w.list.items==154,"154 linhas") ok(w.list.items[1].member.online,"online primeiro")
 A.GuildMicroButton:Click() ok(not w:IsShown() and not A.CommunitiesFrame:IsShown(),"barra fecha a nossa") A.GuildMicroButton:Click() ok(w:IsShown() and not A.CommunitiesFrame:IsShown(),"barra abre a nossa")
 A.GuildMicroButton:Click("RightButton") ok(A.CommunitiesFrame:IsShown(),"direito abre a original") A.GuildMicroButton:Click() ok(not A.CommunitiesFrame:IsShown() and w:IsShown(),"fecha a original")
 -- cargos e mensagem do dia
@@ -66,7 +66,7 @@ local want="Melro Bigorna|Safira Prado|Nardo Lock" ok(order(chatList,function(x)
 do local o=A.ns.memberOrder local function m(on,l,r,n) return {online=on,level=l,rankIndex=r,name=n,guid=n} end ok(o(m(true,10,5,"b"),m(false,60,0,"a")) and o(m(true,60,5,"b"),m(true,59,0,"a")) and o(m(true,60,1,"b"),m(true,60,2,"a")) and o(m(true,60,1,"a"),m(true,60,1,"b")),"online, nível, cargo, nome") end
 do local crowns={} for _,f in ipairs(A.frames) do if f.crown and f.crown.shown and f.item then crowns[f.item.name]=f.crown.tex end end
 ok(crowns["Melro Bigorna"]=="Interface\\GroupFrame\\UI-Group-LeaderIcon" and crowns["Jalo Sombra"]=="Interface\\GroupFrame\\UI-Group-AssistantIcon" and not crowns["Nardo Lock"],"coroas")
-local T=A.GameTooltip T.tip=nil smf.scripts.OnHyperlinkEnter(smf,"guildddd:"..G(2)) ok(T.text=="Melro Bigorna" and T.tip=="\nOficial\nWARRIOR Undead Nível 42\nStranglethorn Vale","cargo ao passar o mouse: "..tostring(T.tip))
+local T=A.GameTooltip T.tip=nil smf.scripts.OnHyperlinkEnter(smf,"guildfolk:"..G(2)) ok(T.text=="Melro Bigorna" and T.tip=="\nOficial\nWARRIOR Undead Nível 42\nStranglethorn Vale","cargo ao passar o mouse: "..tostring(T.tip))
 ok(w.motd.text.text:find('^Mensagem do dia: "|cff66bbffhttps://discord.gg/exemplo|r"$'),"mensagem do dia embaixo: "..w.motd.text.text) end
 ok(A.ns.findURL("Raid 21h! discord.gg/abc, tragam")=="discord.gg/abc","link no meio") ok(A.ns.findURL("Bem vindos")==nil,"sem link") ok(A.ns.findURL("(https://x.com/a).")=="https://x.com/a","pontuação")
 w.motd:Click() ok(w.copy:IsShown() and w.copy:GetText()=="https://discord.gg/exemplo" and not w.motd:IsShown(),"caixa de copiar, sem aspas")
@@ -110,7 +110,7 @@ ok(S.primary.text.text=="Checar de novo","acabou") ok(#AH.done==4 and AH.cancell
 S.rows.rows[1].plus:Click() M.run(all,2) ok(S.primary.text.text=="Comprar 1x Copper Bar","mais um, preço vem sozinho") AH.money=10 A.fire("PLAYER_MONEY") ok(S.primary.disabled and S.primary.text.text=="Ouro insuficiente","sem ouro") AH.money=1e6 A.fire("PLAYER_MONEY") M.run(all,1)
 AH.noquote=true S.primary:Click() M.run(all,20) ok(AH.cancelled==1 and #AH.done==4,"sem cotação, cancela") AH.noquote=nil AH.lost=true S.primary:Click() M.run(all,20) ok(S.note.text:find"não confirmou" and S.rows.items[1].bought==6,"sem resposta, não assume compra") A.fire("COMMODITY_PURCHASE_SUCCEEDED") ok(S.rows.items[1].bought==7,"resposta atrasada conta") AH.lost=nil
 S.rows.rows[3].remove:Click() ok(#S.rows.items==3,"remove") AH.goods[2840].mute=true S.rows.rows[1].plus:Click() M.run(all,30) ok(S.rows.rows[1].status.text:find"Sem resposta","pesquisa sem resposta") 
-A.fire("AUCTION_HOUSE_CLOSED") ok(not S:IsShown(),"fecha com o leilão") A.SlashCmdList.GUILDDDD("lista") ok(S:IsShown(),"/ddd lista") S.clear:Click() ok(#S.rows.items==3,"limpar pede certeza") S.clear:Click() ok(#S.rows.items==0 and S.empty:IsShown(),"limpa") S.close:Click()
+A.fire("AUCTION_HOUSE_CLOSED") ok(not S:IsShown(),"fecha com o leilão") A.SlashCmdList.GUILDFOLK("lista") ok(S:IsShown(),"/ddd lista") S.clear:Click() ok(#S.rows.items==3,"limpar pede certeza") S.clear:Click() ok(#S.rows.items==0 and S.empty:IsShown(),"limpa") S.close:Click()
 A.fire("AUCTION_HOUSE_SHOW") M.run(all,1) ok(not S:IsShown(),"lista vazia não aparece") A.fire("AUCTION_HOUSE_CLOSED") w:Show() w.recipes.rows[1]:Click()
 w.makers.rows[1]:Click() ok(w.popup:IsShown() and w.detail.name.text~="","ficha de quem faz, popup aberto") w:Hide() ok(not w.popup:IsShown() ,"fecha junto") w:Show() w.onlineButton:Click() w.tabs[2]:Click() w.filters[1]:Click() ok(#w.list.items==9,"só online "..#w.list.items)
 w.columns[1]:Click() w.columns[1]:Click() ok(w.list.items[1].member.name:find"Vereda","ordem invertida")
@@ -118,7 +118,7 @@ w.columns[1]:Click() w.columns[1]:Click() ok(w.list.items[1].member.name:find"Ve
 A.SetItemRef("trade:"..G(2)..":3100:164") M.run(all,2) ok(w.detail.section.text:find"Ferraria","link abre")
 A.open{id=164,skill=195,ids=s2,linked="Garoa Falante"} M.run(all,3) ok(#A.ns.record(G(11)).profs[164].r==40,"receitas por link")
 ok(#(A.ns.char.profs[164] or {r={}}).r==0,"link não vira meu")
-for _,c in ipairs{"status","atalho","reset","ajuda"} do A.SlashCmdList.GUILDDDD(c) end ok(A.binds.J==nil,"atalho desligado")
+for _,c in ipairs{"status","atalho","reset","ajuda"} do A.SlashCmdList.GUILDFOLK(c) end ok(A.binds.J==nil,"atalho desligado")
 for _,l in ipairs(A.out) do print(l) end
 local D=M.client(G(1),{}, {noGuild=true}) M.run({D},30) D.ns.toggle() ok(D.ns.window.title.text:find"não está","sem guild")
 -- cliente em inglês: todo texto do código tem tradução e nada em português aparece
@@ -127,7 +127,7 @@ for _,f in ipairs{"Core","Where","Sync","UI","Chat","Shop"} do local h=io.open(a
  for k in s:gmatch('L%["(.-[^\\])"%]') do k=k:gsub('\\"','"') ok(k=="Total: %s" or rawget(F.ns.L,k),"sem tradução: "..k) end end
 M.run({F},30) F.open{id=164,skill=195,ids=s2} M.run({F},5) F.ns.toggle() local v=F.ns.window render(M,F,arg[3].."/en1.html")
 v.tabs[2]:Click() F.ns.selectMember(G(1)) v.detailRecipes.rows[2]:Click() v.popup.add:Click() render(M,F,arg[3].."/en2.html",nil,F.ns.shop) v.tabs[3]:Click()
-for _,g in ipairs{2,3,11} do F.ns.selectMember(G(g)) end for _,c in ipairs{"status","shortcut","list","list","help"} do F.SlashCmdList.GUILDDDD(c) end ok(F.ns.shop:IsShown(),"/ddd list")
+for _,g in ipairs{2,3,11} do F.ns.selectMember(G(g)) end for _,c in ipairs{"status","shortcut","list","list","help"} do F.SlashCmdList.GUILDFOLK(c) end ok(F.ns.shop:IsShown(),"/ddd list")
 local function scan(f) if type(f.text)=="string" and f.kind=="FontString" then local s=f.text for _,w in ipairs{"receita","Receita","Todas","Sabe","guild:","precis","Lista","Clique","Aperte","Checar","Pular","Limpar","Ferraria","Nenhum"} do ok(not s:find(w,1,true),"português no inglês: "..s) end end for _,k in ipairs(f.kids) do scan(k) end end
 scan(F.UIParent) for _,l in ipairs(F.out) do print(l) end ok(v.tabs[2].text.text=="Professions" and w.tabs[2].text.text=="Profissões","cada um no seu idioma")
 -- aviso de versão nova
@@ -146,7 +146,7 @@ do local C=B B.ns.toggle() local v=B.ns.window ok(v.inviteButton:IsShown() and n
 x.input:SetText("  [Fulano   Composto]- ") render(M,B,arg[3].."/convite.html") local h=B.ns.inviteClick ok(h:IsShown() and h:GetLeft()==x.send:GetLeft() and h:GetTop()==x.send:GetTop(),"botão protegido em cima do Convidar") h:Click() ok(B.macro=="/ginvite Fulano Composto" and B.guildInvite=="Fulano Composto","nome composto: "..tostring(B.guildInvite)) ok(x.note.text:find("Fulano Composto",1,true) and x.input:GetText()=="","enviando")
 B.fire("CHAT_MSG_SYSTEM","Outra coisa") ok(x.note.text:find"Enviando","ignora outras mensagens") B.fire("CHAT_MSG_SYSTEM",'"Fulano-Composto" não encontrado.') ok(x.note.text:find"não encontrado","mostra a resposta do jogo")
 B.guildInvite=nil x.input:SetText("jalo sombra") x.input.scripts.OnEnterPressed(x.input) ok(not B.guildInvite and x.note.text:find"já está na guild","já é membro") h=B.ns.inviteClick h:Click() x.input:SetText("") h:Click() ok(not B.guildInvite,"já é membro ou vazio não envia")
-local bound B.SetOverrideBindingClick=function(_,_,k,n) bound=k..n end B.ClearOverrideBindings=function() bound=nil end x.input:SetText("Novo Amigo") x.input.scripts.OnEnterPressed(x.input) ok(bound=="ENTERGuild_DDDInvite" and x.note.text:find"Enter de novo" and not B.guildInvite,"primeiro Enter prepara") h:Click() ok(B.guildInvite=="Novo Amigo" and not bound,"segundo Enter convida e solta a tecla") x.input:SetText("Mais Um") x.input.scripts.OnEnterPressed(x.input) B.fire("PLAYER_REGEN_DISABLED") ok(not h:IsShown() and not bound,"combate solta") x.scripts.OnUpdate(x) ok(h:IsShown(),"volta depois")
+local bound B.SetOverrideBindingClick=function(_,_,k,n) bound=k..n end B.ClearOverrideBindings=function() bound=nil end x.input:SetText("Novo Amigo") x.input.scripts.OnEnterPressed(x.input) ok(bound=="ENTERGuildFolkInvite" and x.note.text:find"Enter de novo" and not B.guildInvite,"primeiro Enter prepara") h:Click() ok(B.guildInvite=="Novo Amigo" and not bound,"segundo Enter convida e solta a tecla") x.input:SetText("Mais Um") x.input.scripts.OnEnterPressed(x.input) B.fire("PLAYER_REGEN_DISABLED") ok(not h:IsShown() and not bound,"combate solta") x.scripts.OnUpdate(x) ok(h:IsShown(),"volta depois")
 v:Hide() x:Hide() ok(not h:IsShown(),"fecha junto")
 local Y=M.client(G(1),roster,{noInvite=true}) Y.ns.toggle() ok(not Y.ns.window.inviteButton:IsShown(),"sem permissão, sem botão") end
 -- busca por jogador no chat
@@ -229,7 +229,7 @@ ok(not K.ns.char.profs[197] and not K.ns.char.profs[186].r and not P.ns.char.pro
 local quiet=M.sent for _=1,10 do K.fire("SPELLS_CHANGED") M.run(two,20) end ok(M.sent==quiet,"sem novidade não manda nada")
 known[A.ns.catalogOf(164).list[1]]=true K.fire("NEW_RECIPE_LEARNED",1) M.run(two,60) ok(#P.ns.record(G(1)).profs[164].r==#ids+1,"receita nova chega sozinha")
 K.open{id=164,skill=200,ids={smith[1],smith[2]}} M.run(two,60) local all2=#K.ns.char.profs[164].r ok(all2>=#ids+1 and all2<=#ids+3,"janela só acrescenta") quiet=M.sent for _=1,5 do K.fire("TRADE_SKILL_LIST_UPDATE") M.run(two,10) end ok(M.sent==quiet,"janela aberta não repete aviso")
-K.SlashCmdList.GUILDDDD("status") local line for _,l in ipairs(K.out) do if l:find("recipes: ",1,true) or l:find("receitas: ",1,true) then line=l end end ok(line and line:find(tostring(all2),1,true),"status conta as receitas") print(line)
+K.SlashCmdList.GUILDFOLK("status") local line for _,l in ipairs(K.out) do if l:find("recipes: ",1,true) or l:find("receitas: ",1,true) then line=l end end ok(line and line:find(tostring(all2),1,true),"status conta as receitas") print(line)
 -- aba dos bosses
 do local g=w.guide w:Show() w.tabs[4]:Click() local list,page,o=g.list,g.page,A.ns.db.options
 ok(g:IsShown() and not w.chat:IsShown() and not w.side:IsShown() and not w.detail:IsShown() and not w.search:IsShown() and not w.onlineButton:IsShown(),"só a aba dos bosses")
@@ -282,4 +282,9 @@ Y.shopGoods={{12162,2700}} Y.fire("MERCHANT_SHOW") M.run(two,5) ok(Y.ns.db.price
 for _,m in ipairs{"P1|","P1|zz:1","P1|da4:0","P1|da4:ffffffff","P1|270b:64","P1|fffff:64","W1|","P1"} do Y.fire("CHAT_MSG_ADDON","Guild_DDD",m,"GUILD","Nardo Lock-") end ok(Y.ns.db.prices[3492]==3000 and not Y.ns.db.prices[9995],"mensagem ruim ignorada")
 -- quem chega depois pega a lista inteira, e com a mesma lista ninguém fala nada
 local Z=new(G(5),{}) M.run({X,Y,Z},90) ok(Z.ns.db.prices[3492]==3000 and Z.ns.db.prices[3506]==5000,"lista para quem chega") local bulk=0 for _,E in ipairs{X,Y,Z} do local f=E.C_ChatInfo.SendAddonMessage E.C_ChatInfo.SendAddonMessage=function(p,m,c) if m:find"^P1" then bulk=bulk+1 end return f(p,m,c) end end M.run({X,Y,Z},700) local Z2=new(G(3),{}) Z2.ns.db.prices={[3492]=3000,[3506]=5000} M.run({X,Y,Z,Z2},90) ok(bulk==0,"mesma lista, ninguém manda preço: "..bulk) end
+-- dados do nome antigo (Guild_DDD): vêm na primeira vez, e a cópia antiga sai quando os novos já estão salvos
+do local old,char={options={shortcut=false,onlineOnly=true},prices={[3492]=77}},{profs={}}
+ local E=M.client(G(1),roster,{saved={Guild_DDDDB=old,Guild_DDDChar=char}}) ok(E.GuildFolkDB==old and E.GuildFolkChar==char and E.ns.db.prices[3492]==77 and E.ns.db.options.shortcut==false,"traz os dados antigos") ok(E.Guild_DDDDB==old,"não apaga antes de salvar")
+ local new={options={shortcut=true},prices={[3492]=88}} E=M.client(G(1),roster,{saved={Guild_DDDDB=old,GuildFolkDB=new,Guild_DDDChar=char}}) ok(E.GuildFolkDB==new and E.ns.db.prices[3492]==88 and E.Guild_DDDDB==nil,"os novos valem mais") ok(E.GuildFolkChar==char,"outro personagem ainda traz o dele")
+ E=M.client(G(1),roster,{}) ok(E.ns.db.options.shortcut==true,"instalação nova") end
 print(n.." verificações ok")

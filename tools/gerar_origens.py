@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Gera Guild_DDD/Sources.lua: de onde vem cada receita, a partir dos dados do AllTheThings para o WoW Forever.
+"""Gera GuildFolk/Sources.lua: de onde vem cada receita, a partir dos dados do AllTheThings para o WoW Forever.
 
 Uso:
   git clone --depth 1 https://github.com/ATTWoWAddon/AllTheThings att
   git clone --depth 1 https://github.com/9larsons/forever-tradeskilling fts
-  python3 -I tools/gerar_origens.py att fts/tools/gen_sources.py Guild_DDD/Catalog.lua > Guild_DDD/Sources.lua
+  python3 -I tools/gerar_origens.py att fts/tools/gen_sources.py GuildFolk/Catalog.lua > GuildFolk/Sources.lua
 
 O AllTheThings (MIT) tem os dados; o leitor dos arquivos dele é o do forever-tradeskilling (MIT), importado daqui.
 """

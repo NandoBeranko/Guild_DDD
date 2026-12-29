@@ -1,4 +1,4 @@
--- Guild_DDD: a aba dos bosses. Tudo abre e fecha com um clique, e o que você fechou continua fechado.
+-- GuildFolk: a aba dos bosses. Tudo abre e fecha com um clique, e o que você fechou continua fechado.
 local _, ns = ...
 local L = ns.L
 local ui = ns.ui

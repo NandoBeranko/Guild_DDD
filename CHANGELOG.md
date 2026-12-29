@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.16.0
+
+- The addon is now called GuildFolk (it was Guild_DDD), a name that fits any guild.
+- Your saved data, options and shopping list come along on their own. The small Guild_DDD folder in the download is only there to carry them over: keep it enabled.
+- Guildmates who still have Guild_DDD keep sharing recipes with you, and are told about this version.
+- /gfolk and /guildfolk open the window. /ddd still works.
+- WowUp now shows only the version number.
+
 ## 0.15.0
 
 - Recipes a member does not know now show where they come from: vendor, trainer, quest or drop, with a coloured tag in the list and filters for each one.

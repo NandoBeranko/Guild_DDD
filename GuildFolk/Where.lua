@@ -1,4 +1,4 @@
--- Guild_DDD: onde conseguir cada receita. Lê a base de Sources.lua, escolhe o que serve para a facção da
+-- GuildFolk: onde conseguir cada receita. Lê a base de Sources.lua, escolhe o que serve para a facção da
 -- pessoa, marca o lugar no mapa e anota o preço quando alguém abre o vendedor ou o treinador.
 local _, ns = ...
 local L = ns.L
@@ -265,7 +265,7 @@ end
 function ns.markOnMap(place)
     if not place.map then return end
     local where = ("%s, %s %.1f, %.1f"):format(place.name, place.zone or "?", place.x, place.y)
-    if TomTom and TomTom.AddWaypoint and pcall(TomTom.AddWaypoint, TomTom, place.map, place.x / 100, place.y / 100, { title = place.name, from = "Guild_DDD" }) then
+    if TomTom and TomTom.AddWaypoint and pcall(TomTom.AddWaypoint, TomTom, place.map, place.x / 100, place.y / 100, { title = place.name, from = "GuildFolk" }) then
         ns.print((L["marcado no mapa: %s."]):format(where))
         return
     end

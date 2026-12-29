@@ -1,4 +1,4 @@
-# Guild_DDD
+# GuildFolk
 
 Janela de guild com profissões e receitas para WoW Forever.
 
@@ -13,24 +13,28 @@ Os textos seguem o idioma do jogo: português ou inglês.
 
 ## Instalar
 
-No WowUp: **Obtenha Addons > Instalar pela URL**, com o endereço deste repositório. Ou baixe o zip em [Releases](https://github.com/NandoBeranko/Guild_DDD/releases/latest) e extraia em `_forever_\Interface\AddOns`.
+No WowUp: **Obtenha Addons > Instalar pela URL**, com o endereço deste repositório. Ou baixe o zip em [Releases](https://github.com/NandoBeranko/GuildFolk/releases/latest) e extraia em `_forever_\Interface\AddOns`.
 
-Abra com o atalho da guild ou com `/ddd`.
+Abra com o atalho da guild ou com `/gfolk`. O antigo `/ddd` também funciona.
+
+## Nome antigo
+
+O addon se chamava Guild_DDD. O zip leva também uma pasta `Guild_DDD`, sem código nenhum, só para o jogo carregar os dados salvos com o nome antigo e o GuildFolk trazê-los. O canal de troca entre os addons também mantém o nome antigo, para quem ainda não atualizou.
 
 ## Publicar uma versão
 
-Mude a versão em `Guild_DDD/Guild_DDD.toc` e em `Guild_DDD/Core.lua`, escreva a seção dela no `CHANGELOG.md` e envie para a `main`. A release sai sozinha, no GitHub e no CurseForge.
+Mude a versão em `GuildFolk/GuildFolk.toc` e em `GuildFolk/Core.lua`, escreva a seção dela no `CHANGELOG.md` e envie para a `main`. A release sai sozinha, no GitHub e no CurseForge.
 
 O WowUp mostra o nome do arquivo como versão, então a release leva também o zip com só o número no nome e um `release.json` que aponta para ele.
 
 ## Testes
 
-`lua5.1 tests/test.lua "$PWD/Guild_DDD" "$PWD/tests" /tmp`
+`lua5.1 tests/test.lua "$PWD/GuildFolk" "$PWD/tests" /tmp`
 
 ## Créditos
 
 Os resumos dos bosses são texto próprio, comparando guias públicos: WoWF Guides, Method, Warcraft Tavern, ConquestCapped, MMONerds e LepreStore. Os vídeos são do [WoWF Guides](https://wowfguides.com/), só com link.
 
-Lista de receitas do LibProfessionDB, de Pimptasty (licença MIT, em `Guild_DDD/LibProfessionDB-LICENSE.txt`). Títulos das receitas do Toolbox (licença MIT, em `Guild_DDD/Toolbox-LICENSE.txt`).
+Lista de receitas do LibProfessionDB, de Pimptasty (licença MIT, em `GuildFolk/LibProfessionDB-LICENSE.txt`). Títulos das receitas do Toolbox (licença MIT, em `GuildFolk/Toolbox-LICENSE.txt`).
 
-Origem das receitas do [AllTheThings](https://github.com/ATTWoWAddon/AllTheThings) (licença MIT, em `Guild_DDD/AllTheThings-LICENSE.txt`), tirada com `tools/gerar_origens.py`, que usa o leitor do [forever-tradeskilling](https://github.com/9larsons/forever-tradeskilling) (MIT).
+Origem das receitas do [AllTheThings](https://github.com/ATTWoWAddon/AllTheThings) (licença MIT, em `GuildFolk/AllTheThings-LICENSE.txt`), tirada com `tools/gerar_origens.py`, que usa o leitor do [forever-tradeskilling](https://github.com/9larsons/forever-tradeskilling) (MIT).

@@ -1,5 +1,5 @@
--- Guild_DDD: resumo das lutas de raid, por função.
--- Texto escrito para o Guild_DDD, comparando guias públicos. O vídeo de cada luta fica no site do WoWF Guides:
+-- GuildFolk: resumo das lutas de raid, por função.
+-- Texto escrito para o GuildFolk, comparando guias públicos. O vídeo de cada luta fica no site do WoWF Guides:
 -- aqui entra só o link. Evitar números que mudam a cada hotfix e, ao mexer num texto, mudar a data em REVIEWED.
 -- sum: a ideia da luta. alt: onde os guias discordam, sempre com as duas opções e quem recomenda.
 local _, ns = ...
