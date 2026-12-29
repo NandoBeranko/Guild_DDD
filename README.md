@@ -1,3 +1,5 @@
+<img src="assets/logo.png" alt="GuildFolk" width="160">
+
 # GuildFolk
 
 Janela de guild com profissões e receitas para WoW Forever.

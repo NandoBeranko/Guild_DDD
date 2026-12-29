@@ -3,6 +3,7 @@
 ## 0.16.0
 
 - The addon is now called GuildFolk (it was Guild_DDD), a name that fits any guild.
+- New logo, also shown in the game addon list.
 - Your saved data, options and shopping list come along on their own. The small Guild_DDD folder in the download is only there to carry them over: keep it enabled.
 - Guildmates who still have Guild_DDD keep sharing recipes with you, and are told about this version.
 - /gfolk and /guildfolk open the window. /ddd still works.
