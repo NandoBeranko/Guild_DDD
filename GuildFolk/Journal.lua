@@ -28,23 +28,24 @@ local function setArt(texture, place, width, height)
     texture:SetTexCoord(0, right, bottom * (1 - part) / 2, bottom * (1 + part) / 2)
 end
 
--- Miniatura do boss: o rosto do modelo 3D dele, por cima da arte do lugar. Se o jogo ainda não conhece o NPC,
+-- Miniatura do boss: o modelo 3D dele, por cima da arte do lugar. Se o jogo ainda não conhece o NPC,
 -- o modelo vem vazio na primeira vez: pede os dados ao servidor e tenta de novo algumas vezes.
 local TRIES = 8
 
 local function newModel(parent)
     local model = CreateFrame("PlayerModel", nil, parent)
-    local function face() model:SetPortraitZoom(1) end
+    -- 0 mostra o corpo inteiro; perto de 1 vai para o rosto, que não cabe nesta faixa baixa e larga
+    local function frameBody() model:SetPortraitZoom(0) end
     local function load(npc, try)
         if model.npc ~= npc or not model:IsVisible() then return end
         if C_TooltipInfo then ns.call(C_TooltipInfo.GetHyperlink, ("unit:Creature-0-0-0-0-%d-0000000000"):format(npc)) end
         model:SetCreature(npc)
-        face()
+        frameBody()
         if (ns.plain(model:GetModelFileID()) or 0) == 0 and try < TRIES then
             C_Timer.After(0.5, function() load(npc, try + 1) end)
         end
     end
-    model:SetScript("OnModelLoaded", face)
+    model:SetScript("OnModelLoaded", frameBody)
     model:SetScript("OnShow", function(self) if self.npc then load(self.npc, 1) end end)
     function model:SetBoss(npc)
         if self.npc == npc then return end

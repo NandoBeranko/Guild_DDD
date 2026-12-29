@@ -246,7 +246,7 @@ local h=page.body.h page.parts[2]:Click() ok(page.body.h<h and not page.parts[2]
 g.video:Click() ok(page.copy:IsShown() and page.copy:GetText()=="https://wowfguides.com/hyjal-summit/ancientofdecay/" and not g.video:IsShown(),"link do vídeo") page.copy:Hide() ok(g.video:IsShown(),"botão volta")
 o.guide.boss="council" DG() ok(page.last>0 and page.bar:IsShown(),"texto longo rola") page.scripts.OnMouseWheel(page,-1) ok(page.scroll==math.min(40,page.last),"roda do mouse")
 -- miniatura do boss
-do local m=g.panel.model for _,r in ipairs(A.ns.RAIDS) do for _,b in ipairs(r.bosses) do ok(b.npc,"npc de "..b.key) o.guide.boss=b.key DG() ok(m:IsShown() and m.creature==b.npc and m.zoom==1,"modelo de "..b.key) end end
+do local m=g.panel.model for _,r in ipairs(A.ns.RAIDS) do for _,b in ipairs(r.bosses) do ok(b.npc,"npc de "..b.key) o.guide.boss=b.key DG() ok(m:IsShown() and m.creature==b.npc and m.zoom==0,"modelo de "..b.key) end end
 o.guide.boss="bandalar" DG() local n=m.asked DG() ok(m.asked==n,"não recarrega à toa") M.models=false o.guide.boss="nythus" DG() M.run({A},2) ok(m.asked>n+2 and m.asked<n+10,"tenta de novo enquanto o jogo não tem o modelo: "..m.asked-n) M.run({A},10) n=m.asked M.run({A},5) ok(m.asked==n,"desiste depois de algumas vezes") M.models=nil m.scripts.OnShow(m) ok(m.asked==n+1 and m.creature==250078,"reabrir a janela traz o modelo") o.guide.boss="council" DG() end
 -- loot
 local d=g.drops local function F(key) for _,b in ipairs(d.buttons) do if b.filter.key==key then return b end end end
