@@ -4,6 +4,7 @@
 
 - New Dungeons tab: 35 dungeons and wings as picture cards, in level order, with the loot of each boss and rare.
 - The Raid tab follows the same layout: raid cards first, then the bosses with Fight Summary and Loot.
+- Opening a boss shows a small portrait of it over the picture of the raid or dungeon.
 - Search either tab by raid or dungeon, boss or item name. Clicking an item opens the boss that drops it, with the item marked.
 - Loot now shows the game tooltip of each item next to its icon, in raids and dungeons, without having to hover it.
 - The armor and weapon filters are the same in both tabs, with more room for their text.

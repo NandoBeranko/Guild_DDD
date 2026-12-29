@@ -163,13 +163,15 @@ for name in files:
 reader = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ler_masmorras.lua")
 tree = subprocess.run(["lua5.1", reader] + [os.path.join(folder, name + ".lua") for name in files],
                       capture_output=True, text=True, check=True).stdout
-groups, current = {}, None  # arquivo -> { dono, caminho, itens }
+groups, current = {}, None  # arquivo -> { dono, caminho, itens, npc }
 for line in tree.splitlines():
     kind, *fields = line.split("\t")
     if kind == "file":
         current = groups.setdefault(fields[0].removesuffix(".lua"), [])
     elif kind == "boss":
-        current.append((fields[0], fields[1].strip("/").split("/"), []))
+        # o número do NPC serve para mostrar o modelo do boss; baús não têm
+        npc = fields[2] or (fields[0][1:] if fields[0][0] == "n" else "")
+        current.append((fields[0], fields[1].strip("/").split("/"), [], npc))
     else:
         next(group for group in reversed(current) if group[0] == fields[0])[2].append(int(fields[1]))
 
@@ -187,12 +189,13 @@ def wanted(number):
 with open(os.path.join(target, "Dungeons.lua"), "w", encoding="utf-8") as file:
     print(HEAD % ("As masmorras do WoW Forever: nível, bosses e o que cada um dropa.", commit), file=file)
     print("""-- art: número da imagem no próprio jogo. rare: nem sempre aparece. shared: pode cair de vários bosses da masmorra.
+-- npc: número do boss no jogo, para mostrar o modelo dele.
 -- loot: { item, nome em inglês, classe, subclasse, lugar onde equipa, qualidade }, com os números do próprio jogo
 ns.DUNGEONS = {""", file=file)
     total = 0
     for key, title, low, high, art, name, wing in DUNGEONS:
         bosses = []
-        for owner, path, items in groups[name]:
+        for owner, path, items, npc in groups[name]:
             if wing and wing not in path or SKIP & set(path) or owner in SKIP_OWNERS:
                 continue
             items = sorted({number for number in items if wanted(number)})
@@ -201,12 +204,14 @@ ns.DUNGEONS = {""", file=file)
             label = names.get(owner, "")
             rare = "RARES" in path or "(Rare)" in label
             label = re.sub(r"\s*(<.*|\(Rare\).*)$", "", label)
-            bosses.append((owner == "c0", rare, owner, label, items))
+            bosses.append((owner == "c0", rare, owner, label, items, npc))
         assert bosses, key
         bosses.sort(key=lambda boss: boss[:2])  # bosses, raros e, no fim, o que cai de vários
         print("    { key = %s, name = %s, low = %d, high = %d, art = %d, bosses = {" % (quoted(key), quoted(title), low, high, art), file=file)
-        for shared, rare, owner, label, items in bosses:
+        for shared, rare, owner, label, items, npc in bosses:
             flag = "shared = true, " if shared else "rare = true, " if rare else ""
+            if npc:
+                flag += "npc = %s, " % npc
             print("        { key = %s, name = %s, %sloot = {" % (quoted(key + ":" + owner), quoted(label), flag), file=file)
             for number in items:
                 english = search[number]["Display_lang"] if number in search else names["i%d" % number]

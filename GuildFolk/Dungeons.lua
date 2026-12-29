@@ -4,253 +4,254 @@
 local _, ns = ...
 
 -- art: número da imagem no próprio jogo. rare: nem sempre aparece. shared: pode cair de vários bosses da masmorra.
+-- npc: número do boss no jogo, para mostrar o modelo dele.
 -- loot: { item, nome em inglês, classe, subclasse, lugar onde equipa, qualidade }, com os números do próprio jogo
 ns.DUNGEONS = {
     { key = "ragefire", name = "Ragefire Chasm", low = 13, high = 18, art = 608211, bosses = {
-        { key = "ragefire:n11517", name = "Oggleflint", loot = {
+        { key = "ragefire:n11517", name = "Oggleflint", npc = 11517, loot = {
             { 272996, "Trogg Scepter", 2, 4, 21, 3 },
             { 272998, "Bone Knuckles", 2, 13, 21, 3 },
             { 272999, "Barbaric Crossbow", 2, 18, 26, 3 },
         } },
-        { key = "ragefire:n11520", name = "Taragaman the Hungerer", loot = {
+        { key = "ragefire:n11520", name = "Taragaman the Hungerer", npc = 11520, loot = {
             { 14145, "Cursed Felblade", 2, 7, 21, 3 },
             { 14148, "Crystalline Cuffs", 4, 1, 9, 3 },
             { 14149, "Subterranean Cape", 4, 1, 16, 3 },
         } },
-        { key = "ragefire:n11518", name = "Jergosh the Invoker", loot = {
+        { key = "ragefire:n11518", name = "Jergosh the Invoker", npc = 11518, loot = {
             { 14147, "Cavedweller Bracers", 4, 3, 9, 3 },
             { 14150, "Robe of Evocation", 4, 1, 20, 3 },
             { 14151, "Chanting Blade", 2, 15, 13, 3 },
         } },
-        { key = "ragefire:n11519", name = "Bazzalan", loot = {
+        { key = "ragefire:n11519", name = "Bazzalan", npc = 11519, loot = {
             { 273003, "Searing Dagger", 2, 15, 21, 3 },
             { 273005, "Satyrskin Cloak", 4, 1, 16, 3 },
             { 273007, "Chasm Walkers", 4, 2, 8, 3 },
         } },
     } },
     { key = "thanes", name = "The Hall of Thanes", low = 13, high = 20, art = 7963781, bosses = {
-        { key = "thanes:e3493", name = "Faldrim Anvilmar", loot = {
+        { key = "thanes:e3493", name = "Faldrim Anvilmar", npc = 261306, loot = {
             { 270227, "Ephemeral Choker", 4, 0, 2, 3 },
             { 271096, "Aetherwisp Bracers", 4, 1, 9, 3 },
             { 271097, "Spiritwraith Drape", 4, 1, 16, 3 },
         } },
-        { key = "thanes:e3495", name = "Magmatus", loot = {
+        { key = "thanes:e3495", name = "Magmatus", npc = 261316, loot = {
             { 270230, "Kindlegem Girdle", 4, 3, 6, 3 },
             { 270231, "Flamefist Grips", 4, 2, 10, 3 },
             { 271095, "Fang of Magmatus", 2, 15, 21, 3 },
         } },
-        { key = "thanes:e3494", name = "Plunder", loot = {
+        { key = "thanes:e3494", name = "Plunder", npc = 261311, loot = {
             { 270228, "Golemheart Stave", 2, 10, 17, 3 },
             { 270229, "Treads of the Protector Golem", 4, 3, 8, 3 },
             { 271098, "Golemguard Chest", 4, 3, 5, 3 },
         } },
-        { key = "thanes:e3496", name = "Durgen Dirgehammer", loot = {
+        { key = "thanes:e3496", name = "Durgen Dirgehammer", npc = 261319, loot = {
             { 270256, "Durgen's Crescent Axe", 2, 0, 21, 3 },
             { 270260, "Direhammer Leggings", 4, 2, 7, 3 },
             { 270261, "Robes of the Disgraced Thane", 4, 1, 20, 3 },
         } },
     } },
     { key = "lordaeron", name = "Ruins of Lordaeron", low = 15, high = 22, art = 7963782, bosses = {
-        { key = "lordaeron:e3353", name = "Witherfang", loot = {
+        { key = "lordaeron:e3353", name = "Witherfang", npc = 250483, loot = {
             { 271201, "Atrophic Girdle", 4, 3, 6, 3 },
             { 271202, "Witherbite Bracers", 4, 2, 9, 3 },
             { 271203, "Segmented Spider Leg", 2, 10, 17, 3 },
         } },
-        { key = "lordaeron:e3355", name = "The Baron", loot = {
+        { key = "lordaeron:e3355", name = "The Baron", npc = 250660, loot = {
             { 271204, "Meathook Slicer", 2, 15, 13, 3 },
             { 271205, "Abomination Bones", 4, 3, 5, 3 },
             { 271206, "Leftover Abomination Skin", 4, 1, 5, 3 },
         } },
-        { key = "lordaeron:e3411", name = "Viktor the Vile", loot = {
+        { key = "lordaeron:e3411", name = "Viktor the Vile", npc = 256035, loot = {
             { 271211, "Vilewalkers", 4, 3, 8, 3 },
             { 271212, "Bloodied Chestwraps", 4, 2, 5, 3 },
             { 271218, "Vileblood Scimitar", 2, 7, 13, 3 },
         } },
-        { key = "lordaeron:e3357", name = "The Abandoned", loot = {
+        { key = "lordaeron:e3357", name = "The Abandoned", npc = 250631, loot = {
             { 271207, "Rotmender's Leggings", 4, 1, 7, 3 },
             { 271208, "Grip of Fear", 4, 3, 10, 3 },
             { 271216, "Scepter of the Abandoned", 2, 4, 21, 3 },
         } },
-        { key = "lordaeron:e3412", name = "Bjork", loot = {
+        { key = "lordaeron:e3412", name = "Bjork", npc = 256097, loot = {
             { 271209, "Bonerust Leggings", 4, 3, 7, 3 },
             { 271210, "Tuskwrap Belt", 4, 1, 6, 3 },
             { 271217, "Corpse Chopper", 2, 1, 17, 3 },
         } },
-        { key = "lordaeron:e3354", name = "Rath'mael", loot = {
+        { key = "lordaeron:e3354", name = "Rath'mael", npc = 250657, loot = {
             { 271213, "Mirror of Rath'mael", 4, 6, 14, 3 },
             { 271214, "Rotmender's Treads", 4, 1, 8, 3 },
             { 271215, "Coldspire Staff", 2, 10, 17, 3 },
         } },
-        { key = "lordaeron:e3408", name = "Lordaeron Captain", rare = true, loot = {
+        { key = "lordaeron:e3408", name = "Lordaeron Captain", rare = true, npc = 255699, loot = {
             { 6641, "Haunting Blade", 2, 8, 17, 3 },
             { 6642, "Phantom Armor", 4, 3, 5, 3 },
         } },
     } },
     { key = "wailing", name = "Wailing Caverns", low = 15, high = 24, art = 608229, bosses = {
-        { key = "wailing:e474", name = "Lady Anacondra", loot = {
+        { key = "wailing:e474", name = "Lady Anacondra", npc = 3671, loot = {
             { 5404, "Serpent's Shoulders", 4, 2, 3, 3 },
             { 6446, "Snakeskin Bag", 1, 0, 18, 2 },
             { 10412, "Belt of the Fang", 4, 2, 6, 3 },
             { 273088, "Snake Eye Kaleidoscope", 4, 0, 2, 3 },
             { 273098, "Blueprint: Field Guide", 9, 0, 0, 2 },
         } },
-        { key = "wailing:e477", name = "Kresh", loot = {
+        { key = "wailing:e477", name = "Kresh", npc = 3653, loot = {
             { 6447, "Worn Turtle Shell Shield", 4, 6, 14, 3 },
             { 13245, "Kresh's Back", 4, 6, 14, 3 },
             { 273084, "Cloak of Hermitic Bliss", 4, 1, 16, 3 },
         } },
-        { key = "wailing:e476", name = "Lord Pythas", loot = {
+        { key = "wailing:e476", name = "Lord Pythas", npc = 3670, loot = {
             { 6472, "Stinging Viper", 2, 4, 13, 3 },
             { 6473, "Armor of the Fang", 4, 2, 5, 3 },
             { 273089, "Slither Cord", 4, 1, 6, 3 },
         } },
-        { key = "wailing:e475", name = "Lord Cobrahn", loot = {
+        { key = "wailing:e475", name = "Lord Cobrahn", npc = 3669, loot = {
             { 6460, "Cobrahn's Grasp", 4, 3, 6, 3 },
             { 6465, "Robe of the Moccasin", 4, 1, 20, 3 },
             { 10410, "Leggings of the Fang", 4, 2, 7, 3 },
         } },
-        { key = "wailing:e478", name = "Skum", loot = {
+        { key = "wailing:e478", name = "Skum", npc = 3674, loot = {
             { 6448, "Tail Spike", 2, 15, 13, 3 },
             { 6449, "Glowing Lizardscale Cloak", 4, 1, 16, 3 },
             { 273137, "Skum's Bucket", 4, 0, 23, 3 },
         } },
-        { key = "wailing:e479", name = "Lord Serpentis", loot = {
+        { key = "wailing:e479", name = "Lord Serpentis", npc = 3673, loot = {
             { 5970, "Serpent Gloves", 4, 1, 10, 3 },
             { 6459, "Savage Trodders", 4, 3, 8, 3 },
             { 6469, "Venomstrike", 2, 2, 15, 3 },
             { 10411, "Footpads of the Fang", 4, 2, 8, 3 },
             { 273087, "Blueprint: Journeyman Campfire", 9, 5, 0, 2 },
         } },
-        { key = "wailing:e480", name = "Verdan the Everliving", loot = {
+        { key = "wailing:e480", name = "Verdan the Everliving", npc = 5775, loot = {
             { 6629, "Sporid Cape", 4, 1, 16, 3 },
             { 6630, "Seedcloud Buckler", 4, 6, 14, 3 },
             { 6631, "Living Root", 2, 10, 17, 3 },
         } },
-        { key = "wailing:e481", name = "Mutanus the Devourer", loot = {
+        { key = "wailing:e481", name = "Mutanus the Devourer", npc = 3654, loot = {
             { 6461, "Slime-encrusted Pads", 4, 1, 3, 3 },
             { 6463, "Deep Fathom Ring", 4, 0, 11, 3 },
             { 6627, "Mutant Scale Breastplate", 4, 3, 5, 3 },
         } },
-        { key = "wailing:n5912", name = "Deviate Faerie Dragon", rare = true, loot = {
+        { key = "wailing:n5912", name = "Deviate Faerie Dragon", rare = true, npc = 5912, loot = {
             { 5243, "Firebelcher", 2, 19, 26, 3 },
             { 6632, "Feyscale Cloak", 4, 1, 16, 3 },
         } },
     } },
     { key = "deadmines", name = "The Deadmines", low = 17, high = 26, art = 522352, bosses = {
-        { key = "deadmines:n644", name = "Rhahk'Zor", loot = {
+        { key = "deadmines:n644", name = "Rhahk'Zor", npc = 644, loot = {
             { 872, "Rockslicer", 2, 1, 17, 3 },
             { 5187, "Rhahk'Zor's Hammer", 2, 5, 17, 3 },
             { 273289, "Ogre Loincloth", 4, 1, 7, 3 },
         } },
-        { key = "deadmines:n642", name = "Sneed's Shredder", loot = {
+        { key = "deadmines:n642", name = "Sneed's Shredder", npc = 642, loot = {
             { 1937, "Buzz Saw", 2, 7, 13, 3 },
             { 2169, "Buzzer Blade", 2, 15, 21, 3 },
             { 285292, "Dull Sawblade", 2, 16, 25, 3 },
         } },
-        { key = "deadmines:n643", name = "Sneed", loot = {
+        { key = "deadmines:n643", name = "Sneed", npc = 643, loot = {
             { 5194, "Taskmaster Axe", 2, 1, 17, 3 },
             { 5195, "Gold-flecked Gloves", 4, 1, 10, 3 },
             { 273092, "Blueprint: Repair Bot", 9, 3, 0, 2 },
             { 273293, "Bandsaw Wristbands", 4, 3, 9, 3 },
         } },
-        { key = "deadmines:n1763", name = "Gilnid", loot = {
+        { key = "deadmines:n1763", name = "Gilnid", npc = 1763, loot = {
             { 1156, "Lavishly Jeweled Ring", 4, 0, 11, 3 },
             { 5199, "Smelting Pants", 4, 2, 7, 3 },
             { 273297, "Goblin Hammer", 2, 4, 21, 3 },
         } },
-        { key = "deadmines:n646", name = "Mr. Smite", loot = {
+        { key = "deadmines:n646", name = "Mr. Smite", npc = 646, loot = {
             { 5192, "Thief's Blade", 2, 7, 13, 3 },
             { 5196, "Smite's Reaver", 2, 0, 13, 3 },
             { 7230, "Smite's Mighty Hammer", 2, 5, 17, 3 },
             { 284715, "First Mate Band", 4, 0, 11, 3 },
         } },
-        { key = "deadmines:n647", name = "Captain Greenskin", loot = {
+        { key = "deadmines:n647", name = "Captain Greenskin", npc = 647, loot = {
             { 5200, "Impaling Harpoon", 2, 6, 17, 3 },
             { 5201, "Emberstone Staff", 2, 10, 17, 3 },
             { 10403, "Blackened Defias Belt", 4, 2, 6, 3 },
         } },
-        { key = "deadmines:n639", name = "Edwin VanCleef", loot = {
+        { key = "deadmines:n639", name = "Edwin VanCleef", npc = 639, loot = {
             { 5191, "Cruel Barb", 2, 7, 13, 3 },
             { 5193, "Cape of the Brotherhood", 4, 1, 16, 3 },
             { 5202, "Corsair's Overshirt", 4, 1, 5, 3 },
             { 10399, "Blackened Defias Armor", 4, 2, 5, 3 },
         } },
-        { key = "deadmines:n645", name = "Cookie", loot = {
+        { key = "deadmines:n645", name = "Cookie", npc = 645, loot = {
             { 5197, "Cookie's Tenderizer", 2, 4, 13, 3 },
             { 5198, "Cookie's Stirring Rod", 2, 19, 26, 3 },
             { 273102, "Blueprint: Cookie's Feast", 9, 5, 0, 2 },
             { 273298, "Lookie's Spyglass", 4, 0, 12, 3 },
         } },
-        { key = "deadmines:n596", name = "Brainwashed Noble", rare = true, loot = {
+        { key = "deadmines:n596", name = "Brainwashed Noble", rare = true, npc = 596, loot = {
             { 3902, "Staff of Nobles", 2, 10, 17, 2 },
             { 5967, "Girdle of Nobility", 4, 1, 6, 2 },
         } },
-        { key = "deadmines:n626", name = "Foreman Thistlenettle", rare = true, loot = {
+        { key = "deadmines:n626", name = "Foreman Thistlenettle", rare = true, npc = 626, loot = {
             { 2166, "Foreman's Leggings", 4, 3, 7, 2 },
             { 2167, "Foreman's Gloves", 4, 2, 10, 2 },
             { 2168, "Foreman's Boots", 4, 1, 8, 2 },
         } },
-        { key = "deadmines:n599", name = "Marisa du'Paige", rare = true, loot = {
+        { key = "deadmines:n599", name = "Marisa du'Paige", rare = true, npc = 599, loot = {
             { 3019, "Noble's Robe", 4, 1, 20, 2 },
             { 4660, "Walking Boots", 4, 1, 8, 2 },
         } },
-        { key = "deadmines:n3586", name = "Miner Johnson", rare = true, loot = {
+        { key = "deadmines:n3586", name = "Miner Johnson", rare = true, npc = 3586, loot = {
             { 5443, "Gold-plated Buckler", 4, 6, 14, 3 },
             { 5444, "Miner's Cape", 4, 1, 16, 3 },
         } },
     } },
     { key = "shadowfang", name = "Shadowfang Keep", low = 20, high = 30, art = 522358, bosses = {
-        { key = "shadowfang:n3914", name = "Rethilgore", loot = {
+        { key = "shadowfang:n3914", name = "Rethilgore", npc = 3914, loot = {
             { 5254, "Rugged Spaulders", 4, 2, 3, 3 },
             { 273456, "Cell Keeper's Claws", 2, 13, 21, 3 },
             { 273457, "Sorcerer Collar", 4, 0, 2, 3 },
         } },
-        { key = "shadowfang:n3864", name = "Fel Steed/Shadow Charger", loot = {
+        { key = "shadowfang:n3864", name = "Fel Steed/Shadow Charger", npc = 3864, loot = {
             { 932, "Fel Steed Saddlebags", 1, 0, 18, 4 },
             { 6341, "Eerie Stable Lantern", 4, 0, 23, 3 },
         } },
-        { key = "shadowfang:n3886", name = "Razorclaw the Butcher", loot = {
+        { key = "shadowfang:n3886", name = "Razorclaw the Butcher", npc = 3886, loot = {
             { 1292, "Butcher's Cleaver", 2, 0, 13, 3 },
             { 6226, "Bloody Apron", 4, 1, 20, 3 },
             { 6633, "Butcher's Slicer", 2, 7, 13, 3 },
             { 273096, "Blueprint: Tanning Rack", 9, 1, 0, 2 },
         } },
-        { key = "shadowfang:e97", name = "Baron Silverlaine", loot = {
+        { key = "shadowfang:e97", name = "Baron Silverlaine", npc = 3887, loot = {
             { 6321, "Silverlaine's Family Seal", 4, 0, 11, 4 },
             { 6323, "Baron's Scepter", 2, 4, 21, 3 },
             { 273637, "Blade of Silverlaine", 2, 7, 21, 3 },
         } },
-        { key = "shadowfang:e98", name = "Commander Springvale", loot = {
+        { key = "shadowfang:e98", name = "Commander Springvale", npc = 4278, loot = {
             { 3191, "Arced War Axe", 2, 1, 17, 3 },
             { 6320, "Commander's Crest", 4, 6, 14, 3 },
             { 6341, "Eerie Stable Lantern", 4, 0, 23, 3 },
             { 273105, "Blueprint: Toxin Study", 9, 7, 0, 2 },
             { 273643, "Worgenbane Talisman", 4, 0, 12, 3 },
         } },
-        { key = "shadowfang:n4279", name = "Odo the Blindwatcher", loot = {
+        { key = "shadowfang:n4279", name = "Odo the Blindwatcher", npc = 4279, loot = {
             { 6318, "Odo's Ley Staff", 2, 10, 17, 3 },
             { 6319, "Girdle of the Blindwatcher", 4, 2, 6, 3 },
             { 273645, "Blindwatcher's Sight", 4, 1, 1, 3 },
         } },
-        { key = "shadowfang:n4274", name = "Fenrus the Devourer", loot = {
+        { key = "shadowfang:n4274", name = "Fenrus the Devourer", npc = 4274, loot = {
             { 3230, "Black Wolf Bracers", 4, 2, 9, 3 },
             { 6340, "Fenrus' Hide", 4, 1, 16, 3 },
             { 273646, "Half-Eaten Boots", 4, 3, 8, 3 },
         } },
-        { key = "shadowfang:n4627", name = "Arugal's Voidwalker", loot = {
+        { key = "shadowfang:n4627", name = "Arugal's Voidwalker", npc = 4627, loot = {
             { 5943, "Rift Bracers", 4, 3, 9, 2 },
         } },
-        { key = "shadowfang:n3927", name = "Wolf Master Nandos", loot = {
+        { key = "shadowfang:n3927", name = "Wolf Master Nandos", npc = 3927, loot = {
             { 3748, "Feline Mantle", 4, 1, 3, 3 },
             { 6314, "Wolfmaster Cape", 4, 1, 16, 3 },
             { 273647, "Worgpelt Leggings", 4, 2, 7, 3 },
         } },
-        { key = "shadowfang:n4275", name = "Archmage Arugal", loot = {
+        { key = "shadowfang:n4275", name = "Archmage Arugal", npc = 4275, loot = {
             { 6220, "Meteor Shard", 2, 15, 13, 3 },
             { 6324, "Robes of Arugal", 4, 1, 20, 3 },
             { 6392, "Belt of Arugal", 4, 1, 6, 3 },
         } },
-        { key = "shadowfang:n3872", name = "Deathsworn Captain", rare = true, loot = {
+        { key = "shadowfang:n3872", name = "Deathsworn Captain", rare = true, npc = 3872, loot = {
             { 6641, "Haunting Blade", 2, 8, 17, 3 },
             { 6642, "Phantom Armor", 4, 3, 5, 3 },
         } },
@@ -259,71 +260,71 @@ ns.DUNGEONS = {
         { key = "blackfathom:o19018", name = "Giant Clam", loot = {
             { 2143, "Cuirboulli Boots", 4, 2, 8, 1 },
         } },
-        { key = "blackfathom:n4887", name = "Ghamoo-ra", loot = {
+        { key = "blackfathom:n4887", name = "Ghamoo-ra", npc = 4887, loot = {
             { 6907, "Tortoise Armor", 4, 3, 5, 3 },
             { 6908, "Ghamoo-ra's Bind", 4, 1, 6, 3 },
             { 273839, "Spiked Shell Band", 4, 0, 11, 3 },
         } },
-        { key = "blackfathom:n4831", name = "Lady Sarevess", loot = {
+        { key = "blackfathom:n4831", name = "Lady Sarevess", npc = 4831, loot = {
             { 888, "Naga Battle Gloves", 4, 2, 10, 3 },
             { 3078, "Naga Heartpiercer", 2, 2, 15, 3 },
             { 11121, "Darkwater Talwar", 2, 7, 21, 3 },
         } },
-        { key = "blackfathom:n6243", name = "Gelihast", loot = {
+        { key = "blackfathom:n6243", name = "Gelihast", npc = 6243, loot = {
             { 1470, "Murloc Skin Bag", 1, 0, 18, 1 },
             { 6905, "Reef Axe", 2, 1, 17, 3 },
             { 6906, "Algae Fists", 4, 3, 10, 3 },
             { 273141, "Blueprint: Fishing Rack", 9, 9, 0, 2 },
             { 273840, "Cursed Murloc Eye", 4, 0, 12, 3 },
         } },
-        { key = "blackfathom:n12902", name = "Lorgus Jett", loot = {
+        { key = "blackfathom:n12902", name = "Lorgus Jett", npc = 12902, loot = {
             { 273841, "Twilight Maul", 2, 5, 17, 3 },
             { 273842, "Treacherous Treads", 4, 3, 8, 3 },
             { 273843, "Fallenroot Longbow", 2, 2, 15, 3 },
         } },
-        { key = "blackfathom:n4830", name = "Old Serra'kis", loot = {
+        { key = "blackfathom:n4830", name = "Old Serra'kis", npc = 4830, loot = {
             { 6901, "Glowing Thresher Cape", 4, 1, 16, 3 },
             { 6902, "Bands of Serra'kis", 4, 2, 9, 3 },
             { 6904, "Bite of Serra'kis", 2, 15, 13, 3 },
         } },
-        { key = "blackfathom:n4832", name = "Twilight Lord Kelris", loot = {
+        { key = "blackfathom:n4832", name = "Twilight Lord Kelris", npc = 4832, loot = {
             { 1155, "Rod of the Sleepwalker", 2, 10, 17, 3 },
             { 6903, "Gaze Dreamer Pants", 4, 1, 7, 3 },
             { 273846, "Twilight Lord Girdle", 4, 3, 6, 3 },
         } },
-        { key = "blackfathom:n4829", name = "Aku'mai", loot = {
+        { key = "blackfathom:n4829", name = "Aku'mai", npc = 4829, loot = {
             { 6909, "Strike of the Hydra", 2, 8, 17, 3 },
             { 6910, "Leech Pants", 4, 1, 7, 3 },
             { 6911, "Moss Cinch", 4, 2, 6, 3 },
         } },
     } },
     { key = "stockade", name = "The Stockade", low = 24, high = 32, art = 608223, bosses = {
-        { key = "stockade:n1720", name = "Bruegal Ironknuckle", loot = {
+        { key = "stockade:n1720", name = "Bruegal Ironknuckle", npc = 1720, loot = {
             { 2941, "Prison Shank", 2, 15, 13, 3 },
             { 2942, "Iron Knuckles", 2, 13, 13, 3 },
             { 3228, "Jimmied Handcuffs", 4, 3, 9, 3 },
         } },
-        { key = "stockade:n1666", name = "Kam Deepfury", loot = {
+        { key = "stockade:n1666", name = "Kam Deepfury", npc = 1666, loot = {
             { 2280, "Kam's Walking Stick", 2, 10, 17, 3 },
             { 273807, "Demolition Girdle", 4, 2, 6, 3 },
             { 273808, "Bridgebreaker Bindings", 4, 1, 9, 3 },
         } },
-        { key = "stockade:n1663", name = "Dextren Ward", loot = {
+        { key = "stockade:n1663", name = "Dextren Ward", npc = 1663, loot = {
             { 273817, "Graverobber's Shovel", 2, 5, 17, 3 },
             { 273819, "Boneslicer", 2, 6, 17, 3 },
             { 273820, "Nightskulker Ring", 4, 0, 11, 3 },
         } },
-        { key = "stockade:n1717", name = "Hamhock", loot = {
+        { key = "stockade:n1717", name = "Hamhock", npc = 1717, loot = {
             { 273809, "Hamhock's Cleaver", 2, 0, 21, 3 },
             { 273810, "Ogre Grips", 4, 3, 10, 3 },
             { 273811, "Repurposed Rack", 4, 6, 14, 3 },
         } },
-        { key = "stockade:n1696", name = "Targorr the Dread", loot = {
+        { key = "stockade:n1696", name = "Targorr the Dread", npc = 1696, loot = {
             { 273804, "Executioner Mantle", 4, 2, 3, 3 },
             { 273805, "Blackrock Harness", 4, 2, 5, 3 },
             { 273806, "Dark Horde Band", 4, 0, 11, 3 },
         } },
-        { key = "stockade:n1716", name = "Bazil Thredd", loot = {
+        { key = "stockade:n1716", name = "Bazil Thredd", npc = 1716, loot = {
             { 273824, "Defias Jailbreakers", 4, 2, 10, 3 },
             { 273825, "Red Wool Cloak", 4, 1, 16, 3 },
             { 273827, "Debt Collector", 2, 7, 21, 3 },
@@ -331,18 +332,18 @@ ns.DUNGEONS = {
         } },
     } },
     { key = "excavation", name = "Excavation Site: Wetlands", low = 26, high = 33, art = 7963777, bosses = {
-        { key = "excavation:e3480", name = "Saltspine", loot = {
+        { key = "excavation:e3480", name = "Saltspine", npc = 260322, loot = {
             { 273022, "Supple Bellyskin Leggings", 4, 2, 7, 3 },
             { 273023, "Saltscale Girdle", 4, 3, 6, 3 },
             { 273024, "Glinteye Slippers", 4, 1, 8, 3 },
         } },
-        { key = "excavation:e3481", name = "Shadetooth", loot = {
+        { key = "excavation:e3481", name = "Shadetooth", npc = 260325, loot = {
             { 273025, "Raptorclaw Greaves", 4, 3, 8, 3 },
             { 273026, "Garb of Florid Feathers", 4, 2, 5, 3 },
             { 273027, "Raptor's Gaze", 4, 0, 23, 3 },
             { 273106, "Blueprint: Greenhouse", 9, 0, 0, 2 },
         } },
-        { key = "excavation:e3482", name = "Relic Guardian", loot = {
+        { key = "excavation:e3482", name = "Relic Guardian", npc = 260326, loot = {
             { 273028, "Reliquary Mantle", 4, 3, 3, 3 },
             { 273029, "Golemsight Long Gun", 2, 3, 26, 3 },
             { 273030, "Ring of Power Regulation", 4, 0, 11, 3 },
@@ -350,43 +351,43 @@ ns.DUNGEONS = {
         } },
     } },
     { key = "dalaran", name = "City of Dalaran", low = 28, high = 35, art = 7963775, bosses = {
-        { key = "dalaran:e3311", name = "Atrexis the Grave Knight", loot = {
+        { key = "dalaran:e3311", name = "Atrexis the Grave Knight", npc = 247126, loot = {
             { 273032, "Bonebinder's Signet", 4, 0, 11, 3 },
             { 273033, "Gravespike Repeater", 2, 18, 26, 3 },
             { 273036, "Graveweave Bindings", 4, 1, 9, 3 },
         } },
-        { key = "dalaran:e3310", name = "Lyn the Ignored", loot = {
+        { key = "dalaran:e3310", name = "Lyn the Ignored", npc = 247032, loot = {
             { 273053, "Tendonscraper Dagger", 2, 15, 21, 3 },
             { 273054, "Cartilage Shapers", 4, 2, 10, 3 },
             { 273055, "Bonepile Gaze", 4, 6, 14, 3 },
         } },
-        { key = "dalaran:e3298", name = "Arcane Anomaly", loot = {
+        { key = "dalaran:e3298", name = "Arcane Anomaly", npc = 245999, loot = {
             { 273031, "Runemender's Seal", 4, 0, 11, 3 },
             { 273034, "Ephemeral Grips", 4, 1, 10, 3 },
             { 273035, "Mana-Warped Chain Shirt", 4, 3, 5, 3 },
         } },
-        { key = "dalaran:e3299", name = "Fel Ancient", loot = {
+        { key = "dalaran:e3299", name = "Fel Ancient", npc = 246003, loot = {
             { 273037, "Felbough Arm", 2, 6, 17, 3 },
             { 273038, "Garb of Fallen Felbark", 4, 2, 5, 3 },
             { 273039, "Blightleaf Rope", 4, 1, 6, 3 },
         } },
-        { key = "dalaran:e3301", name = "Arcanic Enigma", loot = {
+        { key = "dalaran:e3301", name = "Arcanic Enigma", npc = 246016, loot = {
             { 273043, "Wand of Mana Concentration", 2, 19, 26, 3 },
             { 273044, "Violet Sorcerer's Robes", 4, 1, 20, 3 },
             { 273045, "Drape of Shifting Energy", 4, 1, 16, 3 },
         } },
-        { key = "dalaran:e3300", name = "Mana Devourer", loot = {
+        { key = "dalaran:e3300", name = "Mana Devourer", npc = 246008, loot = {
             { 273040, "Spine of the Devourer", 2, 10, 17, 3 },
             { 273041, "Slitherwrap Girdle", 4, 2, 6, 3 },
             { 273042, "Manascale Treads", 4, 3, 8, 3 },
         } },
-        { key = "dalaran:e3302", name = "Unstable Sentinel", loot = {
+        { key = "dalaran:e3302", name = "Unstable Sentinel", npc = 246017, loot = {
             { 273046, "Guardian's Dualblade", 2, 1, 17, 3 },
             { 273047, "Unstable Crystalline Shoulderpads", 4, 2, 3, 3 },
             { 273048, "Refractory Scaleguards", 4, 3, 7, 3 },
             { 273099, "Blueprint: Spinning Wheel", 9, 2, 0, 2 },
         } },
-        { key = "dalaran:e3303", name = "Shade of the Archmage", loot = {
+        { key = "dalaran:e3303", name = "Shade of the Archmage", npc = 246020, loot = {
             { 273049, "Archmagister's Faceted Pendant", 4, 0, 2, 3 },
             { 273051, "Violet Sorcerer's Mantle", 4, 1, 3, 3 },
             { 273052, "Ponderous Orb", 4, 0, 23, 3 },
@@ -394,75 +395,75 @@ ns.DUNGEONS = {
         } },
     } },
     { key = "kraul", name = "Razorfen Kraul", low = 29, high = 38, art = 608213, bosses = {
-        { key = "kraul:n6168", name = "Roogug", loot = {
+        { key = "kraul:n6168", name = "Roogug", npc = 6168, loot = {
             { 274149, "Thornweaver Drape", 4, 1, 16, 3 },
             { 274152, "Roogug's Severed Head", 4, 0, 12, 3 },
             { 274155, "Geomancer Headdress", 4, 2, 1, 3 },
         } },
-        { key = "kraul:n4424", name = "Aggem Thorncurse", loot = {
+        { key = "kraul:n4424", name = "Aggem Thorncurse", npc = 4424, loot = {
             { 6681, "Thornspike", 2, 15, 13, 3 },
             { 274158, "Death Prophet Spine", 2, 10, 17, 3 },
             { 274159, "Thorncursed Grips", 4, 2, 10, 3 },
         } },
-        { key = "kraul:n4428", name = "Death Speaker Jargba", loot = {
+        { key = "kraul:n4428", name = "Death Speaker Jargba", npc = 4428, loot = {
             { 2816, "Death Speaker Scepter", 2, 4, 21, 3 },
             { 6682, "Death Speaker Robes", 4, 1, 20, 3 },
             { 6685, "Death Speaker Mantle", 4, 1, 3, 3 },
         } },
-        { key = "kraul:n4438", name = "Razorfen Spearhide", loot = {
+        { key = "kraul:n4438", name = "Razorfen Spearhide", npc = 4438, loot = {
             { 6679, "Armor Piercer", 2, 6, 17, 2 },
         } },
-        { key = "kraul:n4420", name = "Overlord Ramtusk", loot = {
+        { key = "kraul:n4420", name = "Overlord Ramtusk", npc = 4420, loot = {
             { 6686, "Tusken Helm", 4, 3, 1, 3 },
             { 6687, "Corpsemaker", 2, 1, 17, 3 },
             { 274161, "Quillord Mail Leggings", 4, 3, 7, 3 },
         } },
-        { key = "kraul:n4422", name = "Agathelos the Raging", loot = {
+        { key = "kraul:n4422", name = "Agathelos the Raging", npc = 4422, loot = {
             { 6690, "Ferine Leggings", 4, 2, 7, 3 },
             { 6691, "Swinetusk Shank", 2, 15, 21, 3 },
             { 274160, "Quilrager Throwing Axe", 2, 16, 25, 3 },
         } },
-        { key = "kraul:e901", name = "Charlga Razorflank", loot = {
+        { key = "kraul:e901", name = "Charlga Razorflank", npc = 4421, loot = {
             { 6692, "Pronged Reaver", 2, 0, 13, 3 },
             { 6693, "Agamaggan's Clutch", 4, 0, 11, 4 },
             { 6694, "Heart of Agamaggan", 4, 6, 14, 3 },
         } },
-        { key = "kraul:n4842", name = "Earthcaller Halmgar", rare = true, loot = {
+        { key = "kraul:n4842", name = "Earthcaller Halmgar", rare = true, npc = 4842, loot = {
             { 6688, "Whisperwind Headdress", 4, 2, 1, 3 },
             { 6689, "Wind Spirit Staff", 2, 10, 17, 3 },
         } },
-        { key = "kraul:n4425", name = "Blind Hunter", rare = true, loot = {
+        { key = "kraul:n4425", name = "Blind Hunter", rare = true, npc = 4425, loot = {
             { 6695, "Stygian Bone Amulet", 4, 0, 2, 4 },
             { 6696, "Nightstalker Bow", 2, 2, 15, 3 },
             { 6697, "Batwing Mantle", 4, 1, 3, 3 },
         } },
     } },
     { key = "gnomeregan", name = "Gnomeregan", low = 29, high = 38, art = 608202, bosses = {
-        { key = "gnomeregan:n6231", name = "Techbot", loot = {
+        { key = "gnomeregan:n6231", name = "Techbot", npc = 6231, loot = {
             { 9444, "Techbot CPU Shell", 4, 6, 14, 1 },
         } },
-        { key = "gnomeregan:e419", name = "Grubbis", loot = {
+        { key = "gnomeregan:e419", name = "Grubbis", npc = 7361, loot = {
             { 9445, "Grubbis Paws", 4, 3, 10, 3 },
             { 274042, "Skullduggery Belt", 4, 2, 6, 3 },
             { 274043, "Irradiated Shield", 4, 6, 14, 3 },
         } },
-        { key = "gnomeregan:e420", name = "Viscous Fallout", loot = {
+        { key = "gnomeregan:e420", name = "Viscous Fallout", npc = 7079, loot = {
             { 9452, "Hydrocane", 2, 10, 17, 3 },
             { 9453, "Toxic Revenger", 2, 15, 13, 3 },
             { 9454, "Acidic Walkers", 4, 1, 8, 3 },
         } },
-        { key = "gnomeregan:e421", name = "Electrocutioner 6000", loot = {
+        { key = "gnomeregan:e421", name = "Electrocutioner 6000", npc = 6235, loot = {
             { 9446, "Electrocutioner Leg", 2, 7, 21, 3 },
             { 9447, "Electrocutioner Lagnut", 4, 0, 11, 4 },
             { 9448, "Spidertank Oilrag", 4, 1, 9, 3 },
         } },
-        { key = "gnomeregan:e418", name = "Crowd Pummeler 9-60", loot = {
+        { key = "gnomeregan:e418", name = "Crowd Pummeler 9-60", npc = 6229, loot = {
             { 9449, "Manual Crowd Pummeler", 2, 5, 17, 3 },
             { 9450, "Gnomebot Operating Boots", 4, 2, 8, 3 },
             { 274049, "Schematic: 9-60 Battery Pack", 9, 3, 0, 2 },
             { 274068, "Thermaplugg Medal of Honor", 4, 0, 2, 3 },
         } },
-        { key = "gnomeregan:e422", name = "Mekgineer Thermaplugg", loot = {
+        { key = "gnomeregan:e422", name = "Mekgineer Thermaplugg", npc = 7800, loot = {
             { 4408, "Schematic: Mechanical Squirrel", 9, 3, 0, 2 },
             { 4409, "Schematic: Small Seaforium Charge", 9, 3, 0, 2 },
             { 4410, "Schematic: Shadow Goggles", 9, 3, 0, 2 },
@@ -481,7 +482,7 @@ ns.DUNGEONS = {
             { 9461, "Charged Gear", 4, 0, 11, 4 },
             { 9492, "Electromagnetic Gigaflux Reactivator", 4, 1, 1, 3 },
         } },
-        { key = "gnomeregan:n6228", name = "Dark Iron Ambassador", rare = true, loot = {
+        { key = "gnomeregan:n6228", name = "Dark Iron Ambassador", rare = true, npc = 6228, loot = {
             { 5108, "Dark Iron Leather", 4, 2, 5, 1 },
             { 9455, "Emissary Cuffs", 4, 2, 9, 3 },
             { 9456, "Glass Shooter", 2, 3, 26, 3 },
@@ -489,41 +490,41 @@ ns.DUNGEONS = {
         } },
     } },
     { key = "graveyard", name = "Scarlet Monastery: Graveyard", low = 30, high = 38, art = 608214, bosses = {
-        { key = "graveyard:n3983", name = "Interrogator Vishas", loot = {
+        { key = "graveyard:n3983", name = "Interrogator Vishas", npc = 3983, loot = {
             { 7682, "Torturing Poker", 2, 15, 13, 3 },
             { 7683, "Bloody Brass Knuckles", 2, 13, 13, 3 },
             { 274290, "Painwalker Buckler", 4, 6, 14, 3 },
         } },
-        { key = "graveyard:n4543", name = "Bloodmage Thalnos", loot = {
+        { key = "graveyard:n4543", name = "Bloodmage Thalnos", npc = 4543, loot = {
             { 7684, "Bloodmage Mantle", 4, 1, 3, 3 },
             { 7685, "Orb of the Forgotten Seer", 4, 0, 23, 3 },
             { 274291, "Polished Skullcap", 4, 3, 1, 3 },
         } },
-        { key = "graveyard:n6488", name = "Fallen Champion", rare = true, loot = {
+        { key = "graveyard:n6488", name = "Fallen Champion", rare = true, npc = 6488, loot = {
             { 7689, "Morbid Dawn", 2, 8, 17, 3 },
             { 7690, "Ebon Vise", 4, 2, 10, 3 },
             { 7691, "Embalmed Shroud", 4, 1, 1, 3 },
         } },
-        { key = "graveyard:n6490", name = "Azshir the Sleepless", rare = true, loot = {
+        { key = "graveyard:n6490", name = "Azshir the Sleepless", rare = true, npc = 6490, loot = {
             { 7708, "Necrotic Wand", 2, 19, 26, 3 },
             { 7709, "Blighted Leggings", 4, 1, 7, 3 },
             { 7731, "Ghostshard Talisman", 4, 0, 2, 4 },
         } },
-        { key = "graveyard:n6489", name = "Ironspine", rare = true, loot = {
+        { key = "graveyard:n6489", name = "Ironspine", rare = true, npc = 6489, loot = {
             { 7686, "Ironspine's Eye", 4, 0, 11, 4 },
             { 7687, "Ironspine's Fist", 2, 4, 13, 3 },
             { 7688, "Ironspine's Ribcage", 4, 3, 5, 3 },
         } },
     } },
     { key = "library", name = "Scarlet Monastery: Library", low = 33, high = 41, art = 643262, bosses = {
-        { key = "library:n3974", name = "Houndmaster Loksey", loot = {
+        { key = "library:n3974", name = "Houndmaster Loksey", npc = 3974, loot = {
             { 3456, "Dog Whistle", 4, 0, 12, 4 },
             { 7710, "Loksey's Training Stick", 2, 10, 17, 3 },
             { 7756, "Dog Training Gloves", 4, 2, 10, 3 },
             { 273109, "Blueprint: Trapper's Workbench", 9, 0, 0, 2 },
             { 274292, "Houndmaster Boomerang", 2, 16, 25, 3 },
         } },
-        { key = "library:n6487", name = "Arcanist Doan", loot = {
+        { key = "library:n6487", name = "Arcanist Doan", npc = 6487, loot = {
             { 7711, "Robe of Doan", 4, 1, 20, 2 },
             { 7712, "Mantle of Doan", 4, 1, 3, 2 },
             { 7713, "Illusionary Rod", 2, 10, 17, 3 },
@@ -533,45 +534,45 @@ ns.DUNGEONS = {
         } },
     } },
     { key = "drowned", name = "The Drowned City", low = 35, high = 42, art = 7963741, bosses = {
-        { key = "drowned:e3474", name = "Zul'Alai", loot = {
+        { key = "drowned:e3474", name = "Zul'Alai", npc = 258905, loot = {
             { 274598, "Bloodslash Axe", 2, 0, 13, 3 },
             { 274599, "Oathbound Bracers", 4, 2, 9, 3 },
             { 274600, "Berserker Shackles", 4, 3, 9, 3 },
         } },
-        { key = "drowned:e3475", name = "Var'Taka", loot = {
+        { key = "drowned:e3475", name = "Var'Taka", npc = 258924, loot = {
             { 274601, "Harpoon of Command", 2, 6, 17, 3 },
             { 274602, "Brinebelly Leggings", 4, 2, 7, 3 },
             { 274613, "Priestess Cloak", 4, 1, 16, 3 },
         } },
-        { key = "drowned:e3476", name = "Captain Dreadrise", loot = {
+        { key = "drowned:e3476", name = "Captain Dreadrise", npc = 260042, loot = {
             { 274603, "Dreadfrost Saber", 2, 7, 21, 3 },
             { 274604, "Frosty Blunderbuss", 2, 3, 26, 3 },
             { 274605, "Briny Sash", 4, 1, 6, 3 },
         } },
-        { key = "drowned:e3511", name = "Primeval Elemental", loot = {
+        { key = "drowned:e3511", name = "Primeval Elemental", npc = 263886, loot = {
             { 274611, "Robe of the Drowned", 4, 1, 5, 3 },
             { 274612, "Waterlogged Burial Shroud", 4, 1, 16, 3 },
             { 274615, "Heart of the Primeval", 4, 0, 12, 3 },
         } },
-        { key = "drowned:e3479", name = "Min'loth the Serpent", loot = {
+        { key = "drowned:e3479", name = "Min'loth the Serpent", npc = 260243, loot = {
             { 274608, "Maw of Min'loth", 4, 6, 14, 3 },
             { 274609, "Serpentbane Crown", 4, 3, 1, 3 },
             { 274610, "Ritual-Binder's Gloves", 4, 2, 10, 3 },
         } },
-        { key = "drowned:n260202", name = "Deathless Marrow", loot = {
+        { key = "drowned:n260202", name = "Deathless Marrow", npc = 260202, loot = {
             { 274606, "Bloodspine Staff", 2, 10, 17, 3 },
             { 274607, "Viscera Spaulders", 4, 3, 3, 3 },
             { 274614, "Knucklebone Ring", 4, 0, 11, 3 },
         } },
-        { key = "drowned:n260468", name = "\"Pyromancer\" Braxton", rare = true, loot = {
+        { key = "drowned:n260468", name = "\"Pyromancer\" Braxton", rare = true, npc = 260468, loot = {
             { 286650, "Pyromancer's Baton", 2, 4, 13, 3 },
             { 286651, "Flamestarter's Signet", 4, 0, 11, 3 },
         } },
-        { key = "drowned:n264177", name = "Gill", rare = true, loot = {
+        { key = "drowned:n264177", name = "Gill", rare = true, npc = 264177, loot = {
             { 286646, "Gill's Gills", 4, 0, 12, 3 },
             { 286649, "Tidebound Dagger", 2, 15, 21, 3 },
         } },
-        { key = "drowned:n264172", name = "Umbra", rare = true, loot = {
+        { key = "drowned:n264172", name = "Umbra", rare = true, npc = 264172, loot = {
             { 286658, "Umbral Scaled Belt", 4, 3, 6, 3 },
             { 286662, "Deep-Dweller's Grips", 4, 1, 10, 3 },
         } },
@@ -580,49 +581,49 @@ ns.DUNGEONS = {
         } },
     } },
     { key = "armory", name = "Scarlet Monastery: Armory", low = 36, high = 44, art = 643262, bosses = {
-        { key = "armory:n3975", name = "Herod", loot = {
+        { key = "armory:n3975", name = "Herod", npc = 3975, loot = {
             { 7717, "Ravager", 2, 1, 17, 3 },
             { 7718, "Herod's Shoulder", 4, 3, 3, 3 },
             { 7719, "Raging Berserker's Helm", 4, 3, 1, 3 },
             { 10330, "Scarlet Leggings", 4, 3, 7, 3 },
             { 274295, "Band of Crimson Light", 4, 0, 11, 3 },
         } },
-        { key = "armory:n6575", name = "Scarlet Trainee", loot = {
+        { key = "armory:n6575", name = "Scarlet Trainee", npc = 6575, loot = {
             { 23192, "Tabard of the Scarlet Crusade", 4, 0, 19, 1 },
             { 255730, "Manual: Surgical Tourniquet", 9, 7, 0, 2 },
         } },
     } },
     { key = "downs", name = "Razorfen Downs", low = 37, high = 46, art = 608212, bosses = {
-        { key = "downs:n7895", name = "Ambassador Bloodrage", loot = {
+        { key = "downs:n7895", name = "Ambassador Bloodrage", npc = 7895, loot = {
             { 286639, "Ambassador's Bloodrobes", 4, 1, 5, 3 },
         } },
-        { key = "downs:n7355", name = "Tuten'kash", loot = {
+        { key = "downs:n7355", name = "Tuten'kash", npc = 7355, loot = {
             { 10775, "Carapace of Tuten'kash", 4, 4, 5, 3 },
             { 10776, "Silky Spider Cape", 4, 1, 16, 3 },
             { 10777, "Arachnid Gloves", 4, 2, 10, 3 },
         } },
-        { key = "downs:n7356", name = "Plaguemaw the Rotting", loot = {
+        { key = "downs:n7356", name = "Plaguemaw the Rotting", npc = 7356, loot = {
             { 10760, "Swine Fists", 4, 2, 10, 3 },
             { 10766, "Plaguerot Sprig", 2, 19, 26, 3 },
             { 274380, "Decaying Flesh Bands", 4, 1, 9, 3 },
         } },
-        { key = "downs:n7357", name = "Mordresh Fire Eye", loot = {
+        { key = "downs:n7357", name = "Mordresh Fire Eye", npc = 7357, loot = {
             { 10769, "Glowing Eye of Mordresh", 4, 0, 2, 4 },
             { 10770, "Mordresh's Lifeless Skull", 4, 0, 23, 3 },
             { 10771, "Deathmage Sash", 4, 1, 6, 3 },
             { 252843, "Pattern: Prowler's Leather Shoes", 9, 1, 0, 3 },
         } },
-        { key = "downs:n8567", name = "Glutton", loot = {
+        { key = "downs:n8567", name = "Glutton", npc = 8567, loot = {
             { 10772, "Glutton's Cleaver", 2, 0, 13, 3 },
             { 10774, "Fleshhide Shoulders", 4, 2, 3, 3 },
             { 274385, "Abomination Chain", 4, 0, 2, 3 },
         } },
-        { key = "downs:n7354", name = "Ragglesnout", loot = {
+        { key = "downs:n7354", name = "Ragglesnout", npc = 7354, loot = {
             { 10758, "X'caliboar", 2, 8, 17, 3 },
             { 10767, "Savage Boar's Guard", 4, 6, 14, 3 },
             { 10768, "Boar Champion's Belt", 4, 3, 6, 3 },
         } },
-        { key = "downs:n7358", name = "Amnennar the Coldbringer", loot = {
+        { key = "downs:n7358", name = "Amnennar the Coldbringer", npc = 7358, loot = {
             { 10761, "Coldrage Dagger", 2, 15, 13, 3 },
             { 10762, "Robes of the Lich", 4, 1, 20, 3 },
             { 10763, "Icemetal Barbute", 4, 4, 1, 3 },
@@ -632,177 +633,177 @@ ns.DUNGEONS = {
         } },
     } },
     { key = "cathedral", name = "Scarlet Monastery: Cathedral", low = 38, high = 46, art = 608214, bosses = {
-        { key = "cathedral:n4542", name = "High Inquisitor Fairbanks", loot = {
+        { key = "cathedral:n4542", name = "High Inquisitor Fairbanks", npc = 4542, loot = {
             { 19507, "Inquisitor's Shawl", 4, 1, 3, 3 },
             { 19508, "Branded Leather Bracers", 4, 2, 9, 3 },
             { 19509, "Dusty Mail Boots", 4, 3, 8, 3 },
         } },
-        { key = "cathedral:n3976", name = "Scarlet Commander Mograine", loot = {
+        { key = "cathedral:n3976", name = "Scarlet Commander Mograine", npc = 3976, loot = {
             { 7723, "Mograine's Might", 2, 5, 17, 3 },
             { 7724, "Gauntlets of Divinity", 4, 3, 10, 3 },
             { 7726, "Aegis of the Scarlet Commander", 4, 6, 14, 3 },
             { 10330, "Scarlet Leggings", 4, 3, 7, 3 },
         } },
-        { key = "cathedral:n3977", name = "High Inquisitor Whitemane", loot = {
+        { key = "cathedral:n3977", name = "High Inquisitor Whitemane", npc = 3977, loot = {
             { 7720, "Whitemane's Chapeau", 4, 1, 1, 3 },
             { 7721, "Hand of Righteousness", 2, 4, 21, 3 },
             { 7722, "Triune Amulet", 4, 0, 2, 4 },
         } },
     } },
     { key = "kroldok", name = "Krol'dok Stronghold", low = 40, high = 47, art = 7963780, bosses = {
-        { key = "kroldok:e3450", name = "Slavecrusher Grox", loot = {
+        { key = "kroldok:e3450", name = "Slavecrusher Grox", npc = 258966, loot = {
             { 273101, "Blueprint: Expert Campfire", 9, 5, 0, 2 },
             { 274995, "Slavecrusher Scepter", 2, 4, 13, 3 },
             { 274996, "Resistance Breaker Spaulder", 4, 3, 3, 3 },
             { 274997, "Chain of Binding", 4, 3, 6, 3 },
         } },
-        { key = "kroldok:e3452", name = "Twilight Commander Zarmok", loot = {
+        { key = "kroldok:e3452", name = "Twilight Commander Zarmok", npc = 258972, loot = {
             { 274998, "Shadowlight Athame", 2, 15, 21, 3 },
             { 274999, "Shadecaster's Leggings", 4, 1, 7, 3 },
             { 275000, "Zarmok's Plated Signet", 4, 0, 11, 3 },
         } },
-        { key = "kroldok:e3453", name = "Handler Ashka", loot = {
+        { key = "kroldok:e3453", name = "Handler Ashka", npc = 259281, loot = {
             { 275001, "Bloodied Gutslicer", 2, 8, 17, 3 },
             { 275002, "War Handler's Gaze", 4, 2, 1, 3 },
             { 275003, "Worgbinder's Treads", 4, 4, 8, 3 },
         } },
-        { key = "kroldok:e3449", name = "Nar'gurk", loot = {
+        { key = "kroldok:e3449", name = "Nar'gurk", npc = 258964, loot = {
             { 275004, "Chain of the Corruptor", 4, 0, 2, 3 },
             { 275005, "Krol'dok Warplate Chest", 4, 4, 5, 3 },
             { 275006, "Krol'dok Warplate Helmet", 4, 4, 1, 3 },
         } },
-        { key = "kroldok:e3451", name = "Overseer Mugg", loot = {
+        { key = "kroldok:e3451", name = "Overseer Mugg", npc = 258968, loot = {
             { 275007, "Mugg's Jabber", 2, 13, 13, 3 },
             { 275008, "Mugg's Crosser", 2, 13, 13, 3 },
             { 275009, "Emblem of Slamming", 4, 0, 12, 3 },
             { 275010, "Strongly Scented Hood", 4, 1, 1, 3 },
         } },
-        { key = "kroldok:n264773", name = "Bossman Toof", loot = {
+        { key = "kroldok:n264773", name = "Bossman Toof", npc = 264773, loot = {
             { 286428, "Band of Bossman", 4, 0, 11, 3 },
             { 286429, "Big-Belly Belt", 4, 1, 6, 3 },
             { 286430, "Toofbreaker", 2, 4, 13, 3 },
         } },
-        { key = "kroldok:n262716", name = "Kroog", rare = true, loot = {
+        { key = "kroldok:n262716", name = "Kroog", rare = true, npc = 262716, loot = {
             { 279857, "Kroog's Backscratcher", 2, 15, 13, 3 },
             { 279863, "Black Horn Necklace", 4, 0, 2, 3 },
         } },
     } },
     { key = "uldaman", name = "Uldaman", low = 41, high = 51, art = 608225, bosses = {
-        { key = "uldaman:n6906", name = "Baelog", loot = {
+        { key = "uldaman:n6906", name = "Baelog", npc = 6906, loot = {
             { 9400, "Baelog's Shortbow", 2, 2, 15, 3 },
             { 9401, "Nordic Longshank", 2, 7, 13, 3 },
         } },
-        { key = "uldaman:n6907", name = "Eric \"The Swift\"", loot = {
+        { key = "uldaman:n6907", name = "Eric \"The Swift\"", npc = 6907, loot = {
             { 7453, "Pattern: Swift Boots", 9, 1, 0, 2 },
             { 9394, "Horned Viking Helmet", 4, 4, 1, 3 },
             { 9398, "Worn Running Boots", 4, 2, 8, 3 },
         } },
-        { key = "uldaman:n6908", name = "Olaf", loot = {
+        { key = "uldaman:n6908", name = "Olaf", npc = 6908, loot = {
             { 9403, "Battered Viking Shield", 4, 6, 14, 3 },
             { 9404, "Olaf's All Purpose Shield", 4, 6, 14, 3 },
         } },
-        { key = "uldaman:e467", name = "Revelosh", loot = {
+        { key = "uldaman:e467", name = "Revelosh", npc = 6910, loot = {
             { 9387, "Revelosh's Boots", 4, 4, 8, 3 },
             { 9388, "Revelosh's Armguards", 4, 3, 9, 3 },
             { 9389, "Revelosh's Spaulders", 4, 2, 3, 3 },
             { 9390, "Revelosh's Gloves", 4, 1, 10, 3 },
         } },
-        { key = "uldaman:e469", name = "Ironaya", loot = {
+        { key = "uldaman:e469", name = "Ironaya", npc = 7228, loot = {
             { 9407, "Stoneweaver Leggings", 4, 1, 7, 3 },
             { 9408, "Ironshod Bludgeon", 2, 10, 17, 3 },
             { 9409, "Ironaya's Bracers", 4, 3, 9, 3 },
             { 274484, "Axe of Inevitable Ruin", 2, 1, 17, 3 },
         } },
-        { key = "uldaman:e748", name = "Obsidian Sentinel", loot = {
+        { key = "uldaman:e748", name = "Obsidian Sentinel", npc = 7023, loot = {
             { 274425, "White Obsidian Wand", 2, 19, 26, 3 },
             { 274428, "Dark Golem Breastplate", 4, 4, 5, 3 },
             { 274430, "Rock Sentinel Slicer", 2, 1, 17, 3 },
             { 274485, "Axe of Lingering Dread", 2, 1, 17, 3 },
         } },
-        { key = "uldaman:e470", name = "Ancient Stone Keeper", loot = {
+        { key = "uldaman:e470", name = "Ancient Stone Keeper", npc = 7206, loot = {
             { 9410, "Cragfists", 4, 4, 10, 3 },
             { 9411, "Rockshard Pauldrons", 4, 3, 3, 3 },
             { 274431, "Sandstorm Staff", 2, 10, 17, 3 },
         } },
-        { key = "uldaman:e471", name = "Galgann Firehammer", loot = {
+        { key = "uldaman:e471", name = "Galgann Firehammer", npc = 7291, loot = {
             { 9412, "Galgann's Fireblaster", 2, 3, 26, 3 },
             { 9419, "Galgann's Firehammer", 2, 4, 21, 3 },
             { 11310, "Flameseer Mantle", 4, 1, 3, 3 },
             { 11311, "Emberscale Cape", 4, 1, 16, 3 },
         } },
-        { key = "uldaman:e472", name = "Grimlok", loot = {
+        { key = "uldaman:e472", name = "Grimlok", npc = 4854, loot = {
             { 9414, "Oilskin Leggings", 4, 2, 7, 3 },
             { 9415, "Grimlok's Tribal Vestments", 4, 1, 5, 3 },
             { 9416, "Grimlok's Charge", 2, 6, 17, 3 },
         } },
-        { key = "uldaman:e473", name = "Archaedas", loot = {
+        { key = "uldaman:e473", name = "Archaedas", npc = 2748, loot = {
             { 9413, "The Rockpounder", 2, 5, 17, 3 },
             { 9418, "Stoneslayer", 2, 8, 17, 3 },
             { 11118, "Archaedic Stone", 4, 0, 11, 4 },
             { 274432, "Stone Keeper Spire", 2, 10, 17, 3 },
         } },
-        { key = "uldaman:n7057", name = "Digmaster Shovelphlange", rare = true, loot = {
+        { key = "uldaman:n7057", name = "Digmaster Shovelphlange", rare = true, npc = 7057, loot = {
             { 9375, "Expert Goldminer's Helmet", 4, 2, 1, 3 },
             { 9378, "Shovelphlange's Mining Axe", 2, 0, 13, 3 },
             { 9382, "Tromping Miner's Boots", 4, 2, 8, 2 },
         } },
     } },
     { key = "zulfarrak", name = "Zul'Farrak", low = 44, high = 54, art = 608230, bosses = {
-        { key = "zulfarrak:e485", name = "Theka the Martyr", loot = {
+        { key = "zulfarrak:e485", name = "Theka the Martyr", npc = 7272, loot = {
             { 274638, "Sandfury Pauldrons", 4, 3, 3, 3 },
             { 274639, "Sacrificial Chain Vest", 4, 3, 5, 3 },
             { 274641, "Theka's Last Breath", 4, 0, 12, 3 },
         } },
-        { key = "zulfarrak:e484", name = "Antu'sul", loot = {
+        { key = "zulfarrak:e484", name = "Antu'sul", npc = 8127, loot = {
             { 9379, "Sang'thraze the Deflector", 2, 7, 13, 3 },
             { 9639, "The Hand of Antu'sul", 2, 4, 21, 3 },
             { 9640, "Vice Grips", 4, 4, 10, 3 },
             { 9641, "Lifeblood Amulet", 4, 0, 2, 4 },
         } },
-        { key = "zulfarrak:e486", name = "Witch Doctor Zum'rah", loot = {
+        { key = "zulfarrak:e486", name = "Witch Doctor Zum'rah", npc = 7271, loot = {
             { 18082, "Zum'rah's Vexing Cane", 2, 10, 17, 3 },
             { 18083, "Jumanza Grips", 4, 1, 10, 3 },
             { 274642, "Blood Ritual Ring", 4, 0, 11, 3 },
         } },
-        { key = "zulfarrak:e482", name = "Hydromancer Velratha", loot = {
+        { key = "zulfarrak:e482", name = "Hydromancer Velratha", npc = 7795, loot = {
             { 274651, "Zealot Plate", 4, 4, 5, 3 },
             { 274652, "Wall of Water", 4, 6, 14, 3 },
             { 274653, "Deep Ritual Girdle", 4, 3, 6, 3 },
         } },
-        { key = "zulfarrak:e483", name = "Gahz'rilla", loot = {
+        { key = "zulfarrak:e483", name = "Gahz'rilla", npc = 7273, loot = {
             { 9467, "Gahz'rilla Fang", 2, 15, 13, 3 },
             { 9469, "Gahz'rilla Scale Armor", 4, 3, 5, 3 },
             { 274657, "Hydra Leather Legs", 4, 2, 7, 3 },
         } },
-        { key = "zulfarrak:n7796", name = "Nekrum Gutchewer", loot = {
+        { key = "zulfarrak:n7796", name = "Nekrum Gutchewer", npc = 7796, loot = {
             { 274643, "Gutcutter Hatchet", 2, 16, 25, 3 },
             { 274644, "Undying Headdress", 4, 3, 1, 3 },
             { 274645, "Desert Ziggurat Drape", 4, 1, 16, 3 },
         } },
-        { key = "zulfarrak:e487", name = "Nekrum & Sezzi'ziz", loot = {
+        { key = "zulfarrak:e487", name = "Nekrum & Sezzi'ziz", npc = 7275, loot = {
             { 9470, "Bad Mojo Mask", 4, 1, 1, 3 },
             { 9473, "Jinxed Hoodoo Skin", 4, 2, 5, 3 },
             { 9474, "Jinxed Hoodoo Kilt", 4, 2, 7, 3 },
             { 9475, "Diabolic Skiver", 2, 6, 17, 3 },
         } },
-        { key = "zulfarrak:n7604", name = "Sergeant Bly", loot = {
+        { key = "zulfarrak:n7604", name = "Sergeant Bly", npc = 7604, loot = {
             { 274646, "Arch of the Covenant", 2, 2, 15, 3 },
             { 274647, "Farraki Kris", 2, 15, 21, 3 },
             { 274648, "The Desert Rose", 4, 0, 12, 3 },
         } },
-        { key = "zulfarrak:n7797", name = "Ruuzlu", loot = {
+        { key = "zulfarrak:n7797", name = "Ruuzlu", npc = 7797, loot = {
             { 9479, "Embrace of the Lycan", 4, 2, 1, 3 },
             { 274654, "Sandfury Guillotine", 2, 1, 17, 3 },
             { 274655, "Peacekeeper Wand", 2, 19, 26, 3 },
         } },
-        { key = "zulfarrak:e489", name = "Chief Ukorz Sandscalp", loot = {
+        { key = "zulfarrak:e489", name = "Chief Ukorz Sandscalp", npc = 7267, loot = {
             { 9476, "Big Bad Pauldrons", 4, 4, 3, 3 },
             { 9477, "The Chief's Enforcer", 2, 10, 17, 3 },
             { 9478, "Ripsaw", 2, 0, 21, 3 },
             { 9479, "Embrace of the Lycan", 4, 2, 1, 3 },
             { 11086, "Jang'thraze the Protector", 2, 7, 21, 3 },
         } },
-        { key = "zulfarrak:n10080", name = "Sandarr Dunereaver", rare = true, loot = {
+        { key = "zulfarrak:n10080", name = "Sandarr Dunereaver", rare = true, npc = 10080, loot = {
             { 862, "Runed Ring", 4, 0, 11, 4 },
             { 2040, "Troll Protector", 4, 6, 14, 3 },
             { 5616, "Gutwrencher", 2, 15, 13, 3 },
@@ -817,55 +818,55 @@ ns.DUNGEONS = {
             { 274659, "Bloodsand Belt", 4, 4, 6, 3 },
             { 274660, "Sandarr's Shoulders", 4, 3, 3, 3 },
         } },
-        { key = "zulfarrak:n10082", name = "Zerillis", rare = true, loot = {
+        { key = "zulfarrak:n10082", name = "Zerillis", rare = true, npc = 10082, loot = {
             { 12470, "Sandstalker Ankleguards", 4, 2, 8, 3 },
             { 274658, "Dune Hacker", 2, 0, 21, 3 },
         } },
-        { key = "zulfarrak:n10081", name = "Dustwraith", rare = true, loot = {
+        { key = "zulfarrak:n10081", name = "Dustwraith", rare = true, npc = 10081, loot = {
             { 12469, "Mutilator", 2, 8, 17, 3 },
             { 12471, "Desertwalker Cane", 4, 0, 23, 3 },
         } },
     } },
     { key = "maraudon", name = "Maraudon", low = 46, high = 55, art = 608209, bosses = {
-        { key = "maraudon:e423", name = "Noxxion", loot = {
+        { key = "maraudon:e423", name = "Noxxion", npc = 13282, loot = {
             { 17744, "Heart of Noxxion", 4, 0, 12, 4 },
             { 17745, "Noxious Shooter", 2, 19, 26, 3 },
             { 17746, "Noxxion's Shackles", 4, 4, 9, 3 },
         } },
-        { key = "maraudon:e424", name = "Razorlash", loot = {
+        { key = "maraudon:e424", name = "Razorlash", npc = 12258, loot = {
             { 17748, "Vinerot Sandals", 4, 1, 8, 3 },
             { 17749, "Phytoskin Spaulders", 4, 2, 3, 3 },
             { 17750, "Chloromesh Girdle", 4, 1, 6, 3 },
             { 17751, "Brusslehide Leggings", 4, 2, 7, 3 },
         } },
-        { key = "maraudon:e427", name = "Lord Vyletongue", loot = {
+        { key = "maraudon:e427", name = "Lord Vyletongue", npc = 12236, loot = {
             { 17752, "Satyr's Lash", 2, 15, 13, 3 },
             { 17754, "Infernal Trickster Leggings", 4, 3, 7, 3 },
             { 17755, "Satyrmane Sash", 4, 1, 6, 3 },
             { 275864, "Putridus Wall", 4, 6, 14, 3 },
         } },
-        { key = "maraudon:e428", name = "Celebras the Cursed", loot = {
+        { key = "maraudon:e428", name = "Celebras the Cursed", npc = 12225, loot = {
             { 17738, "Claw of Celebras", 2, 13, 22, 3 },
             { 17739, "Grovekeeper's Drape", 4, 1, 16, 3 },
             { 17740, "Soothsayer's Headdress", 4, 2, 1, 3 },
         } },
-        { key = "maraudon:e429", name = "Landslide", loot = {
+        { key = "maraudon:e429", name = "Landslide", npc = 12203, loot = {
             { 17734, "Helm of the Mountain", 4, 4, 1, 3 },
             { 17736, "Rockgrip Gauntlets", 4, 3, 10, 3 },
             { 17737, "Cloud Stone", 4, 0, 23, 3 },
             { 17943, "Fist of Stone", 2, 4, 21, 3 },
         } },
-        { key = "maraudon:e425", name = "Tinkerer Gizlock", loot = {
+        { key = "maraudon:e425", name = "Tinkerer Gizlock", npc = 13601, loot = {
             { 17717, "Megashot Rifle", 2, 3, 26, 3 },
             { 17718, "Gizlock's Hypertech Buckler", 4, 6, 14, 3 },
             { 17719, "Inventor's Focal Sword", 2, 7, 21, 3 },
         } },
-        { key = "maraudon:e430", name = "Rotgrip", loot = {
+        { key = "maraudon:e430", name = "Rotgrip", npc = 13596, loot = {
             { 17728, "Albino Crocscale Boots", 4, 2, 8, 3 },
             { 17730, "Gatorbite Axe", 2, 1, 17, 3 },
             { 17732, "Rotgrip Mantle", 4, 1, 3, 3 },
         } },
-        { key = "maraudon:e431", name = "Princess Theradras", loot = {
+        { key = "maraudon:e431", name = "Princess Theradras", npc = 12201, loot = {
             { 17707, "Gemshard Heart", 4, 0, 2, 4 },
             { 17710, "Charstone Dirk", 2, 15, 21, 3 },
             { 17711, "Elemental Rockridge Leggings", 4, 4, 7, 3 },
@@ -875,50 +876,50 @@ ns.DUNGEONS = {
             { 17766, "Princess Theradras' Scepter", 2, 5, 17, 3 },
             { 17780, "Blade of Eternal Darkness", 2, 15, 21, 4 },
         } },
-        { key = "maraudon:n12237", name = "Meshlok the Harvester", rare = true, loot = {
+        { key = "maraudon:n12237", name = "Meshlok the Harvester", rare = true, npc = 12237, loot = {
             { 17741, "Nature's Embrace", 4, 1, 20, 3 },
             { 17742, "Fungus Shroud Armor", 4, 2, 5, 3 },
             { 17767, "Bloomsprout Headpiece", 4, 3, 1, 3 },
         } },
     } },
     { key = "alcaz", name = "Alcaz Prison", low = 48, high = 55, art = 7963734, bosses = {
-        { key = "alcaz:e3403", name = "Overseer Wrex", loot = {
+        { key = "alcaz:e3403", name = "Overseer Wrex", npc = 255391, loot = {
             { 276732, "Alcaz Willcrusher", 2, 5, 17, 3 },
             { 276733, "Grips of Control", 4, 4, 10, 3 },
             { 276734, "Wrex's Pinky Ring", 4, 0, 11, 3 },
         } },
-        { key = "alcaz:e3410", name = "Tidemistress Ca'zass", loot = {
+        { key = "alcaz:e3410", name = "Tidemistress Ca'zass", npc = 255997, loot = {
             { 276735, "Tidesong Wand", 2, 19, 26, 3 },
             { 276736, "Seascale Bracers", 4, 3, 9, 3 },
             { 276737, "Cloak of the Tidemistress", 4, 1, 16, 3 },
         } },
-        { key = "alcaz:e3418", name = "Katerina the Cleaner", loot = {
+        { key = "alcaz:e3418", name = "Katerina the Cleaner", npc = 257016, loot = {
             { 276738, "Katerina's Shanker", 2, 15, 13, 3 },
             { 276739, "Cutthroat Chestguard", 4, 3, 5, 3 },
             { 276740, "Sentimental Locket", 4, 0, 2, 3 },
         } },
-        { key = "alcaz:e3415", name = "The Questioner", loot = {
+        { key = "alcaz:e3415", name = "The Questioner", npc = 256236, loot = {
             { 276741, "Defias Enforcer's Shoulderpads", 4, 2, 3, 3 },
             { 276742, "Girdle of Extracted Answers", 4, 4, 6, 3 },
             { 276743, "Fingerbreaker Stamp", 4, 0, 12, 3 },
         } },
-        { key = "alcaz:e3409", name = "Blazeroar", loot = {
+        { key = "alcaz:e3409", name = "Blazeroar", npc = 255702, loot = {
             { 276744, "Zarla's Snack Pouch", 4, 0, 12, 3 },
             { 276745, "Beastbond Robe", 4, 1, 20, 3 },
             { 276746, "Defias Enforcer's Legguards", 4, 2, 7, 3 },
         } },
     } },
     { key = "sunken", name = "Sunken Temple", low = 50, high = 60, art = 608217, bosses = {
-        { key = "sunken:n5708", name = "Spawn of Hakkar", loot = {
+        { key = "sunken:n5708", name = "Spawn of Hakkar", npc = 5708, loot = {
             { 10801, "Slitherscale Boots", 4, 2, 8, 3 },
             { 10802, "Wingveil Cloak", 4, 1, 16, 2 },
         } },
-        { key = "sunken:n8580", name = "Atal'alarion", loot = {
+        { key = "sunken:n8580", name = "Atal'alarion", npc = 8580, loot = {
             { 10798, "Atal'alarion's Tusk Ring", 4, 4, 6, 3 },
             { 10799, "Headspike", 2, 6, 17, 3 },
             { 10800, "Darkwater Bracers", 4, 2, 9, 3 },
         } },
-        { key = "sunken:e457", name = "Avatar of Hakkar", loot = {
+        { key = "sunken:e457", name = "Avatar of Hakkar", npc = 8443, loot = {
             { 10838, "Might of Hakkar", 2, 4, 21, 3 },
             { 10842, "Windscale Sarong", 4, 2, 7, 3 },
             { 10843, "Featherskin Cape", 4, 1, 16, 3 },
@@ -927,18 +928,18 @@ ns.DUNGEONS = {
             { 10846, "Bloodshot Greaves", 4, 3, 8, 3 },
             { 12462, "Embrace of the Wind Serpent", 4, 1, 20, 4 },
         } },
-        { key = "sunken:n5711", name = "Ogom the Wretched", loot = {
+        { key = "sunken:n5711", name = "Ogom the Wretched", npc = 5711, loot = {
             { 10803, "Blade of the Wretched", 2, 7, 21, 3 },
             { 10804, "Fist of the Damned", 2, 4, 13, 3 },
             { 10805, "Eater of the Dead", 2, 0, 21, 3 },
         } },
-        { key = "sunken:n5710", name = "Jammal'an the Prophet", loot = {
+        { key = "sunken:n5710", name = "Jammal'an the Prophet", npc = 5710, loot = {
             { 10806, "Vestments of the Atal'ai Prophet", 4, 1, 5, 3 },
             { 10807, "Kilt of the Atal'ai Prophet", 4, 1, 7, 3 },
             { 10808, "Gloves of the Atal'ai Prophet", 4, 1, 10, 3 },
             { 273119, "Blueprint: Fishing Hut", 9, 9, 0, 2 },
         } },
-        { key = "sunken:e459", name = "Wardens of the Dream", loot = {
+        { key = "sunken:e459", name = "Wardens of the Dream", npc = 5721, loot = {
             { 10795, "Drakeclaw Band", 4, 0, 11, 4 },
             { 10796, "Drakestone", 4, 0, 23, 3 },
             { 10797, "Firebreather", 2, 7, 13, 3 },
@@ -948,7 +949,7 @@ ns.DUNGEONS = {
             { 12465, "Nightfall Drape", 4, 1, 16, 3 },
             { 12466, "Dawnspire Cord", 4, 1, 6, 3 },
         } },
-        { key = "sunken:e463", name = "Shade of Erankikus", loot = {
+        { key = "sunken:e463", name = "Shade of Erankikus", npc = 5709, loot = {
             { 10828, "Dire Nail", 2, 15, 21, 3 },
             { 10829, "Dragon's Eye", 4, 0, 2, 4 },
             { 10833, "Horns of Eranikus", 4, 3, 1, 3 },
@@ -959,44 +960,44 @@ ns.DUNGEONS = {
         } },
     } },
     { key = "depths", name = "Blackrock Depths", low = 52, high = 60, art = 608196, bosses = {
-        { key = "depths:e369", name = "High Interrogator Gerstahn", loot = {
+        { key = "depths:e369", name = "High Interrogator Gerstahn", npc = 9018, loot = {
             { 11624, "Kentic Amice", 4, 1, 3, 3 },
             { 11625, "Enthralled Sphere", 4, 0, 23, 3 },
             { 11626, "Blackveil Cape", 4, 1, 16, 3 },
             { 22240, "Greaves of Withering Despair", 4, 3, 8, 3 },
         } },
-        { key = "depths:e370", name = "Lord Roccor", loot = {
+        { key = "depths:e370", name = "Lord Roccor", npc = 9025, loot = {
             { 11631, "Stoneshell Guard", 4, 6, 14, 3 },
             { 11632, "Earthslag Shoulders", 4, 4, 3, 3 },
             { 11813, "Formula: Smoking Heart of the Mountain", 9, 8, 0, 2 },
             { 22234, "Mantle of Lost Hope", 4, 1, 3, 3 },
             { 22397, "Idol of Ferocity", 4, 8, 28, 3 },
         } },
-        { key = "depths:e371", name = "Houndmaster Grebmar", loot = {
+        { key = "depths:e371", name = "Houndmaster Grebmar", npc = 9319, loot = {
             { 11623, "Spritecaster Cape", 4, 1, 16, 3 },
             { 11627, "Fleetfoot Greaves", 4, 3, 8, 3 },
             { 11628, "Houndmaster's Bow", 2, 2, 15, 3 },
             { 11629, "Houndmaster's Rifle", 2, 3, 26, 3 },
         } },
-        { key = "depths:n9031", name = "Anub'shiah", loot = {
+        { key = "depths:n9031", name = "Anub'shiah", npc = 9031, loot = {
             { 11675, "Shadefiend Boots", 4, 2, 8, 3 },
             { 11677, "Graverot Cape", 4, 1, 16, 3 },
             { 11678, "Carapace of Anub'shiah", 4, 4, 5, 3 },
             { 11731, "Savage Gladiator Greaves", 4, 3, 8, 3 },
         } },
-        { key = "depths:n9029", name = "Eviscerator", loot = {
+        { key = "depths:n9029", name = "Eviscerator", npc = 9029, loot = {
             { 11679, "Rubicund Armguards", 4, 3, 9, 3 },
             { 11685, "Splinthide Shoulders", 4, 2, 3, 3 },
             { 11686, "Girdle of Beastial Fury", 4, 2, 6, 3 },
             { 11730, "Savage Gladiator Grips", 4, 3, 10, 3 },
         } },
-        { key = "depths:n9027", name = "Gorosh the Dervish", loot = {
+        { key = "depths:n9027", name = "Gorosh the Dervish", npc = 9027, loot = {
             { 11726, "Savage Gladiator Chain", 4, 3, 5, 4 },
             { 22257, "Bloodclot Band", 4, 0, 11, 3 },
             { 22266, "Flarethorn", 2, 15, 21, 3 },
             { 22271, "Leggings of Frenzied Magic", 4, 2, 7, 3 },
         } },
-        { key = "depths:n9028", name = "Grizzle", loot = {
+        { key = "depths:n9028", name = "Grizzle", npc = 9028, loot = {
             { 11610, "Plans: Dark Iron Pulverizer", 9, 4, 0, 3 },
             { 11702, "Grizzle's Skinner", 2, 0, 21, 3 },
             { 11703, "Stonewall Girdle", 4, 4, 6, 3 },
@@ -1004,57 +1005,57 @@ ns.DUNGEONS = {
             { 22270, "Entrenching Boots", 4, 4, 8, 3 },
             { 277117, "Savage Gladiator Shoulders", 4, 3, 3, 3 },
         } },
-        { key = "depths:n9032", name = "Hedrum the Creeper", loot = {
+        { key = "depths:n9032", name = "Hedrum the Creeper", npc = 9032, loot = {
             { 11633, "Spiderfang Carapace", 4, 4, 5, 3 },
             { 11634, "Silkweb Gloves", 4, 1, 10, 3 },
             { 11635, "Hookfang Shanker", 2, 15, 13, 3 },
             { 11729, "Savage Gladiator Helm", 4, 3, 1, 3 },
         } },
-        { key = "depths:n9030", name = "Ok'thor the Breaker", loot = {
+        { key = "depths:n9030", name = "Ok'thor the Breaker", npc = 9030, loot = {
             { 11662, "Ban'thok Sash", 4, 1, 6, 3 },
             { 11665, "Ogreseer Fists", 4, 2, 10, 3 },
             { 11728, "Savage Gladiator Leggings", 4, 3, 7, 3 },
             { 11824, "Cyclopean Band", 4, 0, 11, 4 },
         } },
-        { key = "depths:n16059", name = "Theldren", loot = {
+        { key = "depths:n16059", name = "Theldren", npc = 16059, loot = {
             { 22305, "Ironweave Mantle", 4, 1, 3, 3 },
             { 22317, "Lefty's Brass Knuckle", 2, 13, 13, 3 },
             { 22318, "Malgen's Long Bow", 2, 2, 15, 3 },
             { 22330, "Shroud of Arcane Mastery", 4, 1, 16, 3 },
         } },
-        { key = "depths:e377", name = "Bael'gar", loot = {
+        { key = "depths:e377", name = "Bael'gar", npc = 9016, loot = {
             { 11802, "Lavacrest Leggings", 4, 4, 7, 3 },
             { 11803, "Force of Magma", 2, 5, 17, 3 },
             { 11805, "Rubidium Hammer", 2, 4, 21, 3 },
             { 11807, "Sash of the Burning Heart", 4, 1, 6, 3 },
         } },
-        { key = "depths:e374", name = "Lord Incendius", loot = {
+        { key = "depths:e374", name = "Lord Incendius", npc = 9017, loot = {
             { 11764, "Cinderhide Armsplints", 4, 2, 9, 3 },
             { 11765, "Pyremail Wristguards", 4, 3, 9, 3 },
             { 11766, "Flameweave Cuffs", 4, 1, 9, 3 },
             { 11767, "Emberplate Armguards", 4, 4, 9, 3 },
         } },
-        { key = "depths:e376", name = "Fineous Darkvire", loot = {
+        { key = "depths:e376", name = "Fineous Darkvire", npc = 9056, loot = {
             { 11839, "Chief Architect's Monocle", 4, 1, 1, 3 },
             { 11840, "Master Builder's Shirt", 4, 0, 4, 1 },
             { 11841, "Senior Designer's Pantaloons", 4, 1, 7, 3 },
             { 11842, "Lead Surveyor's Mantle", 4, 3, 3, 3 },
             { 22223, "Foreman's Head Protector", 4, 4, 1, 3 },
         } },
-        { key = "depths:e373", name = "Pyromancer Loregrain", loot = {
+        { key = "depths:e373", name = "Pyromancer Loregrain", npc = 9024, loot = {
             { 11207, "Formula: Enchant Weapon - Fiery Weapon", 9, 8, 0, 2 },
             { 11747, "Flamestrider Robes", 4, 2, 20, 3 },
             { 11748, "Pyric Caduceus", 2, 19, 26, 3 },
             { 11749, "Searingscale Leggings", 4, 3, 7, 3 },
             { 11750, "Kindling Stave", 2, 10, 17, 3 },
         } },
-        { key = "depths:e375", name = "Warder Stilgiss", loot = {
+        { key = "depths:e375", name = "Warder Stilgiss", npc = 9041, loot = {
             { 11782, "Boreal Mantle", 4, 1, 3, 3 },
             { 11783, "Chillsteel Girdle", 4, 3, 6, 3 },
             { 11784, "Arbiter's Blade", 2, 7, 21, 3 },
             { 22241, "Dark Warder's Pauldrons", 4, 2, 3, 3 },
         } },
-        { key = "depths:n9042", name = "Verek", loot = {
+        { key = "depths:n9042", name = "Verek", npc = 9042, loot = {
             { 11755, "Verek's Collar", 4, 0, 2, 4 },
             { 22242, "Verek's Leash", 4, 3, 6, 3 },
             { 276884, "Verek's Loyal Wraps", 4, 1, 9, 3 },
@@ -1073,45 +1074,45 @@ ns.DUNGEONS = {
             { 22255, "Magma Forged Band", 4, 0, 11, 3 },
             { 22256, "Mana Shaping Handwraps", 4, 1, 10, 3 },
         } },
-        { key = "depths:e378", name = "General Angerforge", loot = {
+        { key = "depths:e378", name = "General Angerforge", npc = 9033, loot = {
             { 11810, "Force of Will", 4, 0, 12, 4 },
             { 11816, "Angerforge's Battle Axe", 2, 1, 17, 3 },
             { 11817, "Lord General's Sword", 2, 7, 21, 3 },
             { 11820, "Royal Decorated Armor", 4, 3, 5, 3 },
             { 11821, "Warstrife Leggings", 4, 2, 7, 3 },
         } },
-        { key = "depths:e379", name = "Golem Lord Argelmach", loot = {
+        { key = "depths:e379", name = "Golem Lord Argelmach", npc = 8983, loot = {
             { 11669, "Naglering", 4, 0, 11, 4 },
             { 11819, "Second Wind", 4, 0, 12, 4 },
             { 11822, "Omnicast Boots", 4, 1, 8, 3 },
             { 11823, "Luminary Kilt", 4, 2, 7, 3 },
             { 273113, "Blueprint: Master Forge", 9, 4, 0, 2 },
         } },
-        { key = "depths:e380", name = "Hurley Blackbreath", loot = {
+        { key = "depths:e380", name = "Hurley Blackbreath", npc = 9537, loot = {
             { 11735, "Ragefury Eyepatch", 4, 2, 1, 3 },
             { 18043, "Coal Miner Boots", 4, 2, 8, 3 },
             { 18044, "Hurley's Tankard", 2, 4, 21, 3 },
             { 22275, "Firemoss Boots", 4, 2, 8, 3 },
         } },
-        { key = "depths:e9543", name = "Ribbly Screwspigot", loot = {
+        { key = "depths:e9543", name = "Ribbly Screwspigot", npc = 9543, loot = {
             { 2662, "Ribbly's Quiver", 11, 2, 18, 4 },
             { 2663, "Ribbly's Bandolier", 11, 3, 18, 4 },
             { 11612, "Plans: Dark Iron Plate", 9, 4, 0, 3 },
             { 11742, "Wayfarer's Knapsack", 1, 0, 18, 4 },
         } },
-        { key = "depths:e383", name = "Plugger Spazzring", loot = {
+        { key = "depths:e383", name = "Plugger Spazzring", npc = 9499, loot = {
             { 12791, "Barman Shanker", 2, 15, 21, 3 },
             { 12793, "Mixologist's Tunic", 4, 2, 5, 3 },
             { 18653, "Schematic: Goblin Jumper Cables XL", 9, 3, 0, 2 },
             { 276877, "Brewmancer Nightcap", 4, 1, 1, 3 },
         } },
-        { key = "depths:e381", name = "Phalanx", loot = {
+        { key = "depths:e381", name = "Phalanx", npc = 9502, loot = {
             { 11744, "Bloodfist", 2, 13, 13, 3 },
             { 11745, "Fists of Phalanx", 4, 4, 10, 3 },
             { 22212, "Golem Fitted Pauldrons", 4, 3, 3, 3 },
             { 276879, "Backroom Bulwark", 4, 6, 14, 3 },
         } },
-        { key = "depths:e384", name = "Ambassador Flamelash", loot = {
+        { key = "depths:e384", name = "Ambassador Flamelash", npc = 9156, loot = {
             { 11808, "Circle of Flame", 4, 1, 1, 4 },
             { 11809, "Flame Wrath", 2, 6, 17, 3 },
             { 11812, "Cape of the Fire Salamander", 4, 1, 16, 3 },
@@ -1119,7 +1120,7 @@ ns.DUNGEONS = {
             { 11832, "Burst of Knowledge", 4, 0, 12, 4 },
             { 273122, "Blueprint: Molten Foundry", 9, 0, 0, 2 },
         } },
-        { key = "depths:e385", name = "The Seven", loot = {
+        { key = "depths:e385", name = "The Seven", npc = 9039, loot = {
             { 11920, "Wraith Scythe", 2, 0, 21, 3 },
             { 11921, "Impervious Giant", 2, 5, 17, 3 },
             { 11922, "Blood-Etched Blade", 2, 15, 21, 3 },
@@ -1129,20 +1130,20 @@ ns.DUNGEONS = {
             { 11927, "Legplates of the Eternal Guardian", 4, 4, 7, 3 },
             { 11929, "Haunting Specter Leggings", 4, 1, 7, 3 },
         } },
-        { key = "depths:e386", name = "Magmus", loot = {
+        { key = "depths:e386", name = "Magmus", npc = 9938, loot = {
             { 11746, "Golem Skull Helm", 4, 4, 1, 3 },
             { 11935, "Magmus Stone", 4, 0, 23, 3 },
             { 22208, "Lavastone Hammer", 2, 5, 17, 3 },
             { 22395, "Totem of Rage", 4, 9, 28, 3 },
             { 22400, "Libram of Truth", 4, 7, 28, 3 },
         } },
-        { key = "depths:n8929", name = "Princess Moira Bronzebeard", loot = {
+        { key = "depths:n8929", name = "Princess Moira Bronzebeard", npc = 8929, loot = {
             { 12553, "Swiftwalker Boots", 4, 2, 8, 3 },
             { 12554, "Hands of the Exalted Herald", 4, 1, 10, 3 },
             { 12556, "High Priestess Boots", 4, 1, 8, 3 },
             { 12557, "Ebonsteel Spaulders", 4, 4, 3, 3 },
         } },
-        { key = "depths:e387", name = "Emperor Dagran Thaurissan", loot = {
+        { key = "depths:e387", name = "Emperor Dagran Thaurissan", npc = 9019, loot = {
             { 11684, "Ironfoe", 2, 4, 21, 4 },
             { 11815, "Hand of Justice", 4, 0, 12, 4 },
             { 11924, "Robes of the Royal Crown", 4, 1, 20, 3 },
@@ -1155,7 +1156,7 @@ ns.DUNGEONS = {
             { 22204, "Wristguards of Renown", 4, 2, 9, 3 },
             { 22207, "Sash of the Grand Hunt", 4, 3, 6, 3 },
         } },
-        { key = "depths:n8923", name = "Panzor the Invincible", rare = true, loot = {
+        { key = "depths:n8923", name = "Panzor the Invincible", rare = true, npc = 8923, loot = {
             { 11785, "Rock Golem Bulwark", 4, 6, 14, 3 },
             { 11786, "Stone of the Earth", 2, 8, 17, 3 },
             { 11787, "Shalehusk Boots", 4, 4, 8, 3 },
@@ -1163,37 +1164,37 @@ ns.DUNGEONS = {
         } },
     } },
     { key = "direeast", name = "Dire Maul: East", low = 54, high = 60, art = 608200, bosses = {
-        { key = "direeast:n14354", name = "Pusillin", loot = {
+        { key = "direeast:n14354", name = "Pusillin", npc = 14354, loot = {
             { 18267, "Recipe: Runn Tum Tuber Surprise", 9, 5, 0, 2 },
             { 18303, "Nimble Buckler", 4, 6, 14, 2 },
             { 18304, "Greenroot Mail", 4, 3, 5, 2 },
             { 18316, "Obsidian Bauble", 4, 0, 23, 3 },
             { 18320, "Demondash Spaulders", 4, 3, 3, 3 },
         } },
-        { key = "direeast:n14349", name = "Pimgib", loot = {
+        { key = "direeast:n14349", name = "Pimgib", npc = 14349, loot = {
             { 18354, "Pimgib's Collar", 4, 0, 12, 4 },
         } },
-        { key = "direeast:e404", name = "Lethtendris", loot = {
+        { key = "direeast:e404", name = "Lethtendris", npc = 14327, loot = {
             { 18301, "Lethtendris's Wand", 2, 19, 26, 3 },
             { 18302, "Band of Vigor", 4, 0, 11, 4 },
             { 18311, "Quel'dorai Channeling Rod", 2, 10, 17, 3 },
             { 18325, "Felhide Cap", 4, 2, 1, 3 },
         } },
-        { key = "direeast:e403", name = "Hydrospawn", loot = {
+        { key = "direeast:e403", name = "Hydrospawn", npc = 13280, loot = {
             { 18305, "Breakwater Legguards", 4, 4, 7, 3 },
             { 18307, "Riptide Shoes", 4, 1, 8, 3 },
             { 18317, "Tempest Talisman", 4, 0, 2, 4 },
             { 18322, "Waterspout Boots", 4, 2, 8, 3 },
             { 18324, "Waveslicer", 2, 1, 17, 3 },
         } },
-        { key = "direeast:e402", name = "Zevrim Thornhoof", loot = {
+        { key = "direeast:e402", name = "Zevrim Thornhoof", npc = 11490, loot = {
             { 18306, "Gloves of Shadowy Mist", 4, 1, 10, 3 },
             { 18308, "Clever Hat", 4, 2, 1, 3 },
             { 18313, "Helm of Awareness", 4, 4, 1, 3 },
             { 18319, "Fervent Helm", 4, 3, 1, 3 },
             { 18323, "Satyr's Bow", 2, 2, 15, 3 },
         } },
-        { key = "direeast:n16097", name = "Isalien", loot = {
+        { key = "direeast:n16097", name = "Isalien", npc = 16097, loot = {
             { 22304, "Ironweave Gloves", 4, 1, 10, 3 },
             { 22314, "Huntsman's Harpoon", 2, 6, 17, 3 },
             { 22315, "Hammer of Revitalization", 2, 4, 21, 3 },
@@ -1201,7 +1202,7 @@ ns.DUNGEONS = {
             { 22401, "Libram of Hope", 4, 7, 28, 3 },
             { 22472, "Boots of Ferocity", 4, 2, 8, 3 },
         } },
-        { key = "direeast:e405", name = "Alzzin the Wildshaper", loot = {
+        { key = "direeast:e405", name = "Alzzin the Wildshaper", npc = 11492, loot = {
             { 18309, "Gloves of Restoration", 4, 2, 10, 3 },
             { 18310, "Fiendish Machete", 2, 7, 13, 3 },
             { 18312, "Energized Chestplate", 4, 4, 5, 3 },
@@ -1215,14 +1216,14 @@ ns.DUNGEONS = {
         } },
     } },
     { key = "lowerspire", name = "Lower Blackrock Spire", low = 55, high = 60, art = 608197, bosses = {
-        { key = "lowerspire:n9257", name = "Scarshield Warlock", loot = {
+        { key = "lowerspire:n9257", name = "Scarshield Warlock", npc = 9257, loot = {
             { 9214, "Grimoire of Inferno", 9, 0, 0, 2 },
         } },
-        { key = "lowerspire:n10263", name = "Burning Felguard", loot = {
+        { key = "lowerspire:n10263", name = "Burning Felguard", npc = 10263, loot = {
             { 13181, "Demonskin Gloves", 4, 1, 10, 3 },
             { 13182, "Phase Blade", 2, 7, 13, 3 },
         } },
-        { key = "lowerspire:e388", name = "Highlord Omokk", loot = {
+        { key = "lowerspire:e388", name = "Highlord Omokk", npc = 9196, loot = {
             { 13166, "Slamshot Shoulders", 4, 4, 3, 3 },
             { 13167, "Fist of Omokk", 2, 5, 17, 3 },
             { 13168, "Plate of the Shaman King", 4, 4, 5, 3 },
@@ -1230,7 +1231,7 @@ ns.DUNGEONS = {
             { 13170, "Skyshroud Leggings", 4, 1, 7, 3 },
             { 16670, "Boots of Elements", 4, 3, 8, 3 },
         } },
-        { key = "lowerspire:e389", name = "Shadow Hunter Vosh'gajin", loot = {
+        { key = "lowerspire:e389", name = "Shadow Hunter Vosh'gajin", npc = 9236, loot = {
             { 12626, "Funeral Cuffs", 4, 1, 9, 3 },
             { 12651, "Blackcrow", 2, 18, 26, 3 },
             { 12653, "Riphook", 2, 2, 15, 3 },
@@ -1238,7 +1239,7 @@ ns.DUNGEONS = {
             { 13257, "Demonic Runed Spaulders", 4, 2, 3, 3 },
             { 16712, "Shadowcraft Gloves", 4, 2, 10, 3 },
         } },
-        { key = "lowerspire:e390", name = "War Master Voone", loot = {
+        { key = "lowerspire:e390", name = "War Master Voone", npc = 9237, loot = {
             { 12582, "Keris of Zul'Serak", 2, 15, 13, 3 },
             { 13173, "Flightblade Throwing Axe", 2, 16, 25, 3 },
             { 13177, "Talisman of Evasion", 4, 0, 2, 4 },
@@ -1246,7 +1247,7 @@ ns.DUNGEONS = {
             { 16676, "Beaststalker's Gloves", 4, 3, 10, 3 },
             { 22231, "Kayser's Boots of Precision", 4, 1, 8, 3 },
         } },
-        { key = "lowerspire:n16080", name = "Mor Grayhoof", loot = {
+        { key = "lowerspire:n16080", name = "Mor Grayhoof", npc = 16080, loot = {
             { 22306, "Ironweave Belt", 4, 1, 6, 3 },
             { 22319, "Tome of Divine Right", 4, 0, 23, 3 },
             { 22322, "The Jaw Breaker", 2, 4, 13, 3 },
@@ -1254,38 +1255,38 @@ ns.DUNGEONS = {
             { 22398, "Idol of Rejuvenation", 4, 8, 28, 3 },
             { 249519, "Formula: Frozen Heart of the Mountain", 9, 8, 0, 3 },
         } },
-        { key = "lowerspire:e391", name = "Mother Smolderweb", loot = {
+        { key = "lowerspire:e391", name = "Mother Smolderweb", npc = 10596, loot = {
             { 13183, "Venomspitter", 2, 4, 13, 3 },
             { 13213, "Smolderweb's Eye", 4, 0, 12, 4 },
             { 13244, "Gilded Gauntlets", 4, 3, 10, 3 },
             { 16715, "Wildheart Boots", 4, 2, 8, 3 },
             { 249521, "Formula: Dormant Heart of the Mountain", 9, 8, 0, 3 },
         } },
-        { key = "lowerspire:e392", name = "Urok Doomhowl", loot = {
+        { key = "lowerspire:e392", name = "Urok Doomhowl", npc = 10584, loot = {
             { 13178, "Rosewine Circle", 4, 0, 11, 4 },
             { 13258, "Slaghide Gauntlets", 4, 2, 10, 3 },
             { 13259, "Ribsteel Footguards", 4, 4, 8, 3 },
             { 22232, "Marksman's Girdle", 4, 3, 6, 3 },
         } },
-        { key = "lowerspire:e393", name = "Quartermaster Zigris", loot = {
+        { key = "lowerspire:e393", name = "Quartermaster Zigris", npc = 9736, loot = {
             { 12835, "Plans: Annihilator", 9, 4, 0, 3 },
             { 13252, "Cloudrunner Girdle", 4, 2, 6, 3 },
             { 13253, "Hands of Power", 4, 1, 10, 3 },
             { 273115, "Blueprint: Iron Oven", 9, 5, 0, 2 },
         } },
-        { key = "lowerspire:e394", name = "Halycon", loot = {
+        { key = "lowerspire:e394", name = "Halycon", npc = 10220, loot = {
             { 13210, "Pads of the Dread Wolf", 4, 2, 8, 3 },
             { 13211, "Slashclaw Bracers", 4, 3, 9, 3 },
             { 13212, "Halycon's Spiked Collar", 4, 0, 2, 4 },
             { 22313, "Ironweave Bracers", 4, 1, 9, 3 },
         } },
-        { key = "lowerspire:e395", name = "Gizrul the Slavener", loot = {
+        { key = "lowerspire:e395", name = "Gizrul the Slavener", npc = 10268, loot = {
             { 13205, "Rhombeard Protector", 4, 6, 14, 3 },
             { 13206, "Wolfshear Leggings", 4, 1, 7, 3 },
             { 13208, "Bleak Howler Armguards", 4, 2, 9, 3 },
             { 16718, "Wildheart Spaulders", 4, 2, 3, 3 },
         } },
-        { key = "lowerspire:e396", name = "Overlord Wyrmthalak", loot = {
+        { key = "lowerspire:e396", name = "Overlord Wyrmthalak", npc = 9568, loot = {
             { 13143, "Mark of the Dragon Lord", 4, 0, 11, 4 },
             { 13161, "Trindlehaven Staff", 2, 10, 17, 3 },
             { 13162, "Reiver Claws", 4, 4, 10, 3 },
@@ -1294,95 +1295,95 @@ ns.DUNGEONS = {
             { 16679, "Beaststalker's Mantle", 4, 3, 3, 3 },
             { 22321, "Heart of Wyrmthalak", 4, 0, 12, 3 },
         } },
-        { key = "lowerspire:n9218", name = "Spirestone Battle Lord", rare = true, loot = {
+        { key = "lowerspire:n9218", name = "Spirestone Battle Lord", rare = true, npc = 9218, loot = {
             { 13284, "Swiftdart Battleboots", 4, 3, 8, 3 },
             { 13285, "The Blackrock Slicer", 2, 1, 17, 3 },
         } },
-        { key = "lowerspire:n9219", name = "Spirestone Butcher", rare = true, loot = {
+        { key = "lowerspire:n9219", name = "Spirestone Butcher", rare = true, npc = 9219, loot = {
             { 12608, "Butcher's Apron", 4, 1, 16, 3 },
             { 13286, "Rivenspike", 2, 0, 13, 3 },
         } },
-        { key = "lowerspire:n9217", name = "Spirestone Lord Magus", rare = true, loot = {
+        { key = "lowerspire:n9217", name = "Spirestone Lord Magus", rare = true, npc = 9217, loot = {
             { 13261, "Globe of D'sak", 4, 0, 23, 3 },
             { 13282, "Ogreseer Tower Boots", 4, 1, 8, 3 },
             { 13283, "Magus Ring", 4, 0, 11, 4 },
         } },
-        { key = "lowerspire:n9596", name = "Bannok Grimaxe", rare = true, loot = {
+        { key = "lowerspire:n9596", name = "Bannok Grimaxe", rare = true, npc = 9596, loot = {
             { 12621, "Demonfork", 2, 0, 21, 3 },
             { 12634, "Chiselbrand Girdle", 4, 3, 6, 3 },
             { 12637, "Backusarian Gauntlets", 4, 4, 10, 3 },
             { 12838, "Plans: Arcanite Reaper", 9, 4, 0, 3 },
         } },
-        { key = "lowerspire:n10376", name = "Crystal Fang", rare = true, loot = {
+        { key = "lowerspire:n10376", name = "Crystal Fang", rare = true, npc = 10376, loot = {
             { 13184, "Fallbrush Handgrips", 4, 2, 10, 3 },
             { 13185, "Sunderseer Mantle", 4, 1, 3, 3 },
             { 13218, "Fang of the Crystal Spider", 2, 15, 13, 3 },
         } },
-        { key = "lowerspire:n9718", name = "Ghok Bashguud", rare = true, loot = {
+        { key = "lowerspire:n9718", name = "Ghok Bashguud", rare = true, npc = 9718, loot = {
             { 13198, "Hurd Smasher", 2, 13, 13, 3 },
             { 13203, "Armswake Cloak", 4, 1, 16, 3 },
             { 13204, "Bashguuder", 2, 4, 13, 3 },
         } },
     } },
     { key = "blackmaw", name = "Blackmaw Hold", low = 55, high = 60, art = 7963784, bosses = {
-        { key = "blackmaw:e3315", name = "Withermaw", loot = {
+        { key = "blackmaw:e3315", name = "Withermaw", npc = 247195, loot = {
             { 280062, "Cloak of the Fleshborer", 4, 1, 16, 3 },
             { 280063, "Bloodfur Bulwark", 4, 6, 14, 3 },
             { 280064, "Withering Grips", 4, 2, 10, 3 },
         } },
-        { key = "blackmaw:e3316", name = "Impaan the Imprisoner", loot = {
+        { key = "blackmaw:e3316", name = "Impaan the Imprisoner", npc = 247206, loot = {
             { 280056, "Flameslash Crescent", 2, 1, 17, 3 },
             { 280057, "Robes of Dark Summons", 4, 1, 20, 3 },
             { 280058, "Impish Chain Hood", 4, 3, 1, 3 },
         } },
-        { key = "blackmaw:e3327", name = "Elder Shaman Bloodmane", loot = {
+        { key = "blackmaw:e3327", name = "Elder Shaman Bloodmane", npc = 247209, loot = {
             { 280068, "Bloody Claws of Attack", 2, 13, 13, 3 },
             { 280069, "Shamanic Wristguards", 4, 3, 9, 3 },
             { 280070, "Veilpiercer Girdle", 4, 2, 6, 3 },
         } },
-        { key = "blackmaw:e3322", name = "Bonesnout the Unbroken", loot = {
+        { key = "blackmaw:e3322", name = "Bonesnout the Unbroken", npc = 247198, loot = {
             { 280059, "Tuskblade Halberd", 2, 6, 17, 3 },
             { 280060, "Lucky Shovelnose Tuft", 4, 0, 12, 3 },
             { 280061, "Spike Crested Bracers", 4, 4, 9, 3 },
         } },
-        { key = "blackmaw:e3334", name = "Varrox Bleakhoof", loot = {
+        { key = "blackmaw:e3334", name = "Varrox Bleakhoof", npc = 247234, loot = {
             { 280074, "Scalding Flamehoof", 4, 0, 12, 3 },
             { 280075, "Bleak Eye Shoulderplates", 4, 4, 3, 3 },
             { 280076, "Horns of Varrox", 4, 2, 1, 3 },
         } },
-        { key = "blackmaw:e3323", name = "Blackmaw Behemoth", loot = {
+        { key = "blackmaw:e3323", name = "Blackmaw Behemoth", npc = 247207, loot = {
             { 280065, "Behemoth Bones", 4, 0, 12, 3 },
             { 280066, "Trousers of the Ebon Giant", 4, 1, 7, 3 },
             { 280067, "Blackmaw Chain Belt", 4, 3, 6, 3 },
         } },
-        { key = "blackmaw:e3336", name = "Unbound Spirit", loot = {
+        { key = "blackmaw:e3336", name = "Unbound Spirit", npc = 247231, loot = {
             { 280071, "Flamebreak Talisman", 4, 0, 12, 3 },
             { 280072, "Cowl of Dark Ambition", 4, 1, 1, 3 },
             { 280073, "Burnished Pridescales", 4, 4, 5, 3 },
         } },
-        { key = "blackmaw:n269111", name = "Gortek the Apprentice", rare = true, loot = {
+        { key = "blackmaw:n269111", name = "Gortek the Apprentice", rare = true, npc = 269111, loot = {
             { 280077, "Fist of Revelation", 2, 13, 13, 3 },
             { 280078, "Apprentice's Protective Treads", 4, 2, 8, 3 },
         } },
-        { key = "blackmaw:n269104", name = "Moontouched Wanderer", rare = true, loot = {
+        { key = "blackmaw:n269104", name = "Moontouched Wanderer", rare = true, npc = 269104, loot = {
             { 280079, "Lunarlight Robe", 4, 2, 5, 3 },
             { 280080, "Claymore of Two Moons", 2, 8, 17, 3 },
         } },
-        { key = "blackmaw:n247412", name = "Mopes", rare = true, loot = {
+        { key = "blackmaw:n247412", name = "Mopes", rare = true, npc = 247412, loot = {
             { 280081, "Sad-Sack Sandals", 4, 1, 8, 3 },
             { 280082, "Staff of Sorrow", 2, 10, 17, 3 },
         } },
-        { key = "blackmaw:n269151", name = "Sabella No-Eyes", rare = true, loot = {
+        { key = "blackmaw:n269151", name = "Sabella No-Eyes", rare = true, npc = 269151, loot = {
             { 280083, "Truesight Rifle", 2, 3, 26, 3 },
             { 280084, "Furbolg Rib Protector", 4, 3, 5, 3 },
         } },
-        { key = "blackmaw:n250034", name = "Tunnelweb Matriarch", rare = true, loot = {
+        { key = "blackmaw:n250034", name = "Tunnelweb Matriarch", rare = true, npc = 250034, loot = {
             { 280085, "Tunnelweb Pincer", 2, 15, 13, 3 },
             { 280086, "Octofinger Gauntlets", 4, 4, 10, 3 },
         } },
     } },
     { key = "direwest", name = "Dire Maul: West", low = 56, high = 60, art = 608200, bosses = {
-        { key = "direwest:e408", name = "Magister Kalendris", loot = {
+        { key = "direwest:e408", name = "Magister Kalendris", npc = 11487, loot = {
             { 18350, "Amplifying Cloak", 4, 1, 16, 3 },
             { 18351, "Magically Sealed Bracers", 4, 4, 9, 3 },
             { 18371, "Mindtap Talisman", 4, 0, 12, 4 },
@@ -1390,20 +1391,20 @@ ns.DUNGEONS = {
             { 18397, "Elder Magus Pendant", 4, 0, 2, 4 },
             { 22309, "Pattern: Big Bag of Enchantment", 9, 2, 0, 2 },
         } },
-        { key = "direwest:e407", name = "Illyanna Ravenoak", loot = {
+        { key = "direwest:e407", name = "Illyanna Ravenoak", npc = 11488, loot = {
             { 18347, "Well Balanced Axe", 2, 0, 13, 3 },
             { 18349, "Gauntlets of Accuracy", 4, 3, 10, 3 },
             { 18383, "Force Imbued Gauntlets", 4, 4, 10, 3 },
             { 18386, "Padre's Trousers", 4, 1, 7, 3 },
         } },
-        { key = "direwest:e406", name = "Tendris Warpwood", loot = {
+        { key = "direwest:e406", name = "Tendris Warpwood", npc = 11489, loot = {
             { 18352, "Petrified Bark Shield", 4, 6, 14, 3 },
             { 18353, "Stoneflower Staff", 2, 10, 17, 3 },
             { 18390, "Tanglemoss Leggings", 4, 2, 7, 3 },
             { 18393, "Warpwood Binding", 4, 3, 6, 3 },
             { 273120, "Blueprint: Seed Hybridizer", 9, 0, 0, 2 },
         } },
-        { key = "direwest:e409", name = "Immol'thar", loot = {
+        { key = "direwest:e409", name = "Immol'thar", npc = 11496, loot = {
             { 18370, "Vigilance Charm", 4, 0, 12, 4 },
             { 18372, "Blade of the New Moon", 2, 15, 21, 3 },
             { 18377, "Quickdraw Gloves", 4, 2, 10, 3 },
@@ -1416,13 +1417,13 @@ ns.DUNGEONS = {
             { 18394, "Demon Howl Wristguards", 4, 3, 9, 3 },
             { 282712, "Libram of Binding", 9, 0, 0, 2 },
         } },
-        { key = "direwest:n14506", name = "Lord Hel'nurath", loot = {
+        { key = "direwest:n14506", name = "Lord Hel'nurath", npc = 14506, loot = {
             { 18754, "Fel Hardened Bracers", 4, 4, 9, 3 },
             { 18755, "Xorothian Firestick", 2, 3, 26, 3 },
             { 18756, "Dreadguard's Protector", 4, 6, 14, 3 },
             { 18757, "Diabolic Mantle", 4, 1, 3, 3 },
         } },
-        { key = "direwest:e410", name = "Prince Tortheldrin", loot = {
+        { key = "direwest:e410", name = "Prince Tortheldrin", npc = 11486, loot = {
             { 18373, "Chestplate of Tranquility", 4, 2, 5, 3 },
             { 18375, "Bracers of the Eclipse", 4, 2, 9, 3 },
             { 18376, "Timeworn Mace", 2, 4, 13, 3 },
@@ -1434,24 +1435,24 @@ ns.DUNGEONS = {
             { 18395, "Emerald Flame Ring", 4, 0, 11, 4 },
             { 18396, "Mind Carver", 2, 7, 21, 3 },
         } },
-        { key = "direwest:n11467", name = "Tsu'zee", rare = true, loot = {
+        { key = "direwest:n11467", name = "Tsu'zee", rare = true, npc = 11467, loot = {
             { 18345, "Murmuring Ring", 4, 0, 11, 4 },
             { 18346, "Threadbare Trousers", 4, 1, 7, 3 },
             { 18387, "Brightspark Gloves", 4, 1, 10, 3 },
         } },
     } },
     { key = "direnorth", name = "Dire Maul: North", low = 56, high = 60, art = 608200, bosses = {
-        { key = "direnorth:e411", name = "Guard Mol'dar", loot = {
+        { key = "direnorth:e411", name = "Guard Mol'dar", npc = 14326, loot = {
             { 18493, "Bulky Iron Spaulders", 4, 4, 3, 3 },
             { 18494, "Denwatcher's Shoulders", 4, 3, 3, 3 },
             { 18496, "Heliotrope Cloak", 4, 1, 16, 3 },
             { 18497, "Sublime Wristguards", 4, 1, 9, 3 },
             { 18498, "Hedgecutter", 2, 0, 13, 3 },
         } },
-        { key = "direnorth:e412", name = "Stomper Kreeg", loot = {
+        { key = "direnorth:e412", name = "Stomper Kreeg", npc = 14322, loot = {
             { 18425, "Kreeg's Mug", 4, 0, 23, 3 },
         } },
-        { key = "direnorth:e414", name = "Guard Slip'kik", loot = {
+        { key = "direnorth:e414", name = "Guard Slip'kik", npc = 14323, loot = {
             { 18493, "Bulky Iron Spaulders", 4, 4, 3, 3 },
             { 18494, "Denwatcher's Shoulders", 4, 3, 3, 3 },
             { 18496, "Heliotrope Cloak", 4, 1, 16, 3 },
@@ -1471,19 +1472,19 @@ ns.DUNGEONS = {
             { 18518, "Pattern: Hide of the Wild", 9, 1, 0, 4 },
             { 18519, "Pattern: Shifting Cloak", 9, 1, 0, 4 },
         } },
-        { key = "direnorth:e415", name = "Captain Kromcrush", loot = {
+        { key = "direnorth:e415", name = "Captain Kromcrush", npc = 14325, loot = {
             { 18502, "Monstrous Glaive", 2, 6, 17, 3 },
             { 18503, "Kromcrush's Chestplate", 4, 4, 5, 3 },
             { 18505, "Mugger's Belt", 4, 2, 6, 3 },
             { 18507, "Boots of the Full Moon", 4, 1, 8, 3 },
         } },
-        { key = "direnorth:e416", name = "Cho'Rush the Observer", loot = {
+        { key = "direnorth:e416", name = "Cho'Rush the Observer", npc = 14324, loot = {
             { 18483, "Mana Channeling Wand", 2, 19, 26, 3 },
             { 18484, "Cho'Rush's Blade", 2, 7, 13, 3 },
             { 18485, "Observer's Shield", 4, 6, 14, 3 },
             { 18490, "Insightful Hood", 4, 2, 1, 3 },
         } },
-        { key = "direnorth:e417", name = "King Gordok", loot = {
+        { key = "direnorth:e417", name = "King Gordok", npc = 11501, loot = {
             { 18520, "Barbarous Blade", 2, 8, 17, 3 },
             { 18521, "Grimy Metal Boots", 4, 4, 8, 3 },
             { 18522, "Band of the Ogre King", 4, 0, 11, 4 },
@@ -1528,48 +1529,48 @@ ns.DUNGEONS = {
         } },
     } },
     { key = "shaper", name = "The Shaper's Terrace", low = 58, high = 60, art = 7963783, bosses = {
-        { key = "shaper:e3498", name = "Titanosaur", loot = {
+        { key = "shaper:e3498", name = "Titanosaur", npc = 253201, loot = {
             { 280009, "Titanosaur Scale Pendant", 4, 0, 2, 3 },
             { 280010, "Gargantuan Wristguards", 4, 4, 9, 3 },
             { 280011, "Deeproar Cord", 4, 1, 6, 3 },
         } },
-        { key = "shaper:e3499", name = "Ravasaur Hunters", loot = {
+        { key = "shaper:e3499", name = "Ravasaur Hunters", npc = 253214, loot = {
             { 280012, "Talon of Tor'Rel", 2, 7, 13, 3 },
             { 280013, "Frostfang Mail Vest", 4, 3, 5, 3 },
             { 280014, "Raptorscale Bulwark", 4, 6, 14, 3 },
         } },
-        { key = "shaper:e3500", name = "Thunderhoof", loot = {
+        { key = "shaper:e3500", name = "Thunderhoof", npc = 261812, loot = {
             { 280018, "Hammer of Thundering Hooves", 2, 5, 17, 3 },
             { 280019, "Dinofrill Casque", 4, 3, 1, 3 },
             { 280020, "Deep Jungle Rifle", 2, 3, 26, 3 },
         } },
-        { key = "shaper:e3501", name = "Venomridge", loot = {
+        { key = "shaper:e3501", name = "Venomridge", npc = 261813, loot = {
             { 280015, "Venomvessel Ring", 4, 0, 11, 3 },
             { 280016, "Spiderchitin Wrap", 4, 2, 5, 3 },
             { 280017, "Octoclaw Chain Boots", 4, 3, 8, 3 },
         } },
-        { key = "shaper:e3507", name = "Direhorn Matriarch", loot = {
+        { key = "shaper:e3507", name = "Direhorn Matriarch", npc = 262127, loot = {
             { 280021, "Tooth of the Matriarch", 2, 15, 13, 3 },
             { 280022, "Scaleguard Scimitar", 2, 7, 13, 3 },
             { 280045, "Regal Direhorn Drape", 4, 1, 16, 3 },
         } },
-        { key = "shaper:e3503", name = "Cinder", loot = {
+        { key = "shaper:e3503", name = "Cinder", npc = 261974, loot = {
             { 280028, "Heartflame Gauntlets", 4, 4, 10, 3 },
             { 280029, "Cinderedge Crescent", 2, 0, 13, 3 },
         } },
-        { key = "shaper:e3504", name = "King Op", loot = {
+        { key = "shaper:e3504", name = "King Op", npc = 261993, loot = {
             { 280026, "Albinofur Grips", 4, 3, 10, 3 },
             { 280027, "Crownroar Chestplate", 4, 4, 5, 3 },
         } },
-        { key = "shaper:e3597", name = "Snowtalon", loot = {
+        { key = "shaper:e3597", name = "Snowtalon", npc = 262297, loot = {
             { 280026, "Albinofur Grips", 4, 3, 10, 3 },
             { 280027, "Crownroar Chestplate", 4, 4, 5, 3 },
         } },
-        { key = "shaper:e3505", name = "Bolt", loot = {
+        { key = "shaper:e3505", name = "Bolt", npc = 262081, loot = {
             { 280031, "Sparklance Wand", 2, 19, 26, 3 },
             { 280032, "Bolt's Charged Eyeball", 4, 0, 12, 3 },
         } },
-        { key = "shaper:e3600", name = "Vitrix", loot = {
+        { key = "shaper:e3600", name = "Vitrix", npc = 272561, loot = {
             { 280026, "Albinofur Grips", 4, 3, 10, 3 },
             { 280027, "Crownroar Chestplate", 4, 4, 5, 3 },
             { 280028, "Heartflame Gauntlets", 4, 4, 10, 3 },
@@ -1577,7 +1578,7 @@ ns.DUNGEONS = {
             { 280031, "Sparklance Wand", 2, 19, 26, 3 },
             { 280032, "Bolt's Charged Eyeball", 4, 0, 12, 3 },
         } },
-        { key = "shaper:e3502", name = "Nanaya", loot = {
+        { key = "shaper:e3502", name = "Nanaya", npc = 261809, loot = {
             { 273116, "Blueprint: Arcane Forge", 9, 8, 0, 2 },
             { 280023, "Nanaya's Control Spire", 2, 10, 17, 3 },
             { 280024, "Legplates of Reinforced Crystal", 4, 4, 7, 3 },
@@ -1585,13 +1586,13 @@ ns.DUNGEONS = {
         } },
     } },
     { key = "stratlive", name = "Stratholme: Main Gate", low = 58, high = 60, art = 608216, bosses = {
-        { key = "stratlive:n11058", name = "Fras Siabi / Ezra Grimm", loot = {
+        { key = "stratlive:n11058", name = "Fras Siabi / Ezra Grimm", npc = 11058, loot = {
             { 273117, "Blueprint: Anarchist's Workbench", 9, 3, 0, 2 },
             { 276394, "Luxurious Smoking Jacket", 4, 1, 20, 3 },
             { 276395, "Grimm's Packing Gloves", 4, 1, 10, 3 },
             { 276396, "Ezra's Seal of Authenticity", 4, 0, 11, 3 },
         } },
-        { key = "stratlive:n11143", name = "Postmaster Malown", loot = {
+        { key = "stratlive:n11143", name = "Postmaster Malown", npc = 11143, loot = {
             { 13388, "The Postmaster's Tunic", 4, 1, 5, 3 },
             { 13389, "The Postmaster's Trousers", 4, 1, 7, 3 },
             { 13390, "The Postmaster's Band", 4, 1, 1, 3 },
@@ -1599,39 +1600,39 @@ ns.DUNGEONS = {
             { 13392, "The Postmaster's Seal", 4, 0, 11, 4 },
             { 13393, "Malown's Slam", 2, 5, 17, 3 },
         } },
-        { key = "stratlive:e443", name = "Hearthsinger Forresten", loot = {
+        { key = "stratlive:e443", name = "Hearthsinger Forresten", npc = 10558, loot = {
             { 13378, "Songbird Blouse", 4, 2, 5, 3 },
             { 13379, "Piccolo of the Flaming Fire", 4, 0, 0, 4 },
             { 13383, "Woollies of the Prancing Minstrel", 4, 3, 7, 3 },
             { 13384, "Rainbow Girdle", 4, 4, 6, 3 },
             { 16682, "Magister's Boots", 4, 1, 8, 3 },
         } },
-        { key = "stratlive:e450", name = "The Unforgiven", loot = {
+        { key = "stratlive:e450", name = "The Unforgiven", npc = 10516, loot = {
             { 13404, "Mask of the Unforgiven", 4, 2, 1, 3 },
             { 13405, "Wailing Nightbane Pauldrons", 4, 4, 3, 3 },
             { 13408, "Soul Breaker", 2, 0, 21, 3 },
             { 13409, "Tearfall Bracers", 4, 1, 9, 3 },
             { 16717, "Wildheart Gloves", 4, 2, 10, 3 },
         } },
-        { key = "stratlive:e445", name = "Timmy the Cruel", loot = {
+        { key = "stratlive:e445", name = "Timmy the Cruel", npc = 10808, loot = {
             { 13400, "Vambraces of the Sadist", 4, 4, 9, 3 },
             { 13401, "The Cruel Hand of Timmy", 2, 4, 13, 3 },
             { 13402, "Timmy's Galoshes", 4, 3, 8, 3 },
             { 13403, "Grimgore Noose", 4, 1, 6, 3 },
             { 16724, "Lightforge Gauntlets", 4, 4, 10, 3 },
         } },
-        { key = "stratlive:n11032", name = "Malor the Zealous", loot = {
+        { key = "stratlive:n11032", name = "Malor the Zealous", npc = 11032, loot = {
             { 276397, "Hand of the Zealous", 2, 5, 17, 3 },
             { 276398, "Scarlet Malice", 2, 4, 13, 3 },
             { 276399, "Plate of the Scarlet Bastion", 4, 4, 5, 3 },
         } },
-        { key = "stratlive:n11120", name = "Crimson Hammersmith", loot = {
+        { key = "stratlive:n11120", name = "Crimson Hammersmith", npc = 11120, loot = {
             { 12827, "Plans: Serenity", 9, 4, 0, 2 },
             { 276403, "Scarlet Bonebreaker", 2, 5, 17, 3 },
             { 276404, "Masterwork Crimson Hammer", 2, 4, 21, 3 },
             { 276419, "Lightcrest Hammer", 2, 4, 13, 3 },
         } },
-        { key = "stratlive:e446", name = "Cannon Master Willey", loot = {
+        { key = "stratlive:e446", name = "Cannon Master Willey", npc = 10997, loot = {
             { 12839, "Plans: Heartseeker", 9, 4, 0, 3 },
             { 13380, "Willey's Portable Howitzer", 2, 3, 26, 3 },
             { 13381, "Master Cannoneer Boots", 4, 4, 8, 3 },
@@ -1644,7 +1645,7 @@ ns.DUNGEONS = {
             { 22406, "Redemption", 2, 10, 17, 3 },
             { 22407, "Helm of the New Moon", 4, 2, 1, 3 },
         } },
-        { key = "stratlive:e448", name = "Archivist Galford", loot = {
+        { key = "stratlive:e448", name = "Archivist Galford", npc = 10811, loot = {
             { 13385, "Tome of Knowledge", 4, 0, 23, 3 },
             { 13386, "Archivist Cape", 4, 1, 16, 3 },
             { 13387, "Foresight Girdle", 4, 3, 6, 3 },
@@ -1652,7 +1653,7 @@ ns.DUNGEONS = {
             { 18716, "Ash Covered Boots", 4, 2, 8, 3 },
             { 22897, "Tome of Conjure Food VII", 9, 0, 0, 3 },
         } },
-        { key = "stratlive:e449", name = "Balnazzar", loot = {
+        { key = "stratlive:e449", name = "Balnazzar", npc = 10813, loot = {
             { 12103, "Star of Mystaria", 4, 0, 2, 4 },
             { 13348, "Demonshear", 2, 8, 17, 3 },
             { 13353, "Book of the Dead", 4, 0, 23, 4 },
@@ -1667,21 +1668,21 @@ ns.DUNGEONS = {
             { 18718, "Grand Crusader's Helm", 4, 4, 1, 3 },
             { 18720, "Shroud of the Nathrezim", 4, 1, 3, 3 },
         } },
-        { key = "stratlive:n16102", name = "Sothos", loot = {
+        { key = "stratlive:n16102", name = "Sothos", npc = 16101, loot = {
             { 22301, "Ironweave Robe", 4, 1, 20, 3 },
             { 22327, "Amulet of the Redeemed", 4, 0, 2, 3 },
             { 22328, "Legplates of Vigilance", 4, 4, 7, 3 },
             { 22329, "Scepter of Interminable Focus", 4, 0, 23, 3 },
             { 22334, "Band of Mending", 4, 0, 11, 3 },
         } },
-        { key = "stratlive:n10393", name = "Skul", rare = true, loot = {
+        { key = "stratlive:n10393", name = "Skul", rare = true, npc = 10393, loot = {
             { 13394, "Skul's Cold Embrace", 4, 4, 5, 3 },
             { 13395, "Skul's Fingerbone Claws", 4, 2, 10, 3 },
             { 13396, "Skul's Ghastly Touch", 2, 19, 26, 3 },
         } },
     } },
     { key = "stratdead", name = "Stratholme: Service Entrance", low = 58, high = 60, art = 608216, bosses = {
-        { key = "stratdead:e452", name = "Nerub'enkan", loot = {
+        { key = "stratdead:e452", name = "Nerub'enkan", npc = 10437, loot = {
             { 13529, "Husk of Nerub'enkan", 4, 6, 14, 3 },
             { 13530, "Fangdrip Runners", 4, 1, 8, 3 },
             { 13531, "Crypt Stalker Leggings", 4, 2, 7, 3 },
@@ -1692,13 +1693,13 @@ ns.DUNGEONS = {
             { 18739, "Chitinous Plate Legguards", 4, 4, 7, 3 },
             { 18740, "Thuzadin Sash", 4, 1, 6, 3 },
         } },
-        { key = "stratdead:n11121", name = "Black Guard Swordsmith", loot = {
+        { key = "stratdead:n11121", name = "Black Guard Swordsmith", npc = 11121, loot = {
             { 12830, "Plans: Corruption", 9, 4, 0, 1 },
             { 276434, "Black Guard Skullcap", 4, 3, 1, 3 },
             { 276455, "Swordsmith Mitts", 4, 2, 10, 3 },
             { 276456, "Plague Defiled Buckler", 4, 6, 14, 3 },
         } },
-        { key = "stratdead:e451", name = "Baroness Anastari", loot = {
+        { key = "stratdead:e451", name = "Baroness Anastari", npc = 10436, loot = {
             { 13534, "Banshee Finger", 2, 19, 26, 3 },
             { 13535, "Coldtouch Phantom Wraps", 4, 1, 20, 3 },
             { 13537, "Chillhide Bracers", 4, 2, 9, 3 },
@@ -1710,7 +1711,7 @@ ns.DUNGEONS = {
             { 18730, "Shadowy Laced Handwraps", 4, 1, 10, 3 },
             { 273124, "Blueprint: Loom", 9, 2, 0, 2 },
         } },
-        { key = "stratdead:e453", name = "Maleki the Pallid", loot = {
+        { key = "stratdead:e453", name = "Maleki the Pallid", npc = 10438, loot = {
             { 12833, "Plans: Hammer of the Titans", 9, 4, 0, 3 },
             { 13524, "Skull of Burning Shadows", 4, 0, 23, 3 },
             { 13525, "Darkbind Fingers", 4, 1, 10, 3 },
@@ -1722,7 +1723,7 @@ ns.DUNGEONS = {
             { 18735, "Maleki's Footwraps", 4, 1, 8, 3 },
             { 18737, "Bone Slicing Hatchet", 2, 0, 13, 3 },
         } },
-        { key = "stratdead:e454", name = "Magistrate Barthilas", loot = {
+        { key = "stratdead:e454", name = "Magistrate Barthilas", npc = 10435, loot = {
             { 13376, "Royal Tribunal Cloak", 4, 1, 16, 3 },
             { 18722, "Death Grips", 4, 4, 10, 3 },
             { 18725, "Peacemaker", 2, 6, 17, 3 },
@@ -1730,7 +1731,7 @@ ns.DUNGEONS = {
             { 18727, "Crimson Felt Hat", 4, 1, 1, 3 },
             { 23198, "Idol of Brutality", 4, 8, 28, 3 },
         } },
-        { key = "stratdead:e455", name = "Ramstein the Gorger", loot = {
+        { key = "stratdead:e455", name = "Ramstein the Gorger", npc = 10439, loot = {
             { 13372, "Slavedriver's Cane", 2, 10, 17, 3 },
             { 13373, "Band of Flesh", 4, 0, 11, 4 },
             { 13374, "Soulstealer Mantle", 4, 1, 3, 3 },
@@ -1739,7 +1740,7 @@ ns.DUNGEONS = {
             { 16737, "Gauntlets of Valor", 4, 4, 10, 3 },
             { 18723, "Animated Chain Necklace", 4, 0, 2, 4 },
         } },
-        { key = "stratdead:e456", name = "Baron Rivendare", loot = {
+        { key = "stratdead:e456", name = "Baron Rivendare", npc = 10440, loot = {
             { 13335, "Rivendare's Deathcharger", 15, 5, 0, 3 },
             { 13340, "Cape of the Black Baron", 4, 1, 16, 3 },
             { 13344, "Dracorian Gauntlets", 4, 3, 10, 3 },
@@ -1764,14 +1765,14 @@ ns.DUNGEONS = {
             { 22411, "Helm of the Executioner", 4, 4, 1, 3 },
             { 22412, "Thuzadin Mantle", 4, 1, 3, 3 },
         } },
-        { key = "stratdead:n10809", name = "Stonespine", rare = true, loot = {
+        { key = "stratdead:n10809", name = "Stonespine", rare = true, npc = 10809, loot = {
             { 13397, "Stoneskin Gargoyle Cape", 4, 1, 16, 3 },
             { 13399, "Gargoyle Shredder Talons", 2, 13, 22, 3 },
             { 13954, "Verdant Footpads", 4, 2, 8, 3 },
         } },
     } },
     { key = "scholomance", name = "Scholomance", low = 58, high = 60, art = 608215, bosses = {
-        { key = "scholomance:n10506", name = "Kirtonos the Herald", loot = {
+        { key = "scholomance:n10506", name = "Kirtonos the Herald", npc = 10506, loot = {
             { 13955, "Stoneform Shoulders", 4, 4, 3, 3 },
             { 13956, "Clutch of Andros", 4, 1, 6, 3 },
             { 13957, "Gargoyle Slashers", 4, 2, 10, 3 },
@@ -1782,7 +1783,7 @@ ns.DUNGEONS = {
             { 14024, "Frightalon", 2, 15, 13, 3 },
             { 16734, "Boots of Valor", 4, 4, 8, 3 },
         } },
-        { key = "scholomance:n10503", name = "Jandice Barov", loot = {
+        { key = "scholomance:n10503", name = "Jandice Barov", npc = 10503, loot = {
             { 14541, "Barovian Family Sword", 2, 8, 17, 3 },
             { 14545, "Ghostloom Leggings", 4, 2, 7, 3 },
             { 14548, "Royal Cap Spaulders", 4, 3, 3, 3 },
@@ -1791,7 +1792,7 @@ ns.DUNGEONS = {
             { 18690, "Wraithplate Leggings", 4, 4, 7, 3 },
             { 22394, "Staff of Metanoia", 2, 10, 17, 3 },
         } },
-        { key = "scholomance:n11622", name = "Rattlegore", loot = {
+        { key = "scholomance:n11622", name = "Rattlegore", npc = 11622, loot = {
             { 14528, "Rattlecage Buckler", 4, 6, 14, 3 },
             { 14531, "Frightskull Shaft", 2, 5, 17, 3 },
             { 14537, "Corpselight Greaves", 4, 4, 8, 3 },
@@ -1800,26 +1801,26 @@ ns.DUNGEONS = {
             { 16711, "Shadowcraft Boots", 4, 2, 8, 3 },
             { 18686, "Bone Golem Shoulders", 4, 3, 3, 3 },
         } },
-        { key = "scholomance:n14516", name = "Death Knight Darkreaver", loot = {
+        { key = "scholomance:n14516", name = "Death Knight Darkreaver", npc = 14516, loot = {
             { 18758, "Specter's Blade", 2, 15, 13, 3 },
             { 18759, "Malicious Axe", 2, 1, 17, 3 },
             { 18760, "Necromantic Band", 4, 0, 11, 3 },
             { 18761, "Oblivion's Touch", 2, 19, 26, 3 },
         } },
-        { key = "scholomance:n10433", name = "Marduk Blackpool", loot = {
+        { key = "scholomance:n10433", name = "Marduk Blackpool", npc = 10433, loot = {
             { 14576, "Ebon Hilt of Marduk", 2, 7, 21, 3 },
             { 18692, "Death Knight Sabatons", 4, 4, 8, 3 },
             { 276069, "Gravetoll Gavel", 2, 5, 17, 3 },
             { 276071, "The Black Helm", 4, 4, 1, 3 },
         } },
-        { key = "scholomance:n10432", name = "Vectus", loot = {
+        { key = "scholomance:n10432", name = "Vectus", npc = 10432, loot = {
             { 14577, "Skullsmoke Pants", 4, 1, 7, 3 },
             { 18691, "Dark Advisor's Pendant", 4, 0, 2, 4 },
             { 273121, "Blueprint: Sewing Machine", 9, 1, 0, 2 },
             { 276072, "Soulwoven Drape", 4, 1, 16, 3 },
             { 276073, "Band of the Damned", 4, 0, 11, 3 },
         } },
-        { key = "scholomance:n10508", name = "Ras Frostwhisper", loot = {
+        { key = "scholomance:n10508", name = "Ras Frostwhisper", npc = 10508, loot = {
             { 13314, "Alanna's Embrace", 4, 1, 20, 4 },
             { 13521, "Recipe: Flask of Supreme Power", 9, 6, 0, 2 },
             { 13952, "Iceblade Hacker", 2, 0, 21, 3 },
@@ -1836,31 +1837,31 @@ ns.DUNGEONS = {
             { 18696, "Intricately Runed Shield", 4, 6, 14, 3 },
             { 273112, "Blueprint: Alchemy Laboratory", 9, 6, 0, 2 },
         } },
-        { key = "scholomance:n16118", name = "Kormok", loot = {
+        { key = "scholomance:n16118", name = "Kormok", npc = 16118, loot = {
             { 22303, "Ironweave Pants", 4, 1, 7, 3 },
             { 22326, "Amalgam's Band", 4, 0, 11, 3 },
             { 22331, "Band of the Steadfast Hero", 4, 0, 11, 3 },
             { 22332, "Blade of Necromancy", 2, 7, 21, 3 },
             { 22333, "Hammer of Divine Might", 2, 5, 17, 3 },
         } },
-        { key = "scholomance:n10505", name = "Instructor Malicia", loot = {
+        { key = "scholomance:n10505", name = "Instructor Malicia", npc = 10505, loot = {
             { 16710, "Shadowcraft Bracers", 4, 2, 9, 3 },
         } },
-        { key = "scholomance:n11261", name = "Doctor Theolen Krastinov", loot = {
+        { key = "scholomance:n11261", name = "Doctor Theolen Krastinov", npc = 11261, loot = {
             { 14617, "Sawbones Shirt", 4, 0, 4, 1 },
             { 16684, "Magister's Gloves", 4, 1, 10, 3 },
             { 273118, "Blueprint: Plague Doctor's Laboratory", 9, 7, 0, 2 },
         } },
-        { key = "scholomance:n10901", name = "Lorekeeper Polkelt", loot = {
+        { key = "scholomance:n10901", name = "Lorekeeper Polkelt", npc = 10901, loot = {
             { 16705, "Dreadmist Wraps", 4, 1, 10, 3 },
         } },
-        { key = "scholomance:n10507", name = "The Ravenian", loot = {
+        { key = "scholomance:n10507", name = "The Ravenian", npc = 10507, loot = {
             { 16716, "Wildheart Belt", 4, 2, 6, 3 },
         } },
-        { key = "scholomance:n10504", name = "Lord Alexei Barov", loot = {
+        { key = "scholomance:n10504", name = "Lord Alexei Barov", npc = 10504, loot = {
             { 16722, "Lightforge Bracers", 4, 4, 9, 3 },
         } },
-        { key = "scholomance:n1853", name = "Darkmaster Gandling", loot = {
+        { key = "scholomance:n1853", name = "Darkmaster Gandling", npc = 1853, loot = {
             { 13398, "Boots of the Shrieker", 4, 2, 8, 3 },
             { 13501, "Recipe: Major Mana Potion", 9, 6, 0, 2 },
             { 13937, "Headmaster's Charge", 2, 10, 17, 4 },
@@ -1912,7 +1913,7 @@ ns.DUNGEONS = {
         } },
     } },
     { key = "upperspire", name = "Upper Blackrock Spire", low = 59, high = 60, art = 608197, bosses = {
-        { key = "upperspire:n9816", name = "Pyroguard Emberseer", loot = {
+        { key = "upperspire:n9816", name = "Pyroguard Emberseer", npc = 9816, loot = {
             { 12905, "Wildfire Cape", 4, 1, 16, 3 },
             { 12926, "Flaming Band", 4, 0, 11, 4 },
             { 12927, "Truestrike Shoulders", 4, 2, 3, 3 },
@@ -1921,7 +1922,7 @@ ns.DUNGEONS = {
             { 23320, "Tablet of Flame Shock VI", 9, 0, 0, 3 },
             { 249520, "Formula: Molten Heart of the Mountain", 9, 8, 0, 3 },
         } },
-        { key = "upperspire:n10264", name = "Solakar Flamewreath", loot = {
+        { key = "upperspire:n10264", name = "Solakar Flamewreath", npc = 10264, loot = {
             { 12589, "Dustfeather Sash", 4, 1, 6, 3 },
             { 12603, "Nightbrace Tunic", 4, 2, 5, 3 },
             { 12606, "Crystallized Girdle", 4, 2, 6, 3 },
@@ -1929,7 +1930,7 @@ ns.DUNGEONS = {
             { 16695, "Devout Mantle", 4, 1, 3, 3 },
             { 18657, "Schematic: Hyper-Radiant Flame Reflector", 9, 3, 0, 2 },
         } },
-        { key = "upperspire:n10899", name = "Goraluk Anvilcrack", loot = {
+        { key = "upperspire:n10899", name = "Goraluk Anvilcrack", npc = 10899, loot = {
             { 12728, "Pattern: Invulnerable Mail", 9, 1, 0, 4 },
             { 12834, "Plans: Arcanite Champion", 9, 4, 0, 3 },
             { 12837, "Plans: Masterwork Stormhammer", 9, 4, 0, 3 },
@@ -1938,7 +1939,7 @@ ns.DUNGEONS = {
             { 18047, "Flame Walkers", 4, 3, 8, 3 },
             { 18048, "Mastersmith's Hammer", 2, 4, 21, 3 },
         } },
-        { key = "upperspire:n10339", name = "Gyth", loot = {
+        { key = "upperspire:n10339", name = "Gyth", npc = 10339, loot = {
             { 12952, "Gyth's Skull", 4, 4, 1, 3 },
             { 12953, "Dragoneye Coif", 4, 3, 1, 3 },
             { 12960, "Tribal War Feathers", 4, 2, 1, 3 },
@@ -1946,7 +1947,7 @@ ns.DUNGEONS = {
             { 16669, "Pauldrons of Elements", 4, 3, 3, 3 },
             { 22225, "Dragonskin Cowl", 4, 1, 1, 3 },
         } },
-        { key = "upperspire:n10429", name = "Warchief Rend Blackhand", loot = {
+        { key = "upperspire:n10429", name = "Warchief Rend Blackhand", npc = 10429, loot = {
             { 12583, "Blackhand Doomsaw", 2, 6, 17, 3 },
             { 12587, "Eye of Rend", 4, 2, 1, 3 },
             { 12590, "Felstriker", 2, 15, 13, 4 },
@@ -1960,7 +1961,7 @@ ns.DUNGEONS = {
             { 18104, "Feralsurge Girdle", 4, 3, 6, 3 },
             { 22247, "Faith Healer's Boots", 4, 1, 8, 3 },
         } },
-        { key = "upperspire:n10430", name = "The Beast", loot = {
+        { key = "upperspire:n10430", name = "The Beast", npc = 10430, loot = {
             { 12709, "Pip's Skinner", 2, 15, 21, 3 },
             { 12963, "Blademaster Leggings", 4, 2, 7, 3 },
             { 12964, "Tristam Legguards", 4, 3, 7, 3 },
@@ -1974,7 +1975,7 @@ ns.DUNGEONS = {
             { 24101, "Book of Ferocious Bite V", 9, 0, 0, 3 },
             { 273109, "Blueprint: Trapper's Workbench", 9, 0, 0, 2 },
         } },
-        { key = "upperspire:n16042", name = "Lord Valthalak", loot = {
+        { key = "upperspire:n16042", name = "Lord Valthalak", npc = 16042, loot = {
             { 22302, "Ironweave Cowl", 4, 1, 1, 3 },
             { 22335, "Lord Valthalak's Staff of Command", 2, 10, 17, 3 },
             { 22336, "Draconian Aegis of the Legion", 4, 6, 14, 3 },
@@ -1984,7 +1985,7 @@ ns.DUNGEONS = {
             { 22342, "Leggings of Torment", 4, 1, 7, 3 },
             { 22343, "Handguards of Savagery", 4, 3, 10, 3 },
         } },
-        { key = "upperspire:n10363", name = "General Drakkisath", loot = {
+        { key = "upperspire:n10363", name = "General Drakkisath", npc = 10363, loot = {
             { 12592, "Blackblade of Shahram", 2, 8, 17, 4 },
             { 12602, "Draconian Deflector", 4, 6, 14, 3 },
             { 13098, "Painweaver Band", 4, 0, 11, 4 },
@@ -2006,7 +2007,7 @@ ns.DUNGEONS = {
             { 22268, "Draconic Infused Emblem", 4, 0, 12, 3 },
             { 22269, "Shadow Prowler's Cloak", 4, 1, 16, 3 },
         } },
-        { key = "upperspire:n10509", name = "Jed Runewatcher", rare = true, loot = {
+        { key = "upperspire:n10509", name = "Jed Runewatcher", rare = true, npc = 10509, loot = {
             { 12604, "Starfire Tiara", 4, 1, 1, 3 },
             { 12605, "Serpentine Skuller", 2, 19, 26, 3 },
             { 12930, "Briarwood Reed", 4, 0, 12, 4 },

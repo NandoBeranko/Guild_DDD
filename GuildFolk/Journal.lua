@@ -28,6 +28,33 @@ local function setArt(texture, place, width, height)
     texture:SetTexCoord(0, right, bottom * (1 - part) / 2, bottom * (1 + part) / 2)
 end
 
+-- Miniatura do boss: o rosto do modelo 3D dele, por cima da arte do lugar. Se o jogo ainda não conhece o NPC,
+-- o modelo vem vazio na primeira vez: pede os dados ao servidor e tenta de novo algumas vezes.
+local TRIES = 8
+
+local function newModel(parent)
+    local model = CreateFrame("PlayerModel", nil, parent)
+    local function face() model:SetPortraitZoom(1) end
+    local function load(npc, try)
+        if model.npc ~= npc or not model:IsVisible() then return end
+        if C_TooltipInfo then ns.call(C_TooltipInfo.GetHyperlink, ("unit:Creature-0-0-0-0-%d-0000000000"):format(npc)) end
+        model:SetCreature(npc)
+        face()
+        if (ns.plain(model:GetModelFileID()) or 0) == 0 and try < TRIES then
+            C_Timer.After(0.5, function() load(npc, try + 1) end)
+        end
+    end
+    model:SetScript("OnModelLoaded", face)
+    model:SetScript("OnShow", function(self) if self.npc then load(self.npc, 1) end end)
+    function model:SetBoss(npc)
+        if self.npc == npc then return end
+        self.npc = npc
+        self:ClearModel()
+        if npc and self:IsShown() then load(npc, 1) else self:SetShown(npc ~= nil) end -- ao aparecer, OnShow carrega
+    end
+    return model
+end
+
 -- options:
 --   places     lugares, cada um com key, name, art e bosses
 --   state()    onde ficam guardados o lugar aberto (open) e o boss (boss)
@@ -238,6 +265,9 @@ function ns.newJournal(window, options)
         panel.art = back:CreateTexture(nil, "ARTWORK")
         panel.art:SetSize(196, 74)
         panel.art:SetPoint("TOPRIGHT", back, "TOPRIGHT", -12, -10)
+        panel.model = newModel(back)
+        panel.model:SetSize(196, 74)
+        panel.model:SetPoint("TOPRIGHT", back, "TOPRIGHT", -12, -10)
     end
 
     local function drawPanel(place)
@@ -250,6 +280,7 @@ function ns.newJournal(window, options)
         panel.back.text:SetText("< " .. (searched and searched ~= "" and L["Voltar para a busca"] or options.back))
         setArt(panel.art, place, 196, 74)
         panel.name:SetText(bossTitle(boss))
+        panel.model:SetBoss(boss.npc)
         options.draw(place, boss)
         list:SetItems(place.bosses, true)
     end

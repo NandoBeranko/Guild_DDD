@@ -17,7 +17,17 @@ local PARTS = {
 
 -- arte de cada raid no próprio jogo, como em DUNGEONS
 local ART = { hyjal = 7963778, barrow = 7963774, onyxia = 1396589 }
-for _, raid in ipairs(ns.RAIDS) do raid.art = ART[raid.key] end
+-- número de cada boss no jogo (AllTheThings), para mostrar o modelo dele; nas lutas de grupo, um dos bosses
+local NPC = {
+    bandalar = 249790, decay = 250076, gloomlurker = 250070, gharalis = 250075, kathris = 250077, battalion = 250081,
+    sylvestris = 257638, anara = 249787, minderel = 253861, stillwind = 250074, council = 250082, nythus = 250078,
+    wildking = 250079, chillhowl = 259867, tangleclaw = 259904, amethrax = 259907, khalith = 259902, well = 259866,
+    dellynar = 259911, ravus = 259905, sonya = 259912, umbrinoth = 259913, onyxia = 10184,
+}
+for _, raid in ipairs(ns.RAIDS) do
+    raid.art = ART[raid.key]
+    for _, boss in ipairs(raid.bosses) do boss.npc = NPC[boss.key] end
+end
 
 local guide, page, drops
 
