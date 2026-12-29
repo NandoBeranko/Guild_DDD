@@ -43,7 +43,7 @@ function W:CreateTexture(_,layer) local t=new("Texture",self) t.layer=layer retu
 function W:CreateFontString(_,layer,font) local t=new("FontString",self) t.font=font t.layer=layer return t end
 function W:IsVisible() local f=self while f do if not f.shown then return false end f=f.parent end return true end
 function W:SetCreature(id) assert(self.kind=="PlayerModel" and id>0) self.creature=id self.asked=(self.asked or 0)+1 end function W:ClearModel() self.creature=nil end
-function W:GetModelFileID() return self.creature and M.models~=false and 1 or nil end function W:SetPortraitZoom(z) self.zoom=z end function W:SetCamDistanceScale(s) self.distance=s end
+function W:GetModelFileID() return self.creature and M.models~=false and 1 or nil end function W:GetDisplayInfo() return (self.creature or 0)*10 end
 function W:SetColorTexture(r,g,b,a) self.color={r,g,b,a or 1} end
 function W:SetTexture(t) assert(t~=nil or true) self.tex=t end
 function W:SetText(t) self.text=t if self.scripts and self.scripts.OnTextChanged then self.scripts.OnTextChanged(self) end end
@@ -94,6 +94,7 @@ function M.client(guid, roster, opts)
   E.GameTooltip=new("Frame",E.UIParent)
   E.Minimap=new("Minimap",E.UIParent) E.Minimap:SetSize(198,198) E.Minimap:SetPoint("TOPRIGHT",E.UIParent,"TOPRIGHT",-20,-40) E.GetMinimapShape=function() return opts.shape end E.GetCursorPosition=function() return E.mouse[1],E.mouse[2] end
   E.GetLocale=function() return opts.locale or "ptBR" end E.GetTime=function() return M.clock end E.time=function() return 1798000000+M.clock end
+  E.SetPortraitTextureFromCreatureDisplayID=function(t,id) assert(id>0) t.portrait=id end
   E.C_Timer={After=function(s,fn) timers[#timers+1]={at=M.clock+s,fn=fn} end}
   E.tinsert=table.insert E.UISpecialFrames={} E.SlashCmdList={}
   E.IsInGuild=function() return not opts.noGuild end

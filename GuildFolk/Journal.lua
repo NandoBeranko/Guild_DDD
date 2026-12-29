@@ -28,37 +28,49 @@ local function setArt(texture, place, width, height)
     texture:SetTexCoord(0, right, bottom * (1 - part) / 2, bottom * (1 + part) / 2)
 end
 
--- Miniatura do boss: o modelo 3D dele, por cima da arte do lugar. Se o jogo ainda não conhece o NPC,
--- o modelo vem vazio na primeira vez: pede os dados ao servidor e tenta de novo algumas vezes.
+-- Miniatura do boss: o retrato parado que o jogo mesmo desenha, redondo, por cima da arte do lugar. O retrato pede
+-- o número da aparência, e o jogo só o informa por um modelo carregado: por isso o modelo invisível. Se o jogo ainda
+-- não conhece o NPC, o modelo vem vazio na primeira vez: pede os dados ao servidor e tenta de novo algumas vezes.
 local TRIES = 8
-local HEAD_DISTANCE = 2.5 -- maior = boss menor na foto
+local displays = {} -- npc -> número da aparência
 
-local function newModel(parent)
-    local model = CreateFrame("PlayerModel", nil, parent)
-    -- A câmera de retrato (1) mira a cabeça, mas de tão perto que a corta nesta faixa baixa; com a de corpo
-    -- inteiro (0), boss alto perde a cabeça e os pés. Então: mira na cabeça e afasta.
-    local function frameHead()
-        model:SetPortraitZoom(1)
-        model:SetCamDistanceScale(HEAD_DISTANCE)
+local function newPortrait(parent)
+    local portrait = CreateFrame("Frame", nil, parent)
+    portrait.face = portrait:CreateTexture(nil, "OVERLAY")
+    portrait.face:SetAllPoints()
+    local model = CreateFrame("PlayerModel", nil, portrait)
+    model:SetSize(1, 1)
+    model:SetPoint("CENTER", portrait, "CENTER", 0, 0)
+    model:SetAlpha(0)
+    portrait.model = model
+
+    local function draw(npc)
+        if not displays[npc] and (ns.plain(model:GetModelFileID()) or 0) ~= 0 then
+            local display = ns.plain(model:GetDisplayInfo()) or 0
+            if display ~= 0 then displays[npc] = display end
+        end
+        if not displays[npc] then return false end
+        SetPortraitTextureFromCreatureDisplayID(portrait.face, displays[npc])
+        portrait.face:Show()
+        return true
     end
     local function load(npc, try)
-        if model.npc ~= npc or not model:IsVisible() then return end
+        if portrait.npc ~= npc or not portrait:IsVisible() or draw(npc) then return end
         if C_TooltipInfo then ns.call(C_TooltipInfo.GetHyperlink, ("unit:Creature-0-0-0-0-%d-0000000000"):format(npc)) end
         model:SetCreature(npc)
-        frameHead()
-        if (ns.plain(model:GetModelFileID()) or 0) == 0 and try < TRIES then
+        if not draw(npc) and try < TRIES then
             C_Timer.After(0.5, function() load(npc, try + 1) end)
         end
     end
-    model:SetScript("OnModelLoaded", frameHead)
-    model:SetScript("OnShow", function(self) if self.npc then load(self.npc, 1) end end)
-    function model:SetBoss(npc)
+    portrait:SetScript("OnShow", function(self) if self.npc then load(self.npc, 1) end end)
+    function portrait:SetBoss(npc)
         if self.npc == npc then return end
         self.npc = npc
-        self:ClearModel()
+        self.face:Hide()
+        model:ClearModel() -- sem isto, o retrato do boss anterior poderia sair no lugar deste
         if npc and self:IsShown() then load(npc, 1) else self:SetShown(npc ~= nil) end -- ao aparecer, OnShow carrega
     end
-    return model
+    return portrait
 end
 
 -- options:
@@ -271,9 +283,9 @@ function ns.newJournal(window, options)
         panel.art = back:CreateTexture(nil, "ARTWORK")
         panel.art:SetSize(196, 74)
         panel.art:SetPoint("TOPRIGHT", back, "TOPRIGHT", -12, -10)
-        panel.model = newModel(back)
-        panel.model:SetSize(196, 74)
-        panel.model:SetPoint("TOPRIGHT", back, "TOPRIGHT", -12, -10)
+        panel.portrait = newPortrait(back)
+        panel.portrait:SetSize(70, 70)
+        panel.portrait:SetPoint("CENTER", panel.art, "CENTER", 0, 0)
     end
 
     local function drawPanel(place)
@@ -286,7 +298,7 @@ function ns.newJournal(window, options)
         panel.back.text:SetText("< " .. (searched and searched ~= "" and L["Voltar para a busca"] or options.back))
         setArt(panel.art, place, 196, 74)
         panel.name:SetText(bossTitle(boss))
-        panel.model:SetBoss(boss.npc)
+        panel.portrait:SetBoss(boss.npc)
         options.draw(place, boss)
         list:SetItems(place.bosses, true)
     end
