@@ -21,6 +21,8 @@ Abra com o atalho da guild ou com `/ddd`.
 
 Mude a versão em `Guild_DDD/Guild_DDD.toc` e em `Guild_DDD/Core.lua`, escreva a seção dela no `CHANGELOG.md` e envie para a `main`. A release sai sozinha, no GitHub e no CurseForge.
 
+O WowUp mostra o nome do arquivo como versão, então a release leva também o zip com só o número no nome e um `release.json` que aponta para ele.
+
 ## Testes
 
 `lua5.1 tests/test.lua "$PWD/Guild_DDD" "$PWD/tests" /tmp`
