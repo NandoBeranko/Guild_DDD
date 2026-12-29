@@ -85,8 +85,9 @@ for _, dungeon in ipairs(ns.DUNGEONS) do
     for _, boss in ipairs(dungeon.bosses) do addLoot(boss.key, boss.loot) end
 end
 
-local CARD_WIDTH, GAP = 358, 6
-local TEXT_LEFT, TEXT_WIDTH = 56, 294
+local CARD_WIDTH, GAP = 357, 8
+local ICON, PADDING = 38, 9
+local TEXT_WIDTH = CARD_WIDTH - ICON - 4 - 2 * PADDING
 
 local drops, list
 local details = {} -- item -> linhas do tooltip já lidas
@@ -200,38 +201,36 @@ local function clickItem(item)
     end
 end
 
--- O que o cartão não repete: nome (já é o título), preço, durabilidade e "vincula ao pegar", que vale para quase tudo.
-local function skipped(kind, text, item)
-    local types = Enum.TooltipDataLineType or {}
-    if kind and (kind == types.ItemName or kind == types.SellPrice or kind == types.Blank or kind == types.Separator) then return true end
-    if not text or not text:find("%S") then return true end
-    if text == nameOf(item) or text == ITEM_BIND_ON_PICKUP or text == RETRIEVING_ITEM_INFO then return true end
-    local durability = DURABILITY_TEMPLATE and DURABILITY_TEMPLATE:match("^[^%%]+")
-    return durability ~= nil and text:sub(1, #durability) == durability
+local function tinted(color)
+    if not color then return 1, 1, 1 end
+    return plain(color.r) or 1, plain(color.g) or 1, plain(color.b) or 1
 end
 
--- As linhas que o próprio jogo põe no tooltip, sem o que outros addons acrescentam: { texto, r, g, b }.
+local function money(price)
+    local text = C_CurrencyInfo and plain(call(C_CurrencyInfo.GetCoinTextureString, price))
+    return text and (plain(SELL_PRICE) or L["Preço de venda"]) .. ": " .. text
+end
+
+-- As linhas do tooltip do próprio jogo, na mesma ordem e com as mesmas cores, sem o que outros addons acrescentam:
+-- { left, right, cor da esquerda, cor da direita }. O nome fica de fora porque já é o título.
 local function linesOf(item)
     if details[item.id] then return details[item.id] end
+    local types = Enum.TooltipDataLineType or {}
     local data = C_TooltipInfo and call(C_TooltipInfo.GetItemByID, item.id)
-    local lines, stats = {}, nil
-    for _, line in ipairs(data and data.lines or {}) do
-        local text, right, tint = plain(line.leftText), plain(line.rightText), line.leftColor
-        if not skipped(plain(line.type), text, item) then
-            if right and right:find("%S") then text = text .. " · " .. right end
-            -- atributos simples (+12 Vigor) dividem a mesma linha, para o cartão ficar baixo
-            local stat = not right and text:find("^[+-]%d") ~= nil
-            if stat and stats then
-                stats[1] = stats[1] .. "   " .. text
-            else
-                local r, g, b = 1, 1, 1
-                if tint then r, g, b = plain(tint.r) or 1, plain(tint.g) or 1, plain(tint.b) or 1 end
-                lines[#lines + 1] = { text, r, g, b }
-                stats = stat and lines[#lines] or nil
-            end
+    local lines = {}
+    for index, line in ipairs(data and data.lines or {}) do
+        local kind, left, right = plain(line.type), plain(line.leftText), plain(line.rightText)
+        local price = kind and kind == types.SellPrice and plain(line.price)
+        if price then left, right = money(price), nil end
+        local title = index == 1 or kind and kind == types.ItemName
+        if not title and left ~= RETRIEVING_ITEM_INFO and (left and left:find("%S") or right and right:find("%S")) then
+            local new = { left = left or "", right = right and right:find("%S") and right or nil }
+            new.r, new.g, new.b = tinted(not price and line.leftColor)
+            new.r2, new.g2, new.b2 = tinted(line.rightColor)
+            lines[#lines + 1] = new
         end
     end
-    if #lines == 0 then return { { kindOf(item), 0.6, 0.6, 0.6 } } end
+    if #lines == 0 then return { { left = kindOf(item), r = 0.6, g = 0.6, b = 0.6 } } end
     local instance = plain(data.dataInstanceID)
     if instance then waiting[instance] = item.id end
     if plain(call(C_Item.GetItemNameByID, item.id)) then details[item.id] = lines end
@@ -246,77 +245,91 @@ function ns.dropsUpdated(instance)
     return true
 end
 
+-- Ícone e, ao lado, uma caixa como a do tooltip. As fontes são as do tooltip, então seguem o tamanho e o estilo
+-- que a pessoa usa no jogo.
 local function newCard()
     local card = CreateFrame("Button", nil, list.body)
-    card.bg = ui.box(card, 1, 1, 1, 0.045)
-    local glow = ui.fill(card, "HIGHLIGHT", 1, 1, 1, 0.05)
-    glow:SetAllPoints(card)
     card.icon = card:CreateTexture(nil, "ARTWORK")
-    card.icon:SetSize(36, 36)
-    card.icon:SetPoint("TOPLEFT", card, "TOPLEFT", 10, -10)
-    card.name = ui.label(card, "GameFontNormal", TEXT_WIDTH)
+    card.icon:SetSize(ICON, ICON)
+    card.icon:SetPoint("TOPLEFT", card, "TOPLEFT", 0, 0)
+    card.tip = CreateFrame("Frame", nil, card)
+    card.tip:SetPoint("TOPLEFT", card, "TOPLEFT", ICON + 4, 0)
+    card.tip:SetPoint("BOTTOMRIGHT", card, "BOTTOMRIGHT", 0, 0)
+    card.bg = ui.box(card.tip, 0.02, 0.02, 0.05, 1)
+    ui.outline(card.tip, 0.36, 0.36, 0.42, 1)
+    card.name = ui.label(card.tip, GameTooltipHeaderText and "GameTooltipHeaderText" or "GameFontNormal", TEXT_WIDTH)
     card.name:SetWordWrap(true)
-    card.name:SetPoint("TOPLEFT", card, "TOPLEFT", TEXT_LEFT, -9)
-    card.lines = {}
+    card.name:SetPoint("TOPLEFT", card.tip, "TOPLEFT", PADDING, -PADDING)
+    card.lines, card.rights = {}, {}
     card:SetScript("OnEnter", function(self) showItem(self, self.item) end)
     card:SetScript("OnLeave", ui.hideTooltip)
     card:SetScript("OnClick", function(self) clickItem(self.item) end)
     return card
 end
 
+local function lineText(card, texts, index, justify)
+    local text = texts[index]
+    if not text then
+        text = ui.label(card.tip, GameTooltipText and "GameTooltipText" or "GameFontHighlight", nil, justify)
+        texts[index] = text
+    end
+    text:ClearAllPoints()
+    text:Show()
+    return text
+end
+
 -- Preenche o cartão e devolve a altura que ele precisa.
 local function fillCard(card, item)
     card.item = item
     card.icon:SetTexture(iconOf(item))
-    if item.id == focus then card.bg:SetColorTexture(1, 0.82, 0, 0.16) else card.bg:SetColorTexture(1, 1, 1, 0.045) end
+    if item.id == focus then card.bg:SetColorTexture(0.20, 0.16, 0.02, 1) else card.bg:SetColorTexture(0.02, 0.02, 0.05, 1) end
     card.name:SetText(nameOf(item))
     card.name:SetTextColor(color(item.quality))
-    local y = 9 + math.ceil(card.name:GetStringHeight()) + 4
-    local lines = linesOf(item)
-    for index = 1, math.max(#lines, #card.lines) do
-        local line, text = lines[index], card.lines[index]
-        if line and not text then
-            text = ui.label(card, "GameFontHighlightSmall", TEXT_WIDTH)
-            text:SetWordWrap(true)
-            card.lines[index] = text
+    for _, text in pairs(card.lines) do text:Hide() end
+    for _, text in pairs(card.rights) do text:Hide() end
+    local y = PADDING + math.ceil(card.name:GetStringHeight()) + 2
+    for index, line in ipairs(linesOf(item)) do
+        local width = TEXT_WIDTH
+        if line.right then
+            local right = lineText(card, card.rights, index, "RIGHT")
+            right:SetText(line.right)
+            right:SetTextColor(line.r2, line.g2, line.b2)
+            right:SetPoint("TOPRIGHT", card.tip, "TOPRIGHT", -PADDING, -y)
+            width = math.max(60, TEXT_WIDTH - math.ceil(right:GetStringWidth()) - 8)
         end
-        text:SetShown(line ~= nil)
-        if line then
-            text:SetText(line[1])
-            text:SetTextColor(line[2], line[3], line[4])
-            text:ClearAllPoints()
-            text:SetPoint("TOPLEFT", card, "TOPLEFT", TEXT_LEFT, -y)
-            y = y + math.ceil(text:GetStringHeight()) + 2
-        end
+        local left = lineText(card, card.lines, index)
+        left:SetWordWrap(true)
+        left:SetWidth(width)
+        left:SetText(line.left)
+        left:SetTextColor(line.r, line.g, line.b)
+        left:SetPoint("TOPLEFT", card.tip, "TOPLEFT", PADDING, -y)
+        y = y + math.ceil(left:GetStringHeight()) + 2
     end
-    return math.max(56, y + 7)
+    return math.max(ICON, y + PADDING - 2)
 end
 
--- Dois cartões por linha, com a mesma altura.
+-- Duas colunas. Cada caixa tem a altura do próprio texto e entra na coluna que estiver mais curta.
 local function drawCards(items)
     list.items = items
-    local y, target = 0, nil
-    for first = 1, math.max(#items, #list.cards), 2 do
-        local height = 0
-        for index = first, first + 1 do
-            local item, card = items[index], list.cards[index]
-            if item and not card then
-                card = newCard()
-                list.cards[index] = card
-            end
-            if card then card:SetShown(item ~= nil) end
-            if item then height = math.max(height, fillCard(card, item)) end
+    local bottom, target = { 0, 0 }, nil
+    for index = 1, math.max(#items, #list.cards) do
+        local item, card = items[index], list.cards[index]
+        if not card then
+            card = newCard()
+            list.cards[index] = card
         end
-        for index = first, math.min(first + 1, #items) do
-            local card = list.cards[index]
+        card:SetShown(item ~= nil)
+        if item then
+            local column = bottom[2] < bottom[1] and 2 or 1
+            local y, height = bottom[column], fillCard(card, item)
             card:SetSize(CARD_WIDTH, height)
             card:ClearAllPoints()
-            card:SetPoint("TOPLEFT", list.body, "TOPLEFT", (index - first) * (CARD_WIDTH + GAP), -y)
-            if items[index].id == focus then target = y end
+            card:SetPoint("TOPLEFT", list.body, "TOPLEFT", (column - 1) * (CARD_WIDTH + GAP), -y)
+            bottom[column] = y + height + GAP
+            if item.id == focus then target = y end
         end
-        if height > 0 then y = y + height + GAP end
     end
-    list:SetContentHeight(y - GAP)
+    list:SetContentHeight(math.max(bottom[1], bottom[2]) - GAP)
     if target and not list.found then
         list.found = true
         list.bar:SetValue(math.min(target, list.last))

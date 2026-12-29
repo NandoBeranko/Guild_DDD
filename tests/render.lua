@@ -14,8 +14,7 @@ return function(M,E,path,smf,extra)
    elseif f.tex then local n=tostring(f.tex):gsub("%D","") o[#o+1]=("<div data-tex='%s' style='%sbackground:hsl(%d,45%%,42%%);border:1px solid #000;box-sizing:border-box'></div>"):format(esc(f.tex),st,(tonumber(n) or 0)*47%360) end
   elseif f.kind=="FontString" and f.text and f.text~="" then local ft=fonts[f.font] or error(f.font) local x,y,w,h=M.rect(f)
    local c=f.tcolor and ("rgb(%d,%d,%d)"):format(f.tcolor[1]*255,f.tcolor[2]*255,f.tcolor[3]*255) or ft[2]
-   local tr="" if not f.w then local p=f.points[1][1] if p=="CENTER" then tr="transform:translateX(-50%);" x=x+0 end end
-   if not f.wrap or f.points[1][1]=="CENTER" then else tr="" end
+   local tr="" if not f.w then local p=f.points[1][1] if p=="CENTER" then tr="transform:translateX(-50%);" elseif p=="TOPRIGHT" then tr="transform:translateX(-100%);" end end
    o[#o+1]=("<div style='position:absolute;left:%.1fpx;top:%.1fpx;%s%scolor:%s;font-size:%dpx;line-height:14px;text-align:%s;%s'>%s</div>"):format(x-wx+10,y-wy+10,f.w and ("width:"..f.w.."px;") or "",tr,c,ft[1]+1,f.justify or "left",f.wrap and "" or "white-space:nowrap;overflow:hidden;text-overflow:ellipsis;",(esc(f.text):gsub("|c%x%x(%x%x%x%x%x%x)","<span style='color:#%1'>"):gsub("|r","</span>")))
   end
   if f.kind=="EditBox" and f.text and f.text~="" then local x,y,w,h=M.rect(f) o[#o+1]=("<div style='position:absolute;z-index:1;left:%.1fpx;top:%.1fpx;color:#fff;font-size:11px;line-height:%.1fpx'>%s</div>"):format(x-wx+18,y-wy+10,h,esc(f.text)) end

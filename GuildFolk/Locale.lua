@@ -169,6 +169,7 @@ ns.L = setmetatable(portuguese and {} or {
     ["Os filtros se somam.   Shift+clique num item: linkar no chat.   Ctrl+clique: provar."] = "Filters add up.   Shift+click an item: link it in chat.   Ctrl+click: try it on.",
     ["Nada desse boss passa nesses filtros."] = "Nothing from this boss matches these filters.",
     ["Tudo"] = "All",
+    ["Preço de venda"] = "Sell Price",
     ["Masmorras"] = "Dungeons",
     ["Masmorra, boss ou item"] = "Dungeon, boss or item",
     ["Clique numa masmorra para ver os bosses e o loot."] = "Click a dungeon to see its bosses and loot.",
