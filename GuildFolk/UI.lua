@@ -2320,7 +2320,10 @@ SlashCmdList.GUILDFOLK = function(message)
         if #mine > 0 then ns.print((L["suas receitas: %s."]):format(table.concat(mine, ", "))) end
     elseif message == "lista" or message == "list" then
         ns.toggleShop()
+    elseif message == "minimapa" or message == "minimap" then
+        ns.toggleMinimapButton()
     elseif message == "reset" then
+        ns.resetMinimapButton()
         ns.db.options.position, ns.db.options.shopPosition, ns.db.options.shopAtAuction = nil, nil, nil
         movedFrom = nil
         if window then
@@ -2330,6 +2333,6 @@ SlashCmdList.GUILDFOLK = function(message)
     elseif message == "" then
         ns.toggle()
     else
-        ns.print(L["/gfolk abre a janela. Também tem: /gfolk lista, /gfolk atalho, /gfolk status, /gfolk reset."])
+        ns.print(L["/gfolk abre a janela. Também tem: /gfolk lista, /gfolk atalho, /gfolk minimapa, /gfolk status, /gfolk reset."])
     end
 end

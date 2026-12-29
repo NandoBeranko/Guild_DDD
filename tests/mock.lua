@@ -58,6 +58,8 @@ function W:SetEnabled(v) self.disabled=not v end
 function W:GetScale() return self.scale or 1 end
 function W:GetLeft() return (rect(self)) end function W:GetRight() local x,_,w=rect(self) return x+w end
 function W:GetTop() assert(self.kind~="Button" or #self.points>0,"sem posição") local _,y=rect(self) local root=self while root.parent do root=root.parent end return root.h-y end
+function W:GetCenter() local x,y,w,h=rect(self) local root=self while root.parent do root=root.parent end return x+w/2,root.h-y-h/2 end
+function W:SetHighlightTexture(t) self.highlight=t end
 function W:GetFrameLevel() return self._lv end
 function W:NumLines() return 1 end
 function W:AddLine(t) assert(type(t)=="string") self.tip=(self.tip or "").."\n"..t end
@@ -90,6 +92,7 @@ function M.client(guid, roster, opts)
   E.GetPhysicalScreenSize=function() return 1920,M.screen or 768 end E.UIParent=new("Frame") E.UIParent.root=true E.UIParent.w,E.UIParent.h=1920,1080
   E.CreateFrame=function(k,n,p,t) local f=new(k,p) frames[#frames+1]=f if t then assert(t=="SecureActionButtonTemplate") f.secure=true assert((p==E.UIParent or p.parent==E.UIParent) and p~=E.GuildFolkWindow,"botão protegido dentro da janela") f.scripts.OnClick=function(b,btn,down) down=down or false if b.scripts.PreClick then b.scripts.PreClick(b,btn,down) end local a=b.attr if a and a.useOnKeyDown==down then if a.type=="macro" then E.macro=a.macrotext E.guildInvite=a.macrotext:match("^/ginvite (.+)$") or E.guildInvite if E.live and a.macrotext:find"GuildMicroButton" then E.GuildMicroButton:Click("RightButton") end elseif a.type=="click" then a.clickbutton:Click("LeftButton") end end b.scripts.PostClick(b,btn,down) end end if n then E[n]=f end return f end
   E.GameTooltip=new("Frame",E.UIParent)
+  E.Minimap=new("Minimap",E.UIParent) E.Minimap:SetSize(198,198) E.Minimap:SetPoint("TOPRIGHT",E.UIParent,"TOPRIGHT",-20,-40) E.GetMinimapShape=function() return opts.shape end E.GetCursorPosition=function() return E.mouse[1],E.mouse[2] end
   E.GetLocale=function() return opts.locale or "ptBR" end E.GetTime=function() return M.clock end E.time=function() return 1798000000+M.clock end
   E.C_Timer={After=function(s,fn) timers[#timers+1]={at=M.clock+s,fn=fn} end}
   E.tinsert=table.insert E.UISpecialFrames={} E.SlashCmdList={}
@@ -168,7 +171,7 @@ function M.client(guid, roster, opts)
   E.lessons={} E.IsTradeskillTrainer=function() return true end E.GetNumTrainerServices=function() return #E.lessons end E.GetTrainerServiceInfo=function(i) return E.lessons[i][1],"available" end E.GetTrainerServiceCost=function(i) return E.lessons[i][2] end
   E.guid=guid E.frames=frames E.timers=timers
   local ns={} E.ns=ns
-  for _,f in ipairs{"Locale.lua","Catalog.lua","Sources.lua","Core.lua","Where.lua","Sync.lua","UI.lua","Chat.lua","Shop.lua","Rank.lua","Bosses.lua","Loot.lua","Dungeons.lua","Drops.lua","Guide.lua","Journal.lua"} do local c=assert(loadfile(arg.dir.."/"..f)) setfenv(c,E) c("GuildFolk",ns) end
+  for _,f in ipairs{"Locale.lua","Catalog.lua","Sources.lua","Core.lua","Where.lua","Sync.lua","UI.lua","Minimap.lua","Chat.lua","Shop.lua","Rank.lua","Bosses.lua","Loot.lua","Dungeons.lua","Drops.lua","Guide.lua","Journal.lua"} do local c=assert(loadfile(arg.dir.."/"..f)) setfenv(c,E) c("GuildFolk",ns) end
   function E.fire(ev,...) for _,f in ipairs(frames) do if f.events and f.events[ev] then f.scripts.OnEvent(f,ev,...) end end end
   function E.open(t) open=t E.fire("TRADE_SKILL_SHOW") end
   for k,v in pairs(opts.saved or {}) do E[k]=v end

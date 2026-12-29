@@ -18,7 +18,7 @@ Os textos seguem o idioma do jogo: português ou inglês.
 
 No WowUp: **Obtenha Addons > Instalar pela URL**, com o endereço deste repositório. Ou baixe o zip em [Releases](https://github.com/NandoBeranko/GuildFolk/releases/latest) e extraia em `_forever_\Interface\AddOns`.
 
-Abra com o atalho da guild ou com `/gfolk`. O antigo `/ddd` também funciona.
+Abra com o atalho da guild, com o botão no minimapa ou com `/gfolk`. O botão pode ser arrastado em volta do mapa; para esconder, clique direito nele, e `/gfolk minimapa` traz de volta. O antigo `/ddd` também funciona.
 
 ## Nome antigo
 

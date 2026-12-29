@@ -732,6 +732,7 @@ function handlers.ADDON_LOADED(name)
     ns.db.prices = ns.db.prices or {}
     ns.char.profs = ns.char.profs or {}
     pruneOld()
+    ns.setupMinimapButton() -- já aqui, para as barras de botões acharem o nosso quando montarem a delas
 end
 
 function handlers.PLAYER_LOGIN()

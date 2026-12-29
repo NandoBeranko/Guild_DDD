@@ -339,4 +339,15 @@ do local old,char={options={shortcut=false,onlineOnly=true},prices={[3492]=77}},
  local E=M.client(G(1),roster,{saved={Guild_DDDDB=old,Guild_DDDChar=char}}) ok(E.GuildFolkDB==old and E.GuildFolkChar==char and E.ns.db.prices[3492]==77 and E.ns.db.options.shortcut==false,"traz os dados antigos") ok(E.Guild_DDDDB==old,"não apaga antes de salvar")
  local new={options={shortcut=true},prices={[3492]=88}} E=M.client(G(1),roster,{saved={Guild_DDDDB=old,GuildFolkDB=new,Guild_DDDChar=char}}) ok(E.GuildFolkDB==new and E.ns.db.prices[3492]==88 and E.Guild_DDDDB==nil,"os novos valem mais") ok(E.GuildFolkChar==char,"outro personagem ainda traz o dele")
  E=M.client(G(1),roster,{}) ok(E.ns.db.options.shortcut==true,"instalação nova") end
+-- botão do minimapa: abre, arrasta em volta do mapa, esconde e volta
+do local function at(b) local x,y=b:GetCenter() local cx,cy=b.parent:GetCenter() return x-cx,y-cy end local function near(a,b) return math.abs(a-b)<.01 end
+ local E=M.client(G(1),roster,{}) local b=E.GuildFolkMinimapButton ok(b and b.parent==E.Minimap and b:IsShown() and b.icon.tex:find"Minimap%.tga$" and b:GetWidth()>=20,"botão no minimapa")
+ b:Click() ok(E.ns.window:IsShown(),"clique abre") b:Click() ok(not E.ns.window:IsShown(),"clique de novo fecha")
+ local cx,cy=E.Minimap:GetCenter() E.mouse={cx,cy+500} b.scripts.OnDragStart(b) b.scripts.OnUpdate(b) b.scripts.OnDragStop(b) local x,y=at(b) ok(near(x,0) and near(y,104) and not b.scripts.OnUpdate and near(E.ns.db.options.minimap.angle,90),"arrasta para cima")
+ E.mouse={cx-300,cy-300} b.scripts.OnDragStart(b) b.scripts.OnUpdate(b) b.scripts.OnDragStop(b) x,y=at(b) ok(near(x,y) and near(x*x+y*y,104*104) and x<0,"fica no círculo")
+ b.scripts.OnEnter(b) b:Click("RightButton") ok(E.menu["Lista de compras"] and not E.ns.window:IsShown(),"menu") E.menu["Esconder este botão"].click() ok(not b:IsShown() and E.ns.db.options.minimap.hidden and E.out[#E.out]:find"/gfolk minimapa","esconde e diz como voltar")
+ local F=M.client(G(1),roster,{saved={GuildFolkDB=E.GuildFolkDB}}) ok(not F.GuildFolkMinimapButton,"continua escondido depois do reload") F.SlashCmdList.GUILDFOLK("minimapa") b=F.GuildFolkMinimapButton x,y=at(b) ok(b:IsShown() and near(x,y) and x<0 and not F.ns.db.options.minimap.hidden,"volta no mesmo lugar") F.SlashCmdList.GUILDFOLK("minimap") ok(not b:IsShown(),"o comando também esconde")
+ F.SlashCmdList.GUILDFOLK("minimap") F.SlashCmdList.GUILDFOLK("reset") ok(not F.ns.db.options.minimap.angle,"reset")
+ local bar=F.CreateFrame("Frame",nil,F.UIParent) b:SetParent(bar) b.points={} F.ns.resetMinimapButton() ok(#b.points==0,"na barra de outro addon não mexe na posição")
+ E=M.client(G(1),roster,{shape="SQUARE",locale="enUS",saved={GuildFolkDB={options={minimap={angle=45}}}}}) x,y=at(E.GuildFolkMinimapButton) ok(near(x,104) and near(y,104),"mapa quadrado: no canto") E.GuildFolkMinimapButton:Click("RightButton") ok(E.menu["Hide this button"] and E.menu["Shopping list"],"em inglês") end
 print(n.." verificações ok")

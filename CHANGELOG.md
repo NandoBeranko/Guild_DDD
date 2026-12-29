@@ -8,6 +8,7 @@
 - Search either tab by raid or dungeon, boss or item name. Clicking an item opens the boss that drops it, with the item marked.
 - Loot now shows the game tooltip of each item next to its icon, in raids and dungeons, without having to hover it.
 - The armor and weapon filters are the same in both tabs, with more room for their text.
+- New minimap button with the GuildFolk logo: click to open the window, drag to move it around the map, right-click for options, including hiding it. /gfolk minimap hides it or brings it back.
 - Loot data from AllTheThings (MIT).
 
 ## 0.16.0

@@ -18,6 +18,7 @@ Core.lua
 Where.lua
 Sync.lua
 UI.lua
+Minimap.lua
 Chat.lua
 Shop.lua
 Rank.lua
