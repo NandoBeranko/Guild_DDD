@@ -64,7 +64,7 @@ local function buildList()
             options.boss = options.boss ~= item.boss.key and item.boss.key or false
             page.copy:Hide()
             page:SetVerticalScroll(0)
-            drops.list.offset = 0
+            drops.list:SetVerticalScroll(0)
             draw()
         end)
     end, function(row, item)
@@ -127,32 +127,9 @@ local function buildPage()
     drops = ns.buildDrops(back, function() draw() end)
     guide.drops = drops
 
-    page = CreateFrame("ScrollFrame", nil, back)
+    page = ui.scrollArea(back, WIDTH + 14, PAGE_HEIGHT)
     page:SetPoint("TOPLEFT", back, "TOPLEFT", 16, -94)
-    page:SetSize(WIDTH + 14, PAGE_HEIGHT)
-    page.body = CreateFrame("Frame", nil, page)
-    page.body:SetSize(WIDTH + 14, 1)
-    page:SetScrollChild(page.body)
-    page.last = 0
-
-    local bar = CreateFrame("Slider", nil, back)
-    bar:SetOrientation("VERTICAL")
-    bar:SetPoint("TOPRIGHT", back, "TOPRIGHT", -8, -94)
-    bar:SetSize(8, PAGE_HEIGHT)
-    ui.box(bar, 0, 0, 0, 0.35)
-    local thumb = bar:CreateTexture(nil, "ARTWORK")
-    thumb:SetColorTexture(0.45, 0.45, 0.52, 1)
-    thumb:SetSize(8, 44)
-    bar:SetThumbTexture(thumb)
-    bar:SetMinMaxValues(0, 0)
-    bar:SetValueStep(1)
-    bar:SetValue(0)
-    bar:SetScript("OnValueChanged", function(_, value) page:SetVerticalScroll(value) end)
-    page.bar = bar
-    page:EnableMouseWheel(true)
-    page:SetScript("OnMouseWheel", function(_, delta)
-        bar:SetValue(math.max(0, math.min(page.last, page:GetVerticalScroll() - delta * 40)))
-    end)
+    page.bar:SetPoint("TOPRIGHT", back, "TOPRIGHT", -8, -94)
 
     -- a caixa de copiar ocupa o lugar do botão enquanto está aberta
     page.copy = ui.copyBox(back, 340)
@@ -220,13 +197,7 @@ local function drawPage(boss)
             end
         end
     end
-    page.body:SetHeight(math.max(1, y))
-    page.last = math.max(0, math.ceil(y - PAGE_HEIGHT))
-    local position = math.min(page:GetVerticalScroll(), page.last)
-    page.bar:SetMinMaxValues(0, page.last)
-    page.bar:SetShown(page.last > 0)
-    page.bar:SetValue(position)
-    page:SetVerticalScroll(position)
+    page:SetContentHeight(y)
 end
 
 function draw()
@@ -257,7 +228,7 @@ function draw()
     guide.video:SetShown(boss ~= nil and not loot and not page.copy:IsShown())
     if boss and loot then
         guide.name:SetText(boss.name)
-        guide.info:SetText((L["%s · %d jogadores · %d itens"]):format(boss.raid.name, boss.raid.size, ns.drawDrops(boss, true)))
+        guide.info:SetText((L["%s · %d jogadores · %d itens"]):format(boss.raid.name, boss.raid.size, ns.drawDrops(boss)))
     elseif boss then
         drawPage(boss)
     end

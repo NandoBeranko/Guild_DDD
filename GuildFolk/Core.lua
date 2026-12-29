@@ -792,6 +792,9 @@ end
 function handlers.ITEM_DATA_LOAD_RESULT()
     if (ns.window and ns.window:IsShown()) or (ns.shop and ns.shop:IsShown()) then ns.debounce("items", 0.5, ns.changed) end
 end
+function handlers.TOOLTIP_DATA_UPDATE(instance)
+    if ns.dropsUpdated(plain(instance)) then ns.debounce("items", 0.5, ns.changed) end
+end
 function handlers.CHAT_MSG_SYSTEM(text, ...)
     ns.onSystemMessage(text, ...)
     text = plain(text)

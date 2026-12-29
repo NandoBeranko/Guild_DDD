@@ -5,6 +5,9 @@ return function(M,E,path,smf,extra)
  local win=E.ns.window local wx,wy=M.rect(win)
  local function walk(f)
   if not f.shown then return end
+  -- a área de rolagem corta o que passa dela
+  local clip=f.kind=="ScrollFrame" if clip then local x,y,w,h=M.rect(f) o[#o+1]=("<div style='position:absolute;overflow:hidden;left:%.1fpx;top:%.1fpx;width:%.1fpx;height:%.1fpx'><div style='position:absolute;left:%.1fpx;top:%.1fpx'>"):format(x-wx+10,y-wy+10,w,h,wx-x-10,wy-y-10) end
+  local dim=f.kind=="Button" and f.alpha and f.alpha<1 if dim then o[#o+1]=("<div style='opacity:%s'>"):format(f.alpha) end
   if f.kind=="Texture" and f.layer~="HIGHLIGHT" then local x,y,w,h=M.rect(f)
    local st=("position:absolute;left:%.1fpx;top:%.1fpx;width:%.1fpx;height:%.1fpx;opacity:%s;"):format(x-wx+10,y-wy+10,w,h,f.alpha or 1)
    if f.color then local c=f.color o[#o+1]=("<div style='%sbackground:rgba(%d,%d,%d,%s)'></div>"):format(st,c[1]*255,c[2]*255,c[3]*255,c[4])
@@ -17,6 +20,6 @@ return function(M,E,path,smf,extra)
   end
   if f.kind=="EditBox" and f.text and f.text~="" then local x,y,w,h=M.rect(f) o[#o+1]=("<div style='position:absolute;z-index:1;left:%.1fpx;top:%.1fpx;color:#fff;font-size:11px;line-height:%.1fpx'>%s</div>"):format(x-wx+18,y-wy+10,h,esc(f.text)) end
   local order={} for i,k in ipairs(f.kids) do order[i]={k,(k.kind=="Texture" and ({BACKGROUND=0,BORDER=1,ARTWORK=2})[k.layer] or k.kind=="FontString" and 3 or 4)*1000+i} end
-  table.sort(order,function(a,b) return a[2]<b[2] end) for _,k in ipairs(order) do walk(k[1]) end
+  table.sort(order,function(a,b) return a[2]<b[2] end) for _,k in ipairs(order) do walk(k[1]) end if dim then o[#o+1]="</div>" end if clip then o[#o+1]="</div></div>" end
   if f==smf then local x,y,w=M.rect(f) local t={} for _,l in ipairs(f.lines) do t[#t+1]=esc(l):gsub("|c%x%x(%x%x%x%x%x%x)","<span style='color:#%1'>"):gsub("|r","</span>"):gsub("|H.-|h",""):gsub("|h","") end o[#o+1]=("<div style='position:absolute;left:%dpx;top:%dpx;width:%dpx;color:#40ff40;font-size:14px;line-height:18px'>%s</div>"):format(x-wx+10,y-wy+10,w,table.concat(t,"<br>")) end
  end walk(win) if extra then walk(extra) end local h=io.open(path,"w") h:write(table.concat(o)) h:close() end

@@ -256,7 +256,18 @@ F"plate":Click() ok(#d.list.items==3 and o.guide.loot.plate and d.clear.bg.color
 list.rows[3]:Click() ok(g.name.text=="Ancient of Decay" and #d.list.items>0 and F"plate".bg.color[1]==0.36,"o filtro vale para o próximo boss") F"plate":Click() F"twohand":Click() ok(#d.list.items==20 and not next(o.guide.loot),"clicar de novo tira")
 F"gun":Click() ok(#d.list.items==0 and d.empty:IsShown() and list.rows[3].alpha==0.45,"ninguém dropa arma de fogo") d.clear:Click() ok(#d.list.items==20 and not d.empty:IsShown() and list.rows[3].alpha==1,"tudo limpa")
 local total={} for _,rows in pairs(A.ns.bossLoot) do end for _,key in ipairs{"cloth","leather","mail","plate","accessory","onehand","twohand","staff","offhand","bow","crossbow","wand","thrown","relic","other"} do F(key):Click() local n=0 for boss in pairs(A.ns.bossLoot) do n=n+A.ns.lootCount(boss) end total[#total+1]=key..n ok(n>0,"filtro vazio: "..key) F(key):Click() end print(table.concat(total," "))
-local row=d.list.rows[1] row.scripts.OnEnter(row) row.scripts.OnLeave(row) row:Click()
+local row=d.list.cards[1] row.scripts.OnEnter(row) row.scripts.OnLeave(row) row:Click()
+-- cartões com os dados do tooltip
+local tips={} A.Enum.TooltipDataLineType={Blank=1,SellPrice=11,Separator=23,ItemName=22} A.ITEM_BIND_ON_PICKUP="Vincula ao pegar" A.DURABILITY_TEMPLATE="Durabilidade %d / %d" A.RETRIEVING_ITEM_INFO="Buscando"
+A.C_TooltipInfo={GetItemByID=function(id) A.reads=(A.reads or 0)+1 return tips[id] or {dataInstanceID=id,lines={{type=22,leftText="Buscando"}}} end}
+local first=d.list.items[1] local green={r=0,g=1,b=0}
+tips[first.id]={dataInstanceID=900,lines={{type=22,leftText="Item"},{type=20,leftText="Vincula ao pegar"},{type=21,leftText="Pernas",rightText="Tecido"},{leftText="80 de Armadura"},{leftText="+10 Vigor"},{leftText="+12 Intelecto"},{leftText="Durabilidade 75 / 75"},{type=45,leftText="Equipado: Restaura 12 de mana a cada 5 s.",leftColor=green},{type=1,leftText=" "},{type=11,leftText="Preço"}}}
+A.ns.drawGuide() local c=d.list.cards[1] ok(c.lines[1].text=="Pernas · Tecido" and c.lines[2].text=="80 de Armadura" and c.lines[3].text=="+10 Vigor   +12 Intelecto" and c.lines[4].tcolor[2]==1 and c.lines[4].tcolor[1]==0 and not c.lines[5],"linhas do tooltip, sem nome, vínculo, durabilidade e preço")
+ok(d.list.cards[2].lines[1].text~="" and #d.list.cards[2].lines==1,"item ainda sem dados mostra só o tipo")
+ok(c.h==d.list.cards[2].h and c.h>56,"cartões da mesma linha com a mesma altura") ok(d.list.last>0 and d.list.bar:IsShown(),"cartões rolam")
+ok(A.ns.dropsUpdated(900) and not A.ns.dropsUpdated(900) and not A.ns.dropsUpdated(nil),"relê só o que está num cartão") A.fire("TOOLTIP_DATA_UPDATE",12345) A.fire("TOOLTIP_DATA_UPDATE",nil)
+for _,item in ipairs(d.list.items) do tips[item.id]=tips[first.id] end A.ns.drawGuide() local y1,y3=select(2,M.rect(d.list.cards[1])),select(2,M.rect(d.list.cards[3])) ok(y3>=y1+d.list.cards[1].h,"cartões não se sobrepõem")
+d.list.scripts.OnMouseWheel(d.list,-1) ok(d.list.scroll==40,"roda do mouse nos cartões") F"cloth":Click() ok(d.list.scroll==0 and not d.list.cards[#d.list.items+1]:IsShown(),"filtro volta ao topo e esconde o resto") F"cloth":Click()
 for _,b in ipairs(d.buttons) do local x,_,bw=M.rect(b) local px,_,pw=M.rect(d) ok(x+bw<=px+pw,"botão cabe: "..b.filter.key) end
 for i,r in ipairs(list.items) do if r.boss and r.boss.key=="decay" then list.rows[i]:Click() break end end ok(o.guide.boss==false and g.hint:IsShown() and not d:IsShown() and not g.views[1]:IsShown(),"clicar no boss aberto minimiza")
 g.views[1]:Click() o.guide.boss=false w:Hide() w:Show() ok(g.hint:IsShown() and not page:IsShown() and not g.video:IsShown(),"continua minimizado")

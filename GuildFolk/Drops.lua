@@ -28,24 +28,24 @@ end
 
 -- Todo item cai em pelo menos um filtro; alguns caem em dois, como cajado, que também é de duas mãos.
 local FILTERS = {
-    { row = 1, key = "cloth", name = L["Tecido"], width = 82, test = armor(1) },
-    { row = 1, key = "leather", name = L["Couro"], width = 82, test = armor(2) },
-    { row = 1, key = "mail", name = L["Malha"], width = 82, test = armor(3) },
-    { row = 1, key = "plate", name = L["Placas"], width = 82, test = armor(4) },
+    { row = 1, key = "cloth", name = L["Tecido"], width = 74, test = armor(1) },
+    { row = 1, key = "leather", name = L["Couro"], width = 74, test = armor(2) },
+    { row = 1, key = "mail", name = L["Malha"], width = 74, test = armor(3) },
+    { row = 1, key = "plate", name = L["Placas"], width = 74, test = armor(4) },
     { row = 1, key = "accessory", name = L["Acessórios"], width = 104, test = function(item) return ACCESSORY[item.slot] end },
-    { row = 1, key = "relic", name = L["Relíquia"], width = 80, test = function(item) return item.slot == RELIC end },
-    { row = 2, key = "onehand", name = L["Uma mão"], width = 78,
+    { row = 1, key = "relic", name = L["Relíquia"], width = 76, test = function(item) return item.slot == RELIC end },
+    { row = 1, key = "thrown", name = L["Arremesso"], width = 92, test = weapon(16) },
+    { row = 2, key = "onehand", name = L["Uma mão"], width = 94,
         test = function(item) return item.class == CLASS_WEAPON and ONE_HAND[item.slot] end },
-    { row = 2, key = "twohand", name = L["Duas mãos"], width = 86,
+    { row = 2, key = "twohand", name = L["Duas mãos"], width = 96,
         test = function(item) return item.class == CLASS_WEAPON and item.slot == TWO_HAND end },
-    { row = 2, key = "staff", name = L["Cajado"], width = 72, test = weapon(10) },
-    { row = 2, key = "offhand", name = L["Mão esquerda"], width = 104,
+    { row = 2, key = "staff", name = L["Cajado"], width = 76, test = weapon(10) },
+    { row = 2, key = "offhand", name = L["Mão esquerda"], width = 112,
         test = function(item) return item.slot == OFF_HAND or item.slot == SHIELD or item.slot == HOLDABLE end },
-    { row = 2, key = "bow", name = L["Arco"], width = 52, test = weapon(2) },
-    { row = 2, key = "gun", name = L["Arma de fogo"], width = 90, test = weapon(3) },
-    { row = 2, key = "crossbow", name = L["Besta"], width = 76, test = weapon(18) },
-    { row = 2, key = "wand", name = L["Varinha"], width = 66, test = weapon(19) },
-    { row = 2, key = "thrown", name = L["Arremesso"], width = 80, test = weapon(16) },
+    { row = 2, key = "bow", name = L["Arco"], width = 60, test = weapon(2) },
+    { row = 2, key = "gun", name = L["Arma de fogo"], width = 96, test = weapon(3) },
+    { row = 2, key = "crossbow", name = L["Besta"], width = 92, test = weapon(18) },
+    { row = 2, key = "wand", name = L["Varinha"], width = 78, test = weapon(19) },
 }
 FILTERS[#FILTERS + 1] = { row = 1, key = "other", name = L["Outros"], width = 72, test = function(item)
     for _, filter in ipairs(FILTERS) do
@@ -81,7 +81,12 @@ for boss, rows in pairs(ns.bossLoot) do
     loot[boss] = items
 end
 
+local CARD_WIDTH, GAP = 358, 6
+local TEXT_LEFT, TEXT_WIDTH = 56, 294
+
 local drops, list
+local details = {} -- item -> linhas do tooltip já lidas
+local waiting = {} -- número do tooltip no jogo -> item, para reler quando o jogo completar os dados
 local asked = {} -- itens que o jogo ainda não carregou e já foram pedidos
 
 local function chosen()
@@ -149,7 +154,128 @@ local function clickItem(item)
     end
 end
 
--- Os filtros e a lista de itens, dentro do quadro da luta.
+-- O que o cartão não repete: nome (já é o título), preço, durabilidade e "vincula ao pegar", que vale para quase tudo.
+local function skipped(kind, text, item)
+    local types = Enum.TooltipDataLineType or {}
+    if kind and (kind == types.ItemName or kind == types.SellPrice or kind == types.Blank or kind == types.Separator) then return true end
+    if not text or not text:find("%S") then return true end
+    if text == nameOf(item) or text == ITEM_BIND_ON_PICKUP or text == RETRIEVING_ITEM_INFO then return true end
+    local durability = DURABILITY_TEMPLATE and DURABILITY_TEMPLATE:match("^[^%%]+")
+    return durability ~= nil and text:sub(1, #durability) == durability
+end
+
+-- As linhas que o próprio jogo põe no tooltip, sem o que outros addons acrescentam: { texto, r, g, b }.
+local function linesOf(item)
+    if details[item.id] then return details[item.id] end
+    local data = C_TooltipInfo and call(C_TooltipInfo.GetItemByID, item.id)
+    local lines, stats = {}, nil
+    for _, line in ipairs(data and data.lines or {}) do
+        local text, right, tint = plain(line.leftText), plain(line.rightText), line.leftColor
+        if not skipped(plain(line.type), text, item) then
+            if right and right:find("%S") then text = text .. " · " .. right end
+            -- atributos simples (+12 Vigor) dividem a mesma linha, para o cartão ficar baixo
+            local stat = not right and text:find("^[+-]%d") ~= nil
+            if stat and stats then
+                stats[1] = stats[1] .. "   " .. text
+            else
+                local r, g, b = 1, 1, 1
+                if tint then r, g, b = plain(tint.r) or 1, plain(tint.g) or 1, plain(tint.b) or 1 end
+                lines[#lines + 1] = { text, r, g, b }
+                stats = stat and lines[#lines] or nil
+            end
+        end
+    end
+    if #lines == 0 then return { { kindOf(item), 0.6, 0.6, 0.6 } } end
+    local instance = plain(data.dataInstanceID)
+    if instance then waiting[instance] = item.id end
+    if plain(call(C_Item.GetItemNameByID, item.id)) then details[item.id] = lines end
+    return lines
+end
+
+-- O jogo completou um tooltip que está num cartão?
+function ns.dropsUpdated(instance)
+    local id = instance and waiting[instance]
+    if not id then return false end
+    waiting[instance], details[id] = nil, nil
+    return true
+end
+
+local function newCard()
+    local card = CreateFrame("Button", nil, list.body)
+    ui.box(card, 1, 1, 1, 0.045)
+    local glow = ui.fill(card, "HIGHLIGHT", 1, 1, 1, 0.05)
+    glow:SetAllPoints(card)
+    card.icon = card:CreateTexture(nil, "ARTWORK")
+    card.icon:SetSize(36, 36)
+    card.icon:SetPoint("TOPLEFT", card, "TOPLEFT", 10, -10)
+    card.name = ui.label(card, "GameFontNormal", TEXT_WIDTH)
+    card.name:SetWordWrap(true)
+    card.name:SetPoint("TOPLEFT", card, "TOPLEFT", TEXT_LEFT, -9)
+    card.lines = {}
+    card:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:SetItemByID(self.item.id)
+        GameTooltip:Show()
+    end)
+    card:SetScript("OnLeave", ui.hideTooltip)
+    card:SetScript("OnClick", function(self) clickItem(self.item) end)
+    return card
+end
+
+-- Preenche o cartão e devolve a altura que ele precisa.
+local function fillCard(card, item)
+    card.item = item
+    card.icon:SetTexture(plain(call(C_Item.GetItemIconByID, item.id)) or "Interface\\Icons\\INV_Misc_QuestionMark")
+    card.name:SetText(nameOf(item))
+    card.name:SetTextColor(color(item.quality))
+    local y = 9 + math.ceil(card.name:GetStringHeight()) + 4
+    local lines = linesOf(item)
+    for index = 1, math.max(#lines, #card.lines) do
+        local line, text = lines[index], card.lines[index]
+        if line and not text then
+            text = ui.label(card, "GameFontHighlightSmall", TEXT_WIDTH)
+            text:SetWordWrap(true)
+            card.lines[index] = text
+        end
+        text:SetShown(line ~= nil)
+        if line then
+            text:SetText(line[1])
+            text:SetTextColor(line[2], line[3], line[4])
+            text:ClearAllPoints()
+            text:SetPoint("TOPLEFT", card, "TOPLEFT", TEXT_LEFT, -y)
+            y = y + math.ceil(text:GetStringHeight()) + 2
+        end
+    end
+    return math.max(56, y + 7)
+end
+
+-- Dois cartões por linha, com a mesma altura.
+local function drawCards(items)
+    list.items = items
+    local y = 0
+    for first = 1, math.max(#items, #list.cards), 2 do
+        local height = 0
+        for index = first, first + 1 do
+            local item, card = items[index], list.cards[index]
+            if item and not card then
+                card = newCard()
+                list.cards[index] = card
+            end
+            if card then card:SetShown(item ~= nil) end
+            if item then height = math.max(height, fillCard(card, item)) end
+        end
+        for index = first, math.min(first + 1, #items) do
+            local card = list.cards[index]
+            card:SetSize(CARD_WIDTH, height)
+            card:ClearAllPoints()
+            card:SetPoint("TOPLEFT", list.body, "TOPLEFT", (index - first) * (CARD_WIDTH + GAP), -y)
+        end
+        if height > 0 then y = y + height + GAP end
+    end
+    list:SetContentHeight(y - GAP)
+end
+
+-- Os filtros e os cartões dos itens, dentro do quadro da luta.
 function ns.buildDrops(parent, redraw)
     drops = CreateFrame("Frame", nil, parent)
     drops:SetPoint("TOPLEFT", parent, "TOPLEFT", 16, -94)
@@ -165,7 +291,7 @@ function ns.buildDrops(parent, redraw)
         return b
     end
     local function changed()
-        list.offset = 0
+        list:SetVerticalScroll(0)
         redraw()
     end
     drops.clear = add({ row = 1, name = L["Tudo"], width = 56 }, function()
@@ -180,38 +306,20 @@ function ns.buildDrops(parent, redraw)
         end)
     end
 
-    list = ui.scrollList(drops, 25, 12, function(row)
-        row.icon = row:CreateTexture(nil, "ARTWORK")
-        row.icon:SetSize(20, 20)
-        row.icon:SetPoint("LEFT", row, "LEFT", 6, 0)
-        row.name = ui.label(row, "GameFontHighlight", 370)
-        row.name:SetPoint("LEFT", row, "LEFT", 34, 0)
-        row.kind = ui.label(row, "GameFontDisableSmall", 290, "RIGHT")
-        row.kind:SetPoint("RIGHT", row, "RIGHT", -10, 0)
-        row:SetScript("OnEnter", function(self)
-            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-            GameTooltip:SetItemByID(self.item.id)
-            GameTooltip:Show()
-        end)
-        row:SetScript("OnLeave", ui.hideTooltip)
-        row:SetScript("OnClick", function(self) clickItem(self.item) end)
-    end, function(row, item)
-        row.mark:Hide()
-        row.icon:SetTexture(plain(call(C_Item.GetItemIconByID, item.id)) or "Interface\\Icons\\INV_Misc_QuestionMark")
-        row.name:SetText(nameOf(item))
-        row.name:SetTextColor(color(item.quality))
-        row.kind:SetText(kindOf(item))
-    end)
+    list = ui.scrollArea(drops, CARD_WIDTH * 2 + GAP, 304)
     list:SetPoint("TOPLEFT", drops, "TOPLEFT", 0, -62)
-    list:SetSize(736, 25 * 12)
+    list.bar:SetPoint("TOPRIGHT", drops, "TOPRIGHT", 0, -62)
+    list.cards = {}
     drops.list = list
     drops.empty = ui.label(drops, "GameFontDisable", 500, "CENTER")
     drops.empty:SetPoint("TOP", drops, "TOP", 0, -180)
     drops.empty:SetText(L["Nada desse boss passa nesses filtros."])
+    -- a cor de "Requer nível" muda com o personagem: relê tudo na próxima vez que abrir
+    drops:SetScript("OnHide", function() details, waiting = {}, {} end)
     return drops
 end
 
-function ns.drawDrops(boss, keepPosition)
+function ns.drawDrops(boss)
     local filters = chosen()
     local shown = {}
     for _, item in ipairs(loot[boss.key]) do
@@ -230,7 +338,7 @@ function ns.drawDrops(boss, keepPosition)
     end
     local all = not next(filters)
     drops.clear.bg:SetColorTexture(all and 0.36 or 0.17, all and 0.29 or 0.17, all and 0.08 or 0.21, 1)
-    list:SetItems(shown, keepPosition)
+    drawCards(shown)
     drops.empty:SetShown(#shown == 0)
     return #shown
 end

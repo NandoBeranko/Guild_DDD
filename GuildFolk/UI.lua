@@ -175,7 +175,46 @@ local function scrollList(parent, rowHeight, visible, createRow, updateRow)
     return list
 end
 
-ns.ui = { fill = fill, box = box, outline = outline, label = label, button = button, scrollList = scrollList, classColor = classColor, ago = ago }
+-- Área com rolagem para conteúdo de altura livre. Quem usa posiciona a área e a barra (bar), desenha em body
+-- e no fim chama SetContentHeight.
+local function scrollArea(parent, width, height)
+    local area = CreateFrame("ScrollFrame", nil, parent)
+    area:SetSize(width, height)
+    area.body = CreateFrame("Frame", nil, area)
+    area.body:SetSize(width, 1)
+    area:SetScrollChild(area.body)
+    area.last = 0
+
+    local bar = CreateFrame("Slider", nil, parent)
+    bar:SetOrientation("VERTICAL")
+    bar:SetSize(8, height)
+    box(bar, 0, 0, 0, 0.35)
+    local thumb = bar:CreateTexture(nil, "ARTWORK")
+    thumb:SetColorTexture(0.45, 0.45, 0.52, 1)
+    thumb:SetSize(8, 44)
+    bar:SetThumbTexture(thumb)
+    bar:SetMinMaxValues(0, 0)
+    bar:SetValueStep(1)
+    bar:SetValue(0)
+    bar:SetScript("OnValueChanged", function(_, value) area:SetVerticalScroll(value) end)
+    area.bar = bar
+    area:EnableMouseWheel(true)
+    area:SetScript("OnMouseWheel", function(_, delta)
+        bar:SetValue(math.max(0, math.min(area.last, area:GetVerticalScroll() - delta * 40)))
+    end)
+    function area:SetContentHeight(content)
+        self.body:SetHeight(math.max(1, content))
+        self.last = math.max(0, math.ceil(content - height))
+        local position = math.min(self:GetVerticalScroll(), self.last)
+        bar:SetMinMaxValues(0, self.last)
+        bar:SetShown(self.last > 0)
+        bar:SetValue(position)
+        self:SetVerticalScroll(position)
+    end
+    return area
+end
+
+ns.ui = { scrollArea = scrollArea, fill = fill, box = box, outline = outline, label = label, button = button, scrollList = scrollList, classColor = classColor, ago = ago }
 
 ---------------------------------------------------------------- ações
 
