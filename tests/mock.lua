@@ -43,7 +43,7 @@ function W:CreateTexture(_,layer) local t=new("Texture",self) t.layer=layer retu
 function W:CreateFontString(_,layer,font) local t=new("FontString",self) t.font=font t.layer=layer return t end
 function W:IsVisible() local f=self while f do if not f.shown then return false end f=f.parent end return true end
 function W:SetCreature(id) assert(self.kind=="PlayerModel" and id>0) self.creature=id self.asked=(self.asked or 0)+1 end function W:ClearModel() self.creature=nil end
-function W:GetModelFileID() return self.creature and M.models~=false and 1 or nil end function W:SetPortraitZoom(z) self.zoom=z end
+function W:GetModelFileID() return self.creature and M.models~=false and 1 or nil end function W:SetPortraitZoom(z) self.zoom=z end function W:SetCamDistanceScale(s) self.distance=s end
 function W:SetColorTexture(r,g,b,a) self.color={r,g,b,a or 1} end
 function W:SetTexture(t) assert(t~=nil or true) self.tex=t end
 function W:SetText(t) self.text=t if self.scripts and self.scripts.OnTextChanged then self.scripts.OnTextChanged(self) end end
