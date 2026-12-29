@@ -420,3 +420,4 @@ function ns.drawDrops(boss)
 end
 
 ns.dropName, ns.dropColor, ns.dropIcon, ns.dropTooltip, ns.dropClick = nameOf, color, iconOf, showItem, clickItem
+ns.DROPS_HINT = L["Os filtros se somam.   Shift+clique num item: linkar no chat.   Ctrl+clique: provar."]

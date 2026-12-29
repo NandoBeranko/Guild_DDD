@@ -1698,12 +1698,12 @@ function ns.showTab(tab)
     window.recipes:SetShown(tab == "recipes")
     window.side:SetShown(people)
     window.detail:SetShown(people)
-    window.search:SetShown(people or tab == "dungeons")
-    window.search:SetWidth(tab == "dungeons" and 320 or SEARCH_WIDTH)
+    window.search:SetShown(not chat)
+    window.search:SetWidth(people and SEARCH_WIDTH or 320)
     window.chat:SetShown(chat)
     window.guide:SetShown(tab == "bosses")
     window.dungeons:SetShown(tab == "dungeons")
-    window.onlineButton:SetShown(tab ~= "bosses" and tab ~= "dungeons")
+    window.onlineButton:SetShown(chat or people)
     ns.refreshUI(true)
 end
 
@@ -2108,7 +2108,8 @@ function ns.refreshUI(resetScroll)
     end
     window.onlineButton.bg:SetColorTexture(onlineOnly and 0.14 or 0.17, onlineOnly and 0.36 or 0.17, onlineOnly and 0.18 or 0.21, 1)
     window.search.hint:SetText(state.tab == "members" and L["Nome, nota, zona ou profissão"]
-        or state.tab == "dungeons" and L["Masmorra, boss ou item"] or L["Nome da receita"])
+        or state.tab == "dungeons" and L["Masmorra, boss ou item"]
+        or state.tab == "bosses" and L["Raid, boss ou item"] or L["Nome da receita"])
 
     local member, profs, selected, learned
     if state.tab == "members" or state.tab == "recipes" then member, profs, selected, learned = selection() end
@@ -2123,8 +2124,8 @@ function ns.refreshUI(resetScroll)
         ns.openSecureMenu("rank", secureMenu.opener, secureMenu.goal)
     end
     for _, column in ipairs(window.columns) do column:SetShown(state.tab == "members") end
-    window.footer:SetText((state.tab == "bosses" and ns.guideHint()
-        or state.tab == "dungeons" and ns.dungeonHint()
+    local journal = state.tab == "bosses" and window.guide or state.tab == "dungeons" and window.dungeons
+    window.footer:SetText((journal and journal.hint()
         or state.tab == "chat" and L["Clique num nome: ver a ficha.   Clique direito: mais opções."]
         or L["Clique direito num nome: mais opções.   Shift+clique numa receita: linkar no chat."])
         .. (ns.originalKey and (L["   Janela original da guild: %s."]):format(ns.originalKey) or ""))
@@ -2140,18 +2141,11 @@ function ns.refreshUI(resetScroll)
     end
 
     window.card:Hide()
-    if state.tab == "bosses" then
+    if journal then
         window.empty:SetText("")
         window.recipePanel:Hide()
         drawRecipe({})
-        ns.drawGuide()
-        return
-    end
-    if state.tab == "dungeons" then
-        window.empty:SetText("")
-        window.recipePanel:Hide()
-        drawRecipe({})
-        ns.drawDungeons(resetScroll)
+        journal.draw(resetScroll)
         return
     end
     local index = ns.recipeIndex()
